@@ -1103,6 +1103,8 @@
     '#weaknessCalloutBanner',
     '#afriAcademicProgress',
     '#afriHealthProgress',
+    '.afri-hr-section',
+    '.afri-hr-donate-form',
     '.ai-section',
     '#results',
     '#cfResults',
@@ -1537,11 +1539,16 @@
   function getVisibleResultSummary() {
     const host = $('#results') || $('#cfResults') || $('#resultsCard') || $('.results');
     if (!host || !isElementVisible(host)) return '';
-    const big = host.querySelector('[class*="-big"], .results-title, #resultHeadline, .bmi-number');
-    if (!big) return '';
-    const text = (big.textContent || '').replace(/\s+/g, ' ').trim();
-    if (!text || text === '—' || text === '-' || text === '0') return '';
-    return text.slice(0, 80);
+    const big = host.querySelector('.afri-hr-value, .afri-fr-value, .afri-pr-value, [class*="-big"], .results-title, #resultHeadline, .bmi-number');
+    if (big && isElementVisible(big)) {
+      const text = (big.textContent || '').replace(/\s+/g, ' ').trim();
+      if (text && text !== '—' && text !== '-' && text !== '0') return text.slice(0, 80);
+    }
+    const prTitle = host.querySelector('.afri-pr-title');
+    if (!prTitle) return '';
+    const titleText = (prTitle.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!titleText || titleText === '—' || titleText === '-') return '';
+    return titleText.slice(0, 80);
   }
 
   window.showAfriToast = showToast;
@@ -1739,6 +1746,7 @@
       openShareModal(url);
     }
   }
+  window.afriOpenShareResult = handleShareClick;
 
   function findResultHost() {
     return $('#results') ||
@@ -1770,15 +1778,84 @@
     if (healthSlugs.includes(currentSlug)) return true;
     if (document.getElementById('afriHealthProgress')) return true;
     if (document.querySelector('script[src*="health-progress.js"]')) return true;
+    if (document.querySelector('script[src*="health-results.js"]')) return true;
+    if (document.querySelector('[data-afri-health-results]')) return true;
     return false;
   }
 
+  function isFinanceBusinessResultsTool() {
+    const financeBusinessSlugs = [
+      'break-even-calculator',
+      'compound-interest',
+      'currency-converter',
+      'debt-payoff-calculator',
+      'freelance-rate-calculator',
+      'hourly-to-salary',
+      'loan-calculator',
+      'mortgage-calculator',
+      'paye-calculator',
+      'paypal-fee-calculator',
+      'percentage-calculator',
+      'pricing-calculator',
+      'profit-margin-calculator',
+      'rent-affordability',
+      'roi-calculator',
+      'savings-calculator',
+      'startup-cost-calculator',
+      'student-loan-repayment-calculator'
+    ];
+    const currentSlug = location.pathname.replace(/\/+$/, '').split('/').pop().replace(/\.html$/, '');
+    if (financeBusinessSlugs.includes(currentSlug)) return true;
+    if (document.querySelector('script[src*="finance-results.js"]')) return true;
+    if (document.querySelector('[data-afri-finance-results]')) return true;
+    return false;
+  }
+
+  function isProductivityResultsTool() {
+    const productivitySlugs = [
+      'ai-paraphrasing-tool',
+      'ai-text-summarizer',
+      'base64-encoder-decoder',
+      'data-file-unit-converter',
+      'document-converter',
+      'exif-remover',
+      'html-minifier',
+      'image-resizer-webp-converter',
+      'invoice-receipt-generator',
+      'job-application-tracker',
+      'job-scam-checker',
+      'json-formatter-validator',
+      'keyword-density-checker',
+      'markdown-to-html-converter',
+      'meta-pixel-checker',
+      'online-shop-scam-checker',
+      'password-generator',
+      'qr-code-generator',
+      'reading-time-speech-estimator',
+      'robots-txt-generator',
+      'seo-meta-generator',
+      'text-case-converter-cleanup',
+      'unit-converter',
+      'whatsapp-direct-link-qr-generator',
+      'xml-sitemap-builder'
+    ];
+    const currentSlug = location.pathname.replace(/\/+$/, '').split('/').pop().replace(/\.html$/, '');
+    if (productivitySlugs.includes(currentSlug)) return true;
+    if (document.querySelector('script[src*="productivity-results.js"]')) return true;
+    if (document.querySelector('[data-afri-productivity-results]')) return true;
+    return false;
+  }
+
+  function isUnifiedResultsTool() {
+    return isHealthTool() || isFinanceBusinessResultsTool() || isProductivityResultsTool();
+  }
+
   function injectShareBar() {
+    if (isUnifiedResultsTool()) return;
     if (document.getElementById('afriShareBar')) return;
     const host = findResultHost();
     const toc = document.querySelector('.toc');
-    const isHealth = isHealthTool();
-    if (!host && (!isHealth || !toc)) return;
+    if (!host) return;
 
     const bar = document.createElement('div');
     bar.id = 'afriShareBar';
@@ -1857,12 +1934,12 @@
   }
 
   function injectDonationCard() {
+    if (isUnifiedResultsTool()) return;
     if (document.getElementById('afriDonationCard')) return;
 
     const host = findResultHost();
     const toc = document.querySelector('.toc');
-    const isHealth = isHealthTool();
-    if (!host && (!isHealth || !toc)) return;
+    if (!host) return;
 
     const card = document.createElement('section');
     card.id = 'afriDonationCard';

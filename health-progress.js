@@ -1057,6 +1057,17 @@
         return adapters[key];
       }
     }
+    if (window.__afriHealthCurrent || document.querySelector('[data-afri-health-results]')) {
+      var fallbackId = (window.__afriHealthCurrent && window.__afriHealthCurrent.slug) || slug || 'health-tool';
+      return {
+        id: fallbackId,
+        title: (document.title || 'Health Calculator').split(/\s*[–—|-]\s*/)[0].trim(),
+        subtitle: 'Calculated health assessment',
+        unit: '',
+        metricLabel: 'Result',
+        isTimeMetric: false
+      };
+    }
     return null;
   }
 
@@ -1207,118 +1218,9 @@
     }
   }
 
-  // Inject the component into the page
-  function injectHealthProgressSection(adapter) {
-    var existing = document.getElementById('afriHealthProgress');
-    if (existing) {
-      ensureHealthProgressBeforeShareBar();
-      return;
-    }
-
-    var resultsEl = document.getElementById('results') || document.querySelector('.results') || document.getElementById('cfResults');
-    if (!resultsEl) return;
-
-    var container = document.createElement('section');
-    container.id = 'afriHealthProgress';
-    container.className = 'afri-health-progress';
-    container.setAttribute('aria-label', 'Health & Wellness Progress');
-    container.innerHTML = `
-      <div class="afri-health-header">
-        <div class="afri-health-title-wrap">
-          <div>
-            <h3 class="afri-health-title">Health Progress</h3>
-            <p class="afri-health-subtitle">Private in-browser biometric logs, wellness trends, and healthy targets</p>
-          </div>
-        </div>
-        <div class="afri-health-actions">
-          <button type="button" class="afri-health-btn" id="afriHealthHistoryBtn" aria-label="View biometric history">
-            ${icons.history}
-            <span>View History</span>
-            <span class="afri-health-badge-count" id="afriHealthHistoryBadge">0</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="afri-health-body">
-        <!-- Visualizer Card -->
-        <div class="afri-health-chart-card">
-          <span class="afri-health-card-label">Biometric Balance Visualizer</span>
-          <div class="afri-health-svg-wrap" id="afriHealthChartWrap">
-            <!-- Dynamic SVG injected here -->
-          </div>
-        </div>
-
-        <!-- Summary Card -->
-        <div class="afri-health-summary-card">
-          <div>
-            <span class="afri-health-card-label">Biometric Progress</span>
-            <div class="afri-health-stat-pair-grid">
-              <div class="afri-health-stat-box highlight">
-                <span class="afri-health-stat-box-label">Latest Logged Reading</span>
-                <span class="afri-health-stat-box-val accent" id="afriHealthLatestVal">—</span>
-                <span class="afri-health-stat-box-sub" id="afriHealthLatestSub">Current calculation</span>
-              </div>
-              <div class="afri-health-stat-box">
-                <span class="afri-health-stat-box-label">Previous Reading</span>
-                <span class="afri-health-stat-box-val" id="afriHealthPrevVal">—</span>
-                <span class="afri-health-stat-box-sub" id="afriHealthPrevSub">Prior attempt</span>
-              </div>
-            </div>
-
-            <div class="afri-health-trend-banner baseline" id="afriHealthTrendBanner">
-              <span id="afriHealthTrendText">Baseline reading recorded</span>
-            </div>
-          </div>
-
-          <div class="afri-health-highlights-grid">
-            <div class="afri-health-highlight-card target-card">
-              <div class="afri-health-highlight-info">
-                <span class="afri-health-highlight-tag">Primary Healthy Target</span>
-                <span class="afri-health-highlight-name" id="afriHealthTargetName">—</span>
-                <span class="afri-health-highlight-sub" id="afriHealthTargetSub">Clinical benchmark reference</span>
-              </div>
-            </div>
-
-            <div class="afri-health-highlight-card focus-card">
-              <div class="afri-health-highlight-info">
-                <span class="afri-health-highlight-tag">Actionable Focus</span>
-                <span class="afri-health-highlight-name" id="afriHealthFocusName">—</span>
-                <span class="afri-health-highlight-sub" id="afriHealthFocusSub">Personalized lifestyle guidance</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Biometric Metadata Bar -->
-      <div class="afri-health-meta-bar" id="afriHealthMetaBar" style="display: none;">
-        <!-- Clean unboxed metadata items injected here -->
-      </div>
-    `;
-
-    // In health tools, Health Progress comes BEFORE the share buttons and before .ai-section
-    var shareBar = document.getElementById('afriShareBar');
-    var aiSec = resultsEl.querySelector('.ai-section');
-    if (shareBar && shareBar.parentNode === resultsEl) {
-      resultsEl.insertBefore(container, shareBar);
-    } else if (aiSec && aiSec.parentNode === resultsEl) {
-      resultsEl.insertBefore(container, aiSec);
-    } else {
-      resultsEl.appendChild(container);
-    }
-
-    if (shareBar) {
-      ensureHealthProgressBeforeShareBar();
-    }
-
-    var historyBtn = document.getElementById('afriHealthHistoryBtn');
-    if (historyBtn) {
-      historyBtn.addEventListener('click', function () {
-        openHistoryModal(adapter);
-      });
-    }
-
-    ensureHealthProgressBeforeShareBar();
+  // Health results use the unified Health Results UI; do not inject radar chart/trend dashboard into #results
+  function injectHealthProgressSection() {
+    return;
   }
 
   // Tool display name resolver for cards and modal
@@ -1840,17 +1742,22 @@
 
   // Record Entry from current calculator state
   function recordAndDisplay(adapter) {
-    if (!adapter || typeof adapter.extract !== 'function') return;
+    if (!adapter) return;
 
-    var extracted = adapter.extract();
+    var extracted = null;
+    if (window.__afriHealthCurrent && window.__afriHealthCurrent.history) {
+      extracted = window.__afriHealthCurrent.history;
+    } else if (typeof adapter.extract === 'function') {
+      extracted = adapter.extract();
+    }
     if (!extracted) return;
 
     var history = getHistory(adapter.id);
     var latest = history.length > 0 ? history[0] : null;
 
-    // Avoid duplicate logging if exactly identical value recorded in the last 4 seconds
+    // Avoid duplicate logging if identical reading recorded in the last 4 seconds
     var now = Date.now();
-    if (latest && (now - latest.timestamp < 4000) && latest.value === extracted.value) {
+    if (latest && (now - latest.timestamp < 4000) && latest.value === extracted.value && latest.displayValue === extracted.displayValue) {
       return;
     }
 
@@ -1866,11 +1773,15 @@
 
     history.unshift(newEntry);
     saveHistory(adapter.id, history);
-
-    injectHealthProgressSection(adapter);
-    updateProgressUI(adapter);
-    ensureHealthProgressBeforeShareBar();
   }
+
+  window.afriOpenHealthHistory = function () {
+    var adapter = getActiveAdapter();
+    if (adapter) {
+      injectStyles();
+      openHistoryModal(adapter);
+    }
+  };
 
   // Initialization
   function init() {
@@ -1880,10 +1791,6 @@
     injectStyles();
 
     var resultsEl = document.getElementById('results') || document.querySelector('.results') || document.getElementById('cfResults');
-    if (resultsEl) {
-      injectHealthProgressSection(adapter);
-      updateProgressUI(adapter);
-    }
 
     // Hook forms
     var forms = document.querySelectorAll('form');
