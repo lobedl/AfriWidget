@@ -1401,6 +1401,10 @@
     document.body.classList.toggle('in-call-session', isCall);
     syncSessionViewportHeight();
     window.scrollTo(0, 0);
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(syncSessionViewportHeight);
+    }
+    setTimeout(syncSessionViewportHeight, 120);
     updateRobotsDirective();
   }
 

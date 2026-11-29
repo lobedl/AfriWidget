@@ -259,7 +259,7 @@ ul,ol{list-style:none}
 .article-updated span{color:#ca8a04;font-weight:700}
 
 /* Live Room Workspace — Crisp White, Black & AfriWidget Yellow */
-html.in-room-session,body.in-room-session{height:100vh;height:var(--disc-vh,100dvh);max-height:var(--disc-vh,100dvh);overflow:hidden !important;overscroll-behavior:none;background:#ffffff}
+html.in-room-session,body.in-room-session{min-height:0 !important;height:100vh;height:var(--disc-vh,100dvh);max-height:var(--disc-vh,100dvh);overflow:hidden !important;overscroll-behavior:none;background:#ffffff}
 body.in-room-session .breadcrumb-bar,
 body.in-room-session .pub-lobby-shell,
 body.in-room-session .policy-article,
@@ -269,7 +269,7 @@ body.in-room-session .cta-section,
 body.in-room-session .recognition-badge,
 body.in-room-session .site-footer,
 body.in-room-session .cookie-banner{display:none !important}
-body.in-room-session .site-nav{flex-shrink:0}
+body.in-room-session .site-nav{position:relative;flex-shrink:0}
 body.in-room-session>main{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 body.in-room-session .discussion-wrap{flex:1;min-height:0;display:flex;flex-direction:column;padding:0.75rem 0;background:#ffffff;border-bottom:none;overflow:hidden}
 body.in-room-session .discussion-wrap>.container{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
