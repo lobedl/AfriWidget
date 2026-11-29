@@ -53,6 +53,13 @@ Navigate to **Settings** → **Environment Variables** in your Cloudflare Pages 
 - `CONTACT_EMAIL`: (Optional) Primary destination email address (defaults to `hello@afriwidget.com`).
 - `RESEND_FROM_EMAIL`: (Optional) Verified sender email (defaults to `AfriWidget Contact <contact@afriwidget.com>`).
 
+#### Required for Live Discussion Voice Relay (Cloudflare Realtime TURN)
+- `TURN_KEY_ID`: Cloudflare Realtime TURN key ID (kept server-side only).
+- `TURN_API_TOKEN`: Cloudflare Realtime TURN API token (kept server-side only, used to generate 24h ephemeral `iceServers` credentials).
+- `STUN_URLS`: (Optional) Comma-separated STUN URLs override.
+- `DISCUSSION_WS_URL`: (Optional) Explicit WebSocket signaling URL override.
+- `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL`: (Optional) Legacy static TURN configuration supported for compatibility if needed.
+
 ---
 
 ## 📁 Cloudflare Configuration Architecture

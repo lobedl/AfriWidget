@@ -44,11 +44,22 @@ app.use((req, res, next) => {
   next();
 });
 
-// Discussion ICE / TURN configuration endpoint (reads STUN/TURN/WS env safely)
-app.get('/api/discussion/ice-config', (req, res) => {
+// Discussion ICE / TURN configuration endpoint (reads Cloudflare TURN or STUN/TURN/WS env safely)
+app.get('/api/discussion/ice-config', async (req, res) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-  res.json(getIceConfig());
+  try {
+    const config = await getIceConfig();
+    res.json(config);
+  } catch {
+    res.json({
+      iceServers: [
+        { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }
+      ],
+      turnConfigured: false,
+      wsUrl: null
+    });
+  }
 });
 
 // Canonical trailing-slash normalization for /discussion/* (exact path check avoids Express trailing-slash loop)

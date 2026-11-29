@@ -10,10 +10,13 @@
   const SPEAK_THRESHOLD = 0.024;
   const SPEAK_HANG_MS = 450;
 
+  const ICE_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
   const state = {
     ws: null,
     wsUrl: null,
     iceServers: DEFAULT_ICE_SERVERS,
+    iceServersLoadedAt: 0,
     turnConfigured: false,
     clientId: null,
     username: '',
@@ -1274,6 +1277,10 @@
       return null;
     }
 
+    if (!Array.isArray(state.iceServers) || state.iceServers.length === 0 || (Date.now() - state.iceServersLoadedAt > ICE_REFRESH_INTERVAL_MS)) {
+      loadIceConfig().catch(() => {});
+    }
+
     const pc = new RTCPeerConnection({
       iceServers: state.iceServers
     });
@@ -1823,6 +1830,41 @@
     }
   }
 
+  let iceConfigPromise = null;
+
+  async function loadIceConfig() {
+    if (iceConfigPromise) {
+      return iceConfigPromise;
+    }
+
+    iceConfigPromise = (async () => {
+      try {
+        const res = await fetch('/api/discussion/ice-config', { cache: 'no-store' });
+        if (res.ok) {
+          const cfg = await res.json();
+          const returnedServers = Array.isArray(cfg.iceServers)
+            ? cfg.iceServers
+            : (cfg.iceServers && typeof cfg.iceServers === 'object' && cfg.iceServers.urls ? [cfg.iceServers] : null);
+          if (returnedServers && returnedServers.length > 0) {
+            state.iceServers = returnedServers;
+            state.iceServersLoadedAt = Date.now();
+          }
+          state.turnConfigured = Boolean(cfg.turnConfigured);
+          if (cfg.wsUrl) {
+            state.wsUrl = cfg.wsUrl;
+          }
+          updateConnectionUI();
+        }
+      } catch {
+        // keep default STUN servers
+      } finally {
+        iceConfigPromise = null;
+      }
+    })();
+
+    return iceConfigPromise;
+  }
+
   async function init() {
     const pageMode = getPageMode();
     const initialInviteRoom = getInviteRoomFromUrl();
@@ -1868,21 +1910,7 @@
       });
     });
 
-    try {
-      const res = await fetch('/api/discussion/ice-config', { cache: 'no-store' });
-      if (res.ok) {
-        const cfg = await res.json();
-        if (Array.isArray(cfg.iceServers) && cfg.iceServers.length > 0) {
-          state.iceServers = cfg.iceServers;
-        }
-        state.turnConfigured = Boolean(cfg.turnConfigured);
-        if (cfg.wsUrl) {
-          state.wsUrl = cfg.wsUrl;
-        }
-      }
-    } catch {
-      // keep default STUN servers
-    }
+    await loadIceConfig();
 
     updateConnectionUI();
     renderLobby();
