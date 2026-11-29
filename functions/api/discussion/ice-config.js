@@ -9,68 +9,15 @@ const DEFAULT_STUN_URLS = [
   'stun:stun1.l.google.com:19302'
 ];
 
-const CLOUDFLARE_TURN_TTL_SECONDS = 86400;
-const CLOUDFLARE_FETCH_TIMEOUT_MS = 8000;
-const ICE_URL_PATTERN = /^(stuns?|turns?):[^\s]+$/i;
-const SAFE_KEY_ID_PATTERN = /^[a-zA-Z0-9_.:-]{4,128}$/;
+const STUN_URL_PATTERN = /^stuns?:[^\s]+$/i;
 
-function parseIceUrlList(raw, pattern) {
+function parseStunUrlList(raw) {
   const value = String(raw || '').trim();
   if (!value) return [];
   return value
     .split(',')
     .map((u) => u.trim())
-    .filter((u) => pattern.test(u));
-}
-
-function normalizeIceServerEntry(entry) {
-  if (!entry || typeof entry !== 'object') return null;
-
-  const rawUrls = entry.urls !== undefined ? entry.urls : entry.url;
-  let urls = null;
-  if (typeof rawUrls === 'string') {
-    const trimmed = rawUrls.trim();
-    if (ICE_URL_PATTERN.test(trimmed)) {
-      urls = trimmed;
-    }
-  } else if (Array.isArray(rawUrls)) {
-    const cleaned = rawUrls
-      .filter((u) => typeof u === 'string')
-      .map((u) => u.trim())
-      .filter((u) => ICE_URL_PATTERN.test(u));
-    if (cleaned.length > 0) {
-      urls = cleaned;
-    }
-  }
-
-  if (!urls) return null;
-
-  const normalized = { urls };
-  if (typeof entry.username === 'string' && entry.username.trim()) {
-    normalized.username = entry.username.trim();
-  }
-  if (typeof entry.credential === 'string' && entry.credential.trim()) {
-    normalized.credential = entry.credential.trim();
-  }
-  if (typeof entry.credentialType === 'string' && entry.credentialType.trim()) {
-    normalized.credentialType = entry.credentialType.trim();
-  }
-  return normalized;
-}
-
-function entryHasTurn(entry) {
-  if (!entry) return false;
-  const list = Array.isArray(entry.urls) ? entry.urls : [entry.urls];
-  return list.some((u) => /^turns?:/i.test(String(u || ''))) || Boolean(entry.username && entry.credential);
-}
-
-function sanitizeDiagnosticDetail(raw) {
-  return String(raw || '')
-    .replace(/Bearer\s+[a-zA-Z0-9._-]+/gi, 'Bearer [redacted]')
-    .replace(/[a-f0-9]{24,}/gi, '[redacted]')
-    .replace(/[\r\n]+/g, ' ')
-    .trim()
-    .slice(0, 140);
+    .filter((u) => STUN_URL_PATTERN.test(u));
 }
 
 function normalizeWsUrl(raw) {
@@ -142,108 +89,6 @@ function normalizeWsUrl(raw) {
   };
 }
 
-async function fetchCloudflareIceServers(turnKeyId, turnApiToken) {
-  if (!SAFE_KEY_ID_PATTERN.test(turnKeyId)) {
-    console.warn('TURN_KEY_ID failed format validation; skipping Cloudflare TURN request.');
-    return {
-      ok: false,
-      status: 'invalid-key-format',
-      httpStatus: null,
-      message: 'TURN_KEY_ID format is invalid on the server.'
-    };
-  }
-  if (!turnApiToken) {
-    return {
-      ok: false,
-      status: 'missing-env',
-      httpStatus: null,
-      message: 'TURN_API_TOKEN is missing on the server.'
-    };
-  }
-
-  const endpoint = `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(turnKeyId)}/credentials/generate-ice-servers`;
-  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = controller ? setTimeout(() => controller.abort(), CLOUDFLARE_FETCH_TIMEOUT_MS) : null;
-
-  try {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${turnApiToken}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ ttl: CLOUDFLARE_TURN_TTL_SECONDS }),
-      signal: controller ? controller.signal : undefined
-    });
-
-    let payload = null;
-    try {
-      payload = await response.json();
-    } catch {
-      payload = null;
-    }
-
-    if (!response.ok) {
-      const cfMsg = payload && (
-        (Array.isArray(payload.errors) && payload.errors[0] && payload.errors[0].message) ||
-        payload.error ||
-        payload.message
-      );
-      const safeDetail = cfMsg ? `: ${sanitizeDiagnosticDetail(cfMsg)}` : '';
-      console.warn(`Cloudflare TURN credential request returned HTTP ${response.status}${safeDetail}`);
-      return {
-        ok: false,
-        status: 'cf-http-error',
-        httpStatus: response.status,
-        message: `Cloudflare TURN API returned HTTP ${response.status}${safeDetail}. Verify TURN_KEY_ID and TURN_API_TOKEN.`
-      };
-    }
-
-    const rawContainer = (payload && payload.iceServers !== undefined)
-      ? payload.iceServers
-      : (payload && payload.result && payload.result.iceServers !== undefined ? payload.result.iceServers : null);
-
-    const rawServers = Array.isArray(rawContainer)
-      ? rawContainer
-      : (rawContainer && typeof rawContainer === 'object' ? [rawContainer] : []);
-
-    const iceServers = rawServers.map(normalizeIceServerEntry).filter(Boolean);
-    if (iceServers.length === 0) {
-      console.warn('Cloudflare TURN API returned 200 OK but no valid iceServers entries were parsed.');
-      return {
-        ok: false,
-        status: 'cf-invalid-response',
-        httpStatus: response.status,
-        message: 'Cloudflare TURN API response did not include usable iceServers entries.'
-      };
-    }
-
-    const turnConfigured = iceServers.some(entryHasTurn);
-    return {
-      ok: true,
-      iceServers,
-      turnConfigured,
-      status: turnConfigured ? 'ok' : 'cf-no-turn-urls',
-      httpStatus: response.status,
-      message: turnConfigured
-        ? 'Cloudflare Realtime TURN credentials generated.'
-        : 'Cloudflare ICE response contained STUN servers only (no TURN relay URLs).'
-    };
-  } catch (err) {
-    const isTimeout = Boolean(err && err.name === 'AbortError');
-    const reason = isTimeout ? 'timeout' : 'network error';
-    console.warn(`Cloudflare TURN credential request failed (${reason})`);
-    return {
-      ok: false,
-      status: isTimeout ? 'cf-timeout' : 'cf-network-error',
-      httpStatus: null,
-      message: `Cloudflare TURN credential request failed (${reason}).`
-    };
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-}
-
 export function isAllowedIceConfigOrigin(origin) {
   if (!origin) return false;
   try {
@@ -263,69 +108,31 @@ export function isAllowedIceConfigOrigin(origin) {
 
 export async function buildIceConfig(rawEnv) {
   const env = rawEnv || process.env || {};
-  const iceServers = [];
-  let turnConfigured = false;
-  let turnSource = 'none';
-  let turnStatus = 'missing-env';
-  let turnHttpStatus = null;
-  let turnMessage = 'TURN_KEY_ID and TURN_API_TOKEN are not configured on the server; using STUN only.';
-
-  const turnKeyId = String(env.TURN_KEY_ID || '').trim();
-  const turnApiToken = String(env.TURN_API_TOKEN || '').trim();
-
-  if (turnKeyId && turnApiToken) {
-    const cfResult = await fetchCloudflareIceServers(turnKeyId, turnApiToken);
-    turnStatus = cfResult.status;
-    turnHttpStatus = cfResult.httpStatus;
-    turnMessage = cfResult.message;
-    if (cfResult.ok && cfResult.iceServers.length > 0) {
-      iceServers.push(...cfResult.iceServers);
-      turnConfigured = cfResult.turnConfigured;
-      turnSource = turnConfigured ? 'cloudflare-realtime' : 'cloudflare-stun-only';
-    }
-  } else if (turnKeyId || turnApiToken) {
-    turnMessage = !turnKeyId
-      ? 'TURN_KEY_ID is missing on the server (TURN_API_TOKEN is set).'
-      : 'TURN_API_TOKEN is missing on the server (TURN_KEY_ID is set).';
-  }
-
-  const customStunUrls = parseIceUrlList(env.STUN_URLS, /^stuns?:[^\s]+$/i);
-  if (iceServers.length === 0) {
-    const stunUrls = customStunUrls.length > 0 ? customStunUrls : DEFAULT_STUN_URLS;
-    iceServers.push({ urls: stunUrls });
-  } else if (customStunUrls.length > 0) {
-    iceServers.push({ urls: customStunUrls });
-  }
-
-  const staticTurnUrls = parseIceUrlList(env.TURN_URLS, /^turns?:[^\s]+$/i);
-  if (staticTurnUrls.length > 0) {
-    const turnEntry = { urls: staticTurnUrls };
-    const turnUser = String(env.TURN_USERNAME || '').trim();
-    const turnCred = String(env.TURN_CREDENTIAL || '').trim();
-    if (turnUser && turnCred) {
-      turnEntry.username = turnUser;
-      turnEntry.credential = turnCred;
-    }
-    iceServers.push(turnEntry);
-    turnConfigured = true;
-    if (turnSource === 'none') {
-      turnSource = 'static-env';
-      turnStatus = 'ok';
-      turnMessage = 'Static TURN_URLS relay configured.';
-    }
-  }
+  const customStunUrls = parseStunUrlList(env.STUN_URLS);
+  const stunUrls = customStunUrls.length > 0 ? customStunUrls : DEFAULT_STUN_URLS;
+  const iceServers = [{ urls: stunUrls }];
 
   const rawWs = String(env.DISCUSSION_WS_URL || env.DISCUSSION_WS || '').trim();
-  const wsMeta = normalizeWsUrl(rawWs);
+  const hasServiceBinding = Boolean(env && env.DISCUSSION_WORKER && typeof env.DISCUSSION_WORKER.fetch === 'function');
+  const wsMeta = rawWs
+    ? normalizeWsUrl(rawWs)
+    : hasServiceBinding
+      ? {
+          wsUrl: null,
+          wsConfigured: true,
+          wsDiagnostic: {
+            status: 'ok',
+            message: 'Connected via Cloudflare Pages DISCUSSION_WORKER service binding (/ws/discussion).'
+          }
+        }
+      : normalizeWsUrl('');
 
   return {
     iceServers,
-    turnConfigured,
-    turnSource,
-    turnStatus,
-    turnHttpStatus,
-    turnMessage,
+    iceMode: 'stun-only',
+    stunSource: customStunUrls.length > 0 ? 'custom-env' : 'default-google-stun',
     wsConfigured: wsMeta.wsConfigured,
+    wsMode: rawWs ? 'external' : (hasServiceBinding ? 'service-binding' : 'same-origin'),
     wsDiagnostic: wsMeta.wsDiagnostic,
     wsUrl: wsMeta.wsUrl
   };

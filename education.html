@@ -1569,16 +1569,8 @@
       background: var(--aw-yellow-hover);
     }
 
-    .site-footer .recognition-badge { margin: 0 0 1.75rem; padding: 0.75rem 0; background: #ffffff; border: 1px solid #1f2937; border-radius: 0.75rem; overflow: hidden; }
-    .site-footer .recognition-badge-track { overflow: hidden; -webkit-mask-image: linear-gradient(to right, transparent 0%, #000000 8%, #000000 92%, transparent 100%); mask-image: linear-gradient(to right, transparent 0%, #000000 8%, #000000 92%, transparent 100%); }
-    .site-footer .recognition-marquee { display: flex; width: max-content; will-change: transform; animation: afriBadgeMarquee 22s linear infinite; }
-    .site-footer .recognition-badge:hover .recognition-marquee, .site-footer .recognition-badge:focus-within .recognition-marquee { animation-play-state: paused; }
-    .site-footer .recognition-group { display: flex; align-items: center; gap: 2.5rem; padding-right: 2.5rem; flex-shrink: 0; }
-    .site-footer .recognition-badge a { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 0; border: none; background: transparent; text-decoration: none; line-height: 0; border-radius: 0.5rem; transition: opacity 0.15s ease, transform 0.15s ease; }
-    .site-footer .recognition-badge a:hover { opacity: 0.88; transform: translateY(-1px); }
-    .site-footer .recognition-badge img { display: block; width: auto; max-width: none; height: 42px; margin: 0; object-fit: contain; }
-    @keyframes afriBadgeMarquee { 0% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(-50%, 0, 0); } }
-    @media print { .site-footer .recognition-badge { display: none !important; } }
+    .recognition-badge { width: 100%; margin: 0; padding: 0.875rem 1rem; background: #ffffff; border-top: 1px solid #e5e7eb; overflow: hidden; } .recognition-badge-track { max-width: 1200px; margin: 0 auto; overflow: hidden; -webkit-mask-image: linear-gradient(to right, transparent 0%, #000000 8%, #000000 92%, transparent 100%); mask-image: linear-gradient(to right, transparent 0%, #000000 8%, #000000 92%, transparent 100%); } .recognition-marquee { display: flex; width: max-content; will-change: transform; animation: afriBadgeMarquee 22s linear infinite; } .recognition-badge:hover .recognition-marquee, .recognition-badge:focus-within .recognition-marquee { animation-play-state: paused; } .recognition-group { display: flex; align-items: center; gap: 2.5rem; padding-right: 2.5rem; flex-shrink: 0; } .recognition-badge a { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 0; border: none; background: transparent; text-decoration: none; line-height: 0; border-radius: 0.5rem; transition: opacity 0.15s ease, transform 0.15s ease; } .recognition-badge a:hover { opacity: 0.88; transform: translateY(-1px); } .recognition-badge img { display: block; width: auto; max-width: none; height: 42px; margin: 0; object-fit: contain; } @keyframes afriBadgeMarquee { 0% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(-50%, 0, 0); } }
+    @media print { .recognition-badge { display: none !important; } }
   </style>
 </head>
 <body>
@@ -2041,6 +2033,28 @@
     </section>
   </main>
 
+  <div class="recognition-badge" aria-label="Featured platform recognitions">
+    <div class="recognition-badge-track">
+      <div class="recognition-marquee">
+        <div class="recognition-group">
+          <a href="https://launchbison.com" target="_blank" rel="noopener noreferrer"><img src="https://launchbison.com/badge-light.svg" alt="Featured on Launchbison" width="198" height="62" decoding="async" /></a>
+          <a href="https://startupfa.me/s/afriwidget?utm_source=afriwidget.com" target="_blank" rel="noopener noreferrer"><img src="https://startupfa.me/badges/featured-badge-small.webp" alt="AfriWidget - Featured on Startup Fame" width="224" height="36" decoding="async" /></a>
+          <a href="https://findly.tools/afriwidget?utm_source=afriwidget" target="_blank" rel="noopener noreferrer"><img src="https://findly.tools/badges/findly-tools-badge-light.svg" alt="Featured on Findly.tools" width="175" height="55" decoding="async" /></a>
+          <a href="https://launchigniter.com/product/afriwidget?ref=badge-afriwidget" target="_blank" rel="noopener"><img src="https://launchigniter.com/api/badge/afriwidget?theme=light" alt="Featured on LaunchIgniter" width="212" height="55" decoding="async" /></a>
+          <a href="https://www.tinyshelf.co/?ref=afriwidget.com" title="Featured on TinyShelf"><img src="https://www.tinyshelf.co/badge/tinyshelf-badge-dark-f4d1216a.svg" alt="Featured on TinyShelf" width="216" height="64"/></a>
+          <a href="https://neeed.directory" target="_blank" rel="noopener"><img src="https://neeed.directory/badges/neeed-badge-light.svg" alt="Featured on neeed.directory" width="139" decoding="async" /></a>
+        </div>
+        <div class="recognition-group" aria-hidden="true">
+          <a href="https://launchbison.com" target="_blank" rel="noopener noreferrer" tabindex="-1"><img src="https://launchbison.com/badge-light.svg" alt="" width="198" height="62" decoding="async" /></a>
+          <a href="https://startupfa.me/s/afriwidget?utm_source=afriwidget.com" target="_blank" rel="noopener noreferrer" tabindex="-1"><img src="https://startupfa.me/badges/featured-badge-small.webp" alt="" width="224" height="36" decoding="async" /></a>
+          <a href="https://findly.tools/afriwidget?utm_source=afriwidget" target="_blank" rel="noopener noreferrer" tabindex="-1"><img src="https://findly.tools/badges/findly-tools-badge-light.svg" alt="" width="175" height="55" decoding="async" /></a>
+          <a href="https://launchigniter.com/product/afriwidget?ref=badge-afriwidget" target="_blank" rel="noopener" tabindex="-1"><img src="https://launchigniter.com/api/badge/afriwidget?theme=light" alt="" width="212" height="55" decoding="async" /></a>
+          <a href="https://www.tinyshelf.co/?ref=afriwidget.com" title="Featured on TinyShelf" tabindex="-1"><img src="https://www.tinyshelf.co/badge/tinyshelf-badge-dark-f4d1216a.svg" alt="" width="216" height="64"/></a>
+          <a href="https://neeed.directory" target="_blank" rel="noopener" tabindex="-1"><img src="https://neeed.directory/badges/neeed-badge-light.svg" alt="" width="139" decoding="async" /></a>
+        </div>
+      </div>
+    </div>
+  </div>
   <footer class="site-footer">
     <div class="container">
       <div class="footer-grid">
@@ -2101,28 +2115,6 @@
             <li><a href="/cookie-policy">Cookie Policy</a></li>
             <li><a href="/adsense-disclaimer">AdSense Disclaimer</a></li>
           </ul>
-        </div>
-      </div>
-      <div class="recognition-badge" aria-label="Featured platform recognitions">
-        <div class="recognition-badge-track">
-          <div class="recognition-marquee">
-            <div class="recognition-group">
-              <a href="https://launchbison.com" target="_blank" rel="noopener noreferrer"><img src="https://launchbison.com/badge-light.svg" alt="Featured on Launchbison" width="198" height="62" decoding="async" /></a>
-              <a href="https://startupfa.me/s/afriwidget?utm_source=afriwidget.com" target="_blank" rel="noopener noreferrer"><img src="https://startupfa.me/badges/featured-badge-small.webp" alt="AfriWidget - Featured on Startup Fame" width="224" height="36" decoding="async" /></a>
-              <a href="https://findly.tools/afriwidget?utm_source=afriwidget" target="_blank" rel="noopener noreferrer"><img src="https://findly.tools/badges/findly-tools-badge-light.svg" alt="Featured on Findly.tools" width="175" height="55" decoding="async" /></a>
-              <a href="https://launchigniter.com/product/afriwidget?ref=badge-afriwidget" target="_blank" rel="noopener"><img src="https://launchigniter.com/api/badge/afriwidget?theme=light" alt="Featured on LaunchIgniter" width="212" height="55" decoding="async" /></a>
-              <a href="https://www.tinyshelf.co/?ref=afriwidget.com" title="Featured on TinyShelf"><img src="https://www.tinyshelf.co/badge/tinyshelf-badge-dark-f4d1216a.svg" alt="Featured on TinyShelf" width="216" height="64"/></a>
-              <a href="https://neeed.directory" target="_blank" rel="noopener"><img src="https://neeed.directory/badges/neeed-badge-light.svg" alt="Featured on neeed.directory" width="139" decoding="async" /></a>
-            </div>
-            <div class="recognition-group" aria-hidden="true">
-              <a href="https://launchbison.com" target="_blank" rel="noopener noreferrer" tabindex="-1"><img src="https://launchbison.com/badge-light.svg" alt="" width="198" height="62" decoding="async" /></a>
-              <a href="https://startupfa.me/s/afriwidget?utm_source=afriwidget.com" target="_blank" rel="noopener noreferrer" tabindex="-1"><img src="https://startupfa.me/badges/featured-badge-small.webp" alt="" width="224" height="36" decoding="async" /></a>
-              <a href="https://findly.tools/afriwidget?utm_source=afriwidget" target="_blank" rel="noopener noreferrer" tabindex="-1"><img src="https://findly.tools/badges/findly-tools-badge-light.svg" alt="" width="175" height="55" decoding="async" /></a>
-              <a href="https://launchigniter.com/product/afriwidget?ref=badge-afriwidget" target="_blank" rel="noopener" tabindex="-1"><img src="https://launchigniter.com/api/badge/afriwidget?theme=light" alt="" width="212" height="55" decoding="async" /></a>
-              <a href="https://www.tinyshelf.co/?ref=afriwidget.com" title="Featured on TinyShelf" tabindex="-1"><img src="https://www.tinyshelf.co/badge/tinyshelf-badge-dark-f4d1216a.svg" alt="" width="216" height="64"/></a>
-              <a href="https://neeed.directory" target="_blank" rel="noopener" tabindex="-1"><img src="https://neeed.directory/badges/neeed-badge-light.svg" alt="" width="139" decoding="async" /></a>
-            </div>
-          </div>
         </div>
       </div>
       <div class="footer-bottom">

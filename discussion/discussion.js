@@ -12,13 +12,14 @@
 
   const ICE_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000;
   const WS_HANDSHAKE_TIMEOUT_MS = 8000;
-  const ICE_CONNECT_WATCHDOG_MS = 10000;
+  const ICE_CONNECT_WATCHDOG_MS = 12000;
   const MAX_DIAG_LOGS = 120;
 
   const state = {
     ws: null,
     wsUrl: null,
     wsConfigured: false,
+    wsMode: 'same-origin',
     wsDiagnostic: null,
     wsPrimaryFailed: false,
     wsTrySameOriginFallback: false,
@@ -28,11 +29,7 @@
     wsLastError: '',
     iceServers: DEFAULT_ICE_SERVERS,
     iceServersLoadedAt: 0,
-    turnConfigured: false,
-    turnSource: 'none',
-    turnStatus: 'unloaded',
-    turnHttpStatus: null,
-    turnMessage: '',
+    stunSource: 'default-google-stun',
     iceConfigError: '',
     clientId: null,
     username: '',
@@ -96,10 +93,25 @@
   function sanitizeIceServersForLog(servers) {
     if (!Array.isArray(servers)) return [];
     return servers.map((s) => ({
-      urls: s && s.urls ? s.urls : null,
-      hasUsername: Boolean(s && s.username),
-      hasCredential: Boolean(s && s.credential)
+      urls: s && s.urls ? s.urls : null
     }));
+  }
+
+  function filterStunOnlyIceServers(servers) {
+    if (!Array.isArray(servers)) return [];
+    const stunOnly = [];
+    for (const entry of servers) {
+      if (!entry || typeof entry !== 'object') continue;
+      const rawUrls = Array.isArray(entry.urls) ? entry.urls : (typeof entry.urls === 'string' ? [entry.urls] : []);
+      const validStun = rawUrls
+        .filter((u) => typeof u === 'string')
+        .map((u) => u.trim())
+        .filter((u) => /^stuns?:[^\s]+$/i.test(u));
+      if (validStun.length > 0) {
+        stunOnly.push({ urls: validStun });
+      }
+    }
+    return stunOnly;
   }
 
   function parseIceCandidateSummary(candidateStr) {
@@ -124,30 +136,26 @@
     let connectedCount = 0;
     let failedPeer = null;
     let checkingCount = 0;
-    let retryingCount = 0;
     for (const peer of peers) {
       const pc = peer.pc;
       if (!pc) continue;
-      if (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+      const dcOpen = Boolean(peer.dataChannel && peer.dataChannel.readyState === 'open');
+      if (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed' || dcOpen) {
         connectedCount += 1;
       } else if (pc.connectionState === 'failed' || pc.iceConnectionState === 'failed' || peer.lastError) {
         failedPeer = peer;
       } else {
         checkingCount += 1;
-        if (peer.restartedIce) retryingCount += 1;
       }
     }
     if (connectedCount > 0 && failedPeer === null) {
       return { phase: 'connected', message: '' };
     }
     if (failedPeer) {
-      return { phase: 'failed', message: failedPeer.lastError || 'Voice ICE/TURN connection failed.' };
-    }
-    if (retryingCount > 0) {
-      return { phase: 'retrying', message: 'Retrying voice path via TURN relay...' };
+      return { phase: 'failed', message: failedPeer.lastError || 'Direct peer-to-peer WebRTC connection failed.' };
     }
     if (checkingCount > 0) {
-      return { phase: 'connecting', message: 'Connecting voice audio...' };
+      return { phase: 'connecting', message: 'Connecting peer-to-peer...' };
     }
     return { phase: 'idle', message: '' };
   }
@@ -164,10 +172,10 @@
             iceConnectionState: peer.pc ? peer.pc.iceConnectionState : 'closed',
             connectionState: peer.pc ? peer.pc.connectionState : 'closed',
             signalingState: peer.pc ? peer.pc.signalingState : 'closed',
+            dataChannelState: peer.dataChannel ? peer.dataChannel.readyState : 'none',
             localCandidates: { ...peer.localCandidateCounts },
             remoteCandidates: { ...peer.remoteCandidateCounts },
             iceErrors: peer.iceErrors.slice(-10),
-            restartedIce: peer.restartedIce,
             lastError: peer.lastError || null
           };
         }
@@ -177,10 +185,8 @@
           wsConfigured: state.wsConfigured,
           wsDiagnostic: state.wsDiagnostic,
           wsLastError: state.wsLastError || null,
-          turnConfigured: state.turnConfigured,
-          turnSource: state.turnSource,
-          turnStatus: state.turnStatus,
-          turnMessage: state.turnMessage,
+          iceMode: 'stun-only',
+          stunSource: state.stunSource,
           iceServers: sanitizeIceServersForLog(state.iceServers),
           roomId: state.room ? state.room.id : null,
           peers,
@@ -197,7 +203,7 @@
     robotsMeta: document.querySelector('meta[name="robots"]'),
     connStatusDot: document.getElementById('connStatusDot'),
     connStatusText: document.getElementById('connStatusText'),
-    turnStatusText: document.getElementById('turnStatusText'),
+    p2pStatusText: document.getElementById('p2pStatusText'),
     usernameForm: document.getElementById('usernameForm'),
     usernameInput: document.getElementById('usernameInput'),
     usernameSaveBtn: document.getElementById('usernameSaveBtn'),
@@ -367,15 +373,11 @@
       els.connStatusDot.className = 'status-dot offline';
       els.connStatusText.textContent = 'Connecting to live server...';
     }
-    if (els.turnStatusText) {
-      if (state.turnConfigured) {
-        els.turnStatusText.textContent = 'Voice transport: STUN + Cloudflare TURN relay configured';
-      } else if (state.iceConfigError) {
-        els.turnStatusText.textContent = 'Voice transport: Fallback STUN only (' + state.iceConfigError + ')';
-      } else if (state.turnMessage && state.turnStatus !== 'missing-env') {
-        els.turnStatusText.textContent = 'Voice transport: STUN only (' + state.turnMessage + ')';
+    if (els.p2pStatusText) {
+      if (state.iceConfigError) {
+        els.p2pStatusText.textContent = 'P2P transport: Fallback STUN-only (' + state.iceConfigError + ')';
       } else {
-        els.turnStatusText.textContent = 'Voice transport: STUN peer-to-peer (TURN not configured)';
+        els.p2pStatusText.textContent = 'P2P transport: STUN-only WebRTC (voice & messaging)';
       }
     }
   }
@@ -799,12 +801,10 @@
     let statusLine = 'Connected · Listening';
     if (voiceState.phase === 'error' || voiceState.phase === 'failed') {
       statusLine = voiceState.message;
-    } else if (voiceState.phase === 'retrying') {
-      statusLine = voiceState.message;
     } else if (partner.speaking) {
       statusLine = partner.username + ' is speaking...';
     } else if (voiceState.phase === 'connecting' && !partner.micActive && !state.micActive) {
-      statusLine = 'Establishing voice connection...';
+      statusLine = 'Establishing peer-to-peer connection...';
     } else if (partner.micActive && !partner.muted) {
       statusLine = 'Partner mic active';
     } else if (partner.muted && partner.micActive) {
@@ -1111,11 +1111,9 @@
       const aggVoice = getAggregateVoiceStatus();
       if (els.voiceStatusLabel) {
         if (aggVoice.phase === 'failed' || aggVoice.phase === 'error') {
-          els.voiceStatusLabel.textContent = 'Voice Error';
-        } else if (aggVoice.phase === 'retrying') {
-          els.voiceStatusLabel.textContent = 'Retrying TURN';
+          els.voiceStatusLabel.textContent = 'P2P Error';
         } else if (aggVoice.phase === 'connecting') {
-          els.voiceStatusLabel.textContent = 'Connecting Audio';
+          els.voiceStatusLabel.textContent = 'Connecting P2P';
         } else if (state.hostMuted) {
           els.voiceStatusLabel.textContent = 'Host Muted';
         } else if (state.speaking) {
@@ -1125,7 +1123,7 @@
         }
       }
       if (els.voiceStatusDot) {
-        els.voiceStatusDot.className = 'voice-status-dot' + (state.hostMuted ? ' is-host-muted' : ' is-listening');
+        els.voiceStatusDot.className = 'voice-status-dot' + ((state.hostMuted || aggVoice.phase === 'failed' || aggVoice.phase === 'error') ? ' is-host-muted' : ' is-listening');
       }
       if (els.micStateLabel) {
         if (!state.micActive) {
@@ -1151,9 +1149,9 @@
     const aggVoiceLegacy = getAggregateVoiceStatus();
     if (els.voiceStatusLabel) {
       if (aggVoiceLegacy.phase === 'failed' || aggVoiceLegacy.phase === 'error') {
-        els.voiceStatusLabel.textContent = 'Voice error: ' + aggVoiceLegacy.message;
-      } else if (aggVoiceLegacy.phase === 'retrying') {
-        els.voiceStatusLabel.textContent = 'Voice: ' + aggVoiceLegacy.message;
+        els.voiceStatusLabel.textContent = 'Connection error: ' + aggVoiceLegacy.message;
+      } else if (aggVoiceLegacy.phase === 'connecting') {
+        els.voiceStatusLabel.textContent = 'Connecting peer-to-peer...';
       } else if (state.hostMuted) {
         els.voiceStatusLabel.textContent = 'Voice: Muted by room host';
       } else if (!state.micActive) {
@@ -1253,14 +1251,123 @@
         els.leaveRoomBtn.textContent = labelText;
       }
     }
-    if (els.chatInput && els.chatSendBtn) {
-      const disabled = Boolean(r.mode === 'random' && r.partnerDisconnected);
-      els.chatInput.disabled = disabled;
-      els.chatSendBtn.disabled = disabled;
-      els.chatInput.placeholder = disabled
-        ? 'Partner disconnected. Tap Next Match or End Call.'
-        : (r.mode === 'random' ? 'Send a 1-on-1 message...' : 'Type a message...');
+    renderChatAvailability();
+  }
+
+  function renderChatAvailability() {
+    if (!els.chatInput || !els.chatSendBtn || !state.room) return;
+    const r = state.room;
+    const partnerDisconnected = Boolean(r.mode === 'random' && r.partnerDisconnected);
+    els.chatInput.disabled = partnerDisconnected;
+    els.chatSendBtn.disabled = partnerDisconnected;
+
+    if (partnerDisconnected) {
+      els.chatInput.placeholder = 'Partner disconnected. Tap Next Match or End Call.';
+      return;
     }
+
+    const otherCount = Array.from(state.participants.values()).filter((p) => p.id !== state.clientId).length;
+    if (otherCount === 0) {
+      els.chatInput.placeholder = 'Waiting for someone to join for direct P2P chat...';
+      return;
+    }
+
+    let openCount = 0;
+    for (const peer of state.peers.values()) {
+      if (peer.dataChannel && peer.dataChannel.readyState === 'open') {
+        openCount += 1;
+      }
+    }
+
+    const agg = getAggregateVoiceStatus();
+    if (openCount > 0) {
+      els.chatInput.placeholder = r.mode === 'random' ? 'Send a 1-on-1 P2P message...' : 'Type a P2P message...';
+    } else if (agg.phase === 'failed' || agg.phase === 'error') {
+      els.chatInput.placeholder = 'Direct peer-to-peer connection failed.';
+    } else {
+      els.chatInput.placeholder = 'Connecting peer-to-peer chat...';
+    }
+  }
+
+  function appendLocalSystemMessage(text) {
+    if (!state.room || !text) return;
+    appendChatMessage({
+      id: 'sys-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+      system: true,
+      username: 'System',
+      text,
+      timestamp: new Date().toISOString()
+    }, true, false);
+  }
+
+  function sendP2PChatMessage(text) {
+    if (!state.room) return false;
+    if (state.room.mode === 'random' && state.room.partnerDisconnected) {
+      showNotice('Your partner disconnected. Tap Next Match or End Call.', 'warn');
+      return false;
+    }
+
+    const otherParticipants = Array.from(state.participants.values()).filter((p) => p.id !== state.clientId);
+    if (otherParticipants.length === 0) {
+      showNotice('Waiting for another participant to join. Messages are sent directly peer-to-peer without a server relay.', 'warn');
+      return false;
+    }
+
+    const openChannels = [];
+    for (const p of otherParticipants) {
+      const peer = state.peers.get(p.id);
+      if (peer && peer.dataChannel && peer.dataChannel.readyState === 'open') {
+        openChannels.push(peer.dataChannel);
+      }
+    }
+
+    if (openChannels.length === 0) {
+      const agg = getAggregateVoiceStatus();
+      if (agg.phase === 'failed' || agg.phase === 'error') {
+        showNotice(agg.message || 'Direct peer-to-peer connection failed. Messages cannot be sent without an active P2P connection.', 'error');
+      } else {
+        showNotice('Direct peer-to-peer connection is still establishing. Please wait a moment and try again.', 'warn');
+      }
+      return false;
+    }
+
+    const msgId = (typeof crypto !== 'undefined' && crypto.randomUUID)
+      ? ('p2p-' + crypto.randomUUID())
+      : ('p2p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8));
+    const msgObj = {
+      id: msgId,
+      system: false,
+      senderId: state.clientId,
+      username: state.username || 'You',
+      text,
+      timestamp: new Date().toISOString()
+    };
+
+    const wirePayload = JSON.stringify({
+      type: 'chat',
+      id: msgObj.id,
+      username: msgObj.username,
+      text: msgObj.text,
+      timestamp: msgObj.timestamp
+    });
+
+    let deliveredCount = 0;
+    for (const dc of openChannels) {
+      try {
+        dc.send(wirePayload);
+        deliveredCount += 1;
+      } catch (err) {
+        rtcLog('datachannel', { event: 'send_error', error: err && err.message ? err.message : String(err) }, 'warn');
+      }
+    }
+
+    if (deliveredCount === 0) {
+      showNotice('Direct peer-to-peer message delivery failed. Check your connection and try again.', 'error');
+      return false;
+    }
+
+    appendChatMessage(msgObj, true, false);
+    return true;
   }
 
   function showRoomView() {
@@ -1389,6 +1496,17 @@
     const peer = state.peers.get(peerId);
     if (!peer) return;
     clearPeerTimers(peer);
+    if (peer.dataChannel) {
+      try {
+        peer.dataChannel.onopen = null;
+        peer.dataChannel.onclose = null;
+        peer.dataChannel.onerror = null;
+        peer.dataChannel.onmessage = null;
+        peer.dataChannel.close();
+      } catch {
+        // ignore dataChannel close errors
+      }
+    }
     try {
       peer.pc.onicecandidate = null;
       peer.pc.onicecandidateerror = null;
@@ -1407,6 +1525,7 @@
       peer.audioEl.parentNode.removeChild(peer.audioEl);
     }
     state.peers.delete(peerId);
+    renderChatAvailability();
   }
 
   function cleanupAllPeers() {
@@ -1422,36 +1541,26 @@
     const pc = peer.pc;
     const p = state.participants.get(peerId);
     const peerLabel = (p && p.username) ? p.username : 'participant';
-    const localTotal = peer.localCandidateCounts.host + peer.localCandidateCounts.srflx + peer.localCandidateCounts.prflx + peer.localCandidateCounts.relay;
-    const remoteTotal = peer.remoteCandidateCounts.host + peer.remoteCandidateCounts.srflx + peer.remoteCandidateCounts.prflx + peer.remoteCandidateCounts.relay;
-    const authErr = peer.iceErrors.find((e) => e.errorCode === 401 || e.errorCode === 403);
-    const timeoutErr = peer.iceErrors.find((e) => e.errorCode === 701);
+    const localTotal = peer.localCandidateCounts.host + peer.localCandidateCounts.srflx + peer.localCandidateCounts.prflx;
+    const remoteTotal = peer.remoteCandidateCounts.host + peer.remoteCandidateCounts.srflx + peer.remoteCandidateCounts.prflx;
 
     if (peer.lastSignalingError) {
-      return 'Voice signaling failed with ' + peerLabel + ': ' + peer.lastSignalingError + '.';
+      return 'Peer-to-peer signaling failed with ' + peerLabel + ': ' + peer.lastSignalingError + '.';
     }
     if (pc.signalingState !== 'stable') {
-      return 'Voice signaling did not complete with ' + peerLabel + ' (stuck in signalingState "' + pc.signalingState + '").';
+      return 'Direct peer-to-peer connection with ' + peerLabel + ' did not finish signaling (state: "' + pc.signalingState + '").';
     }
     if (localTotal === 0) {
-      return 'Browser gathered 0 network ICE candidates (iceGatheringState: ' + pc.iceGatheringState + '). Check VPN, firewall, or browser WebRTC privacy settings.';
-    }
-    if (authErr) {
-      return 'Cloudflare TURN authentication failed (ICE error ' + authErr.errorCode + '). Check TURN_KEY_ID / TURN_API_TOKEN and system clock.';
+      return 'Direct peer-to-peer connection failed: browser gathered 0 network ICE candidates (iceGatheringState: ' + pc.iceGatheringState + '). Check VPN, firewall, or browser WebRTC settings.';
     }
     if (remoteTotal === 0) {
-      return 'Signaling succeeded locally, but no network ICE candidates arrived from ' + peerLabel + '. Check peer connection or firewall.';
+      return 'Direct peer-to-peer connection failed: no network ICE candidates arrived from ' + peerLabel + '. Check peer network or firewall.';
     }
-    if (!state.turnConfigured && peer.localCandidateCounts.relay === 0) {
-      return 'Direct peer-to-peer connection failed across NAT/firewall and TURN relay is unavailable (' + (state.turnMessage || 'configure TURN_KEY_ID and TURN_API_TOKEN') + ').';
-    }
-    if (peer.localCandidateCounts.relay === 0 && timeoutErr) {
-      return 'TURN relay allocation timed out (ICE error 701 on ' + (timeoutErr.url || 'TURN server') + '). UDP/TCP ports to TURN may be blocked.';
-    }
-    return 'Voice connection with ' + peerLabel + ' failed at stage iceConnectionState=' + pc.iceConnectionState + ', connectionState=' + pc.connectionState + ' (local relay=' + peer.localCandidateCounts.relay + ', remote relay=' + peer.remoteCandidateCounts.relay + ').';
+    return 'Direct peer-to-peer connection with ' + peerLabel + ' failed (STUN-only WebRTC). One or both networks may be behind a strict firewall or symmetric NAT that blocks direct P2P connections.';
   }
 
   function surfacePeerFailure(peerId, peer) {
+    clearPeerTimers(peer);
     const reason = buildPeerFailureReason(peerId, peer);
     peer.lastError = reason;
     state.lastVoiceError = reason;
@@ -1461,6 +1570,7 @@
       iceConnectionState: peer.pc.iceConnectionState,
       connectionState: peer.pc.connectionState,
       signalingState: peer.pc.signalingState,
+      dataChannelState: peer.dataChannel ? peer.dataChannel.readyState : 'none',
       localCandidates: peer.localCandidateCounts,
       remoteCandidates: peer.remoteCandidateCounts,
       iceErrors: peer.iceErrors.slice(-5),
@@ -1468,6 +1578,7 @@
     }, 'error');
     showNotice(reason, 'error');
     renderVoiceControls();
+    renderChatAvailability();
     if (getPageMode() === 'random') {
       renderCallScreenPartner();
     }
@@ -1475,10 +1586,11 @@
 
   function schedulePeerWatchdog(peerId, peer) {
     clearPeerTimers(peer);
-    peer.connectWatchdog = setTimeout(async () => {
+    peer.connectWatchdog = setTimeout(() => {
       if (!state.room || state.peers.get(peerId) !== peer || !peer.pc) return;
       const pc = peer.pc;
-      if (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+      const dcOpen = Boolean(peer.dataChannel && peer.dataChannel.readyState === 'open');
+      if (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed' || dcOpen) {
         return;
       }
 
@@ -1488,32 +1600,11 @@
         iceConnectionState: pc.iceConnectionState,
         connectionState: pc.connectionState,
         signalingState: pc.signalingState,
+        dataChannelState: peer.dataChannel ? peer.dataChannel.readyState : 'none',
         localCandidates: peer.localCandidateCounts,
         remoteCandidates: peer.remoteCandidateCounts,
-        iceErrors: peer.iceErrors.slice(-5),
-        restartedIce: peer.restartedIce
+        iceErrors: peer.iceErrors.slice(-5)
       }, 'warn');
-
-      if (!peer.restartedIce && pc.signalingState === 'stable') {
-        peer.restartedIce = true;
-        try {
-          await loadIceConfig(true);
-          if (typeof pc.setConfiguration === 'function') {
-            pc.setConfiguration({ iceServers: state.iceServers });
-          }
-          if (typeof pc.restartIce === 'function') {
-            pc.restartIce();
-          }
-          peer.pendingNegotiation = true;
-          triggerOffer(peerId, peer);
-          renderVoiceControls();
-          if (getPageMode() === 'random') renderCallScreenPartner();
-          schedulePeerWatchdog(peerId, peer);
-          return;
-        } catch (err) {
-          rtcLog('ice-restart', { peerId, error: err && err.message ? err.message : String(err) }, 'error');
-        }
-      }
 
       surfacePeerFailure(peerId, peer);
     }, ICE_CONNECT_WATCHDOG_MS);
@@ -1629,8 +1720,8 @@
 
       rtcLog('peer-init', {
         peerId,
-        turnConfigured: state.turnConfigured,
-        turnSource: state.turnSource,
+        iceMode: 'stun-only',
+        stunSource: state.stunSource,
         iceServers: sanitizeIceServersForLog(state.iceServers)
       });
 
@@ -1638,10 +1729,17 @@
         iceServers: state.iceServers
       });
 
+      const dataChannel = pc.createDataChannel('afriwidget-chat', {
+        ordered: true,
+        negotiated: true,
+        id: 0
+      });
+
       const polite = String(state.clientId) < String(peerId);
       const peer = {
         id: peerId,
         pc,
+        dataChannel,
         polite,
         makingOffer: false,
         pendingNegotiation: false,
@@ -1652,13 +1750,60 @@
         pendingCandidates: [],
         transceiver: null,
         audioEl: null,
-        restartedIce: false,
         localCandidateCounts: { host: 0, srflx: 0, prflx: 0, relay: 0, unknown: 0 },
         remoteCandidateCounts: { host: 0, srflx: 0, prflx: 0, relay: 0, unknown: 0 },
         iceErrors: [],
         lastError: '',
         lastSignalingError: '',
         connectWatchdog: null
+      };
+
+      dataChannel.onopen = () => {
+        rtcLog('datachannel', { event: 'open', peerId });
+        clearPeerTimers(peer);
+        peer.lastError = '';
+        state.lastVoiceError = '';
+        renderChatAvailability();
+        renderVoiceControls();
+        if (getPageMode() === 'random') renderCallScreenPartner();
+      };
+
+      dataChannel.onclose = () => {
+        rtcLog('datachannel', { event: 'close', peerId });
+        renderChatAvailability();
+      };
+
+      dataChannel.onerror = (event) => {
+        const errMsg = event && event.error && event.error.message ? event.error.message : 'DataChannel error';
+        rtcLog('datachannel', { event: 'error', peerId, error: errMsg }, 'warn');
+        renderChatAvailability();
+      };
+
+      dataChannel.onmessage = (event) => {
+        if (!state.room || typeof event.data !== 'string') return;
+        let payload;
+        try {
+          payload = JSON.parse(event.data);
+        } catch {
+          return;
+        }
+        if (!payload || payload.type !== 'chat' || typeof payload.text !== 'string') return;
+        const cleanedText = payload.text.replace(/[\u0000-\u001F\u007F-\u009F]/g, '').replace(/\r\n?/g, '\n').trim();
+        if (!cleanedText || cleanedText.length > 500) return;
+
+        const sender = state.participants.get(peerId);
+        const senderName = sender
+          ? sender.username
+          : (typeof payload.username === 'string' && payload.username.trim() ? payload.username.replace(/[\u0000-\u001F\u007F-\u009F]/g, '').trim().slice(0, 24) : 'Participant');
+
+        appendChatMessage({
+          id: typeof payload.id === 'string' ? payload.id.slice(0, 64) : ('p2p-' + Date.now()),
+          system: false,
+          senderId: peerId,
+          username: senderName,
+          text: cleanedText,
+          timestamp: typeof payload.timestamp === 'string' ? payload.timestamp : new Date().toISOString()
+        }, true, true);
       };
 
       const localTrack = state.micActive && state.localStream ? state.localStream.getAudioTracks()[0] || null : null;
@@ -1730,23 +1875,10 @@
           peer.lastError = '';
           state.lastVoiceError = '';
           renderVoiceControls();
+          renderChatAvailability();
           if (getPageMode() === 'random') renderCallScreenPartner();
         } else if (pc.iceConnectionState === 'failed') {
-          if (!peer.restartedIce && pc.signalingState === 'stable') {
-            peer.restartedIce = true;
-            rtcLog('ice-restart', { peerId, trigger: 'iceConnectionState_failed' }, 'warn');
-            loadIceConfig(true).then(() => {
-              if (state.peers.get(peerId) !== peer || pc.signalingState === 'closed') return;
-              if (typeof pc.setConfiguration === 'function') {
-                try { pc.setConfiguration({ iceServers: state.iceServers }); } catch {}
-              }
-              if (typeof pc.restartIce === 'function') pc.restartIce();
-              peer.pendingNegotiation = true;
-              triggerOffer(peerId, peer);
-            }).catch(() => {});
-          } else {
-            surfacePeerFailure(peerId, peer);
-          }
+          surfacePeerFailure(peerId, peer);
         } else if (pc.iceConnectionState === 'disconnected') {
           schedulePeerWatchdog(peerId, peer);
         }
@@ -1795,23 +1927,10 @@
           peer.lastError = '';
           state.lastVoiceError = '';
         } else if (pc.connectionState === 'failed') {
-          if (!peer.restartedIce && pc.signalingState === 'stable') {
-            peer.restartedIce = true;
-            rtcLog('ice-restart', { peerId, trigger: 'connectionState_failed' }, 'warn');
-            loadIceConfig(true).then(() => {
-              if (state.peers.get(peerId) !== peer || pc.signalingState === 'closed') return;
-              if (typeof pc.setConfiguration === 'function') {
-                try { pc.setConfiguration({ iceServers: state.iceServers }); } catch {}
-              }
-              if (typeof pc.restartIce === 'function') pc.restartIce();
-              peer.pendingNegotiation = true;
-              triggerOffer(peerId, peer);
-            }).catch(() => {});
-          } else {
-            surfacePeerFailure(peerId, peer);
-          }
+          surfacePeerFailure(peerId, peer);
         }
         renderVoiceControls();
+        renderChatAvailability();
         if (getPageMode() === 'random') {
           renderCallScreenPartner();
         }
@@ -2058,7 +2177,13 @@
 
     if (els.chatMessages) {
       els.chatMessages.textContent = '';
-      (roomSnapshot.messages || []).forEach((m) => appendChatMessage(m, false, false));
+      if (roomSnapshot.mode === 'random') {
+        const partner = (roomSnapshot.participants || []).find((p) => p.id !== state.clientId);
+        const partnerLabel = partner ? partner.username : 'your partner';
+        appendLocalSystemMessage('Connected 1-on-1 with ' + partnerLabel + '. Voice and messages are sent directly peer-to-peer.');
+      } else {
+        appendLocalSystemMessage('Joined "' + roomSnapshot.name + '". Voice and messages are sent directly peer-to-peer.');
+      }
       els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
     }
 
@@ -2205,6 +2330,9 @@
       }
 
       case 'room:left': {
+        if (msg.lobby) {
+          state.lobby = msg.lobby;
+        }
         resetActiveRoomState(false);
         return;
       }
@@ -2213,7 +2341,11 @@
         if (!state.room || msg.roomId !== state.room.id || !msg.participant) return;
         state.participants.set(msg.participant.id, msg.participant);
         renderParticipants();
+        renderChatAvailability();
         if (msg.participant.id !== state.clientId) {
+          if (state.room.mode !== 'random') {
+            appendLocalSystemMessage(msg.participant.username + ' joined the room.');
+          }
           ensurePeerConnection(msg.participant.id);
         }
         return;
@@ -2221,15 +2353,35 @@
 
       case 'peer:left': {
         if (!state.room || msg.roomId !== state.room.id) return;
+        const departing = state.participants.get(msg.peerId);
+        const departingName = (departing && departing.username) || msg.username || 'Participant';
         state.participants.delete(msg.peerId);
         cleanupPeer(msg.peerId);
         renderParticipants();
+        renderChatAvailability();
+        if (state.room.mode !== 'random') {
+          if (msg.reason === 'kicked') {
+            appendLocalSystemMessage(departingName + ' was removed by the room host.');
+          } else {
+            appendLocalSystemMessage(departingName + ' left the room.');
+          }
+        }
         return;
       }
 
       case 'participant:updated': {
         if (!state.room || msg.roomId !== state.room.id || !msg.participant) return;
         state.participants.set(msg.participant.id, msg.participant);
+        if (msg.previousUsername && msg.previousUsername !== msg.participant.username) {
+          appendLocalSystemMessage(msg.previousUsername + ' changed their display name to ' + msg.participant.username + '.');
+        }
+        if (msg.moderatedBy) {
+          appendLocalSystemMessage(
+            msg.participant.username +
+            (msg.participant.hostMuted ? ' was muted by host ' : ' was allowed to unmute by host ') +
+            msg.moderatedBy + '.'
+          );
+        }
         if (msg.participant.id === state.clientId) {
           state.hostMuted = Boolean(msg.participant.hostMuted);
           if (state.hostMuted) {
@@ -2251,6 +2403,9 @@
         state.room.isCreator = msg.creatorId === state.clientId;
         renderRoomHeader();
         renderParticipants();
+        if (msg.creatorName) {
+          appendLocalSystemMessage(msg.creatorName + ' is now the room host.');
+        }
         return;
       }
 
@@ -2261,13 +2416,8 @@
         cleanupAllPeers();
         renderRoomHeader();
         renderParticipants();
+        appendLocalSystemMessage((msg.username || 'Partner') + ' ended the session. Tap Next Match or End Call.');
         showNotice('Your Random Connect partner ended the session. Tap Next Match or End Call.', 'warn');
-        return;
-      }
-
-      case 'room:chat': {
-        if (!state.room || msg.roomId !== state.room.id || !msg.message) return;
-        appendChatMessage(msg.message, true, true);
         return;
       }
 
@@ -2313,6 +2463,11 @@
 
       case 'error': {
         rtcLog('signaling', { event: 'server_error', code: msg.code || 'ERROR', message: msg.message || '' }, 'error');
+        if (msg.code === 'QUOTA_EXCEEDED' || msg.code === 'CONNECTION_LIMIT') {
+          stopQueueTimer();
+          state.reconnectDelay = 30000;
+          renderLobby();
+        }
         showNotice(msg.message || 'Action could not be completed.', 'error');
         return;
       }
@@ -2343,13 +2498,13 @@
       return 'Live server handshake blocked by preview auth on ' + configuredHost + ' (and same-origin /ws/discussion on ' + targetHost + ' is unavailable). Set DISCUSSION_WS_URL to your public wss://<host>/ws/discussion URL.';
     }
     if (code === 1013) {
-      return 'Live voice/chat server at ' + targetHost + ' is temporarily busy (code 1013). Retrying...';
+      return 'Live discussion signaling at ' + targetHost + ' is temporarily busy or reached its free-tier limit (code 1013). Retrying shortly...';
     }
     if (code === 1009) {
       return 'Live signaling message exceeded size limit on ' + targetHost + ' (code 1009). Reconnecting...';
     }
     if (!state.wsConfigured) {
-      return 'Live WebSocket server unreachable at ' + targetHost + '/ws/discussion (code ' + (code || 'error') + '). Ensure the Node discussion backend is running or set DISCUSSION_WS_URL.';
+      return 'Live WebSocket signaling unreachable at ' + targetHost + '/ws/discussion (code ' + (code || 'error') + '). Ensure Cloudflare DISCUSSION_WORKER service binding or DISCUSSION_WS_URL is configured.';
     }
     if (state.wsPrimaryFailed && state.wsUrl && targetUrl !== state.wsUrl) {
       return 'Cannot reach live server at ' + state.wsUrl + ' or fallback ' + targetHost + ' (WebSocket ' + (code ? 'code ' + code : 'handshake error') + '). Retrying...';
@@ -2461,14 +2616,17 @@
         updateConnectionUI();
 
         if (!state.reconnectTimer) {
+          const isBusyOrQuota = code === 1013 || code === 1008;
+          const maxBackoff = isBusyOrQuota ? 30000 : RECONNECT_MAX_MS;
+          const waitMs = isBusyOrQuota ? Math.max(state.reconnectDelay, 5000) : state.reconnectDelay;
           state.reconnectTimer = setTimeout(() => {
             state.reconnectTimer = null;
-            state.reconnectDelay = Math.min(state.reconnectDelay * 1.5, RECONNECT_MAX_MS);
+            state.reconnectDelay = Math.min(waitMs * 1.5, maxBackoff);
             if (state.wsPrimaryFailed && state.wsTrySameOriginFallback && !state.wsOpenedOnce) {
               state.wsTrySameOriginFallback = false;
             }
             connectWebSocket();
-          }, state.reconnectDelay);
+          }, waitMs);
         }
       });
     } catch (err) {
@@ -2502,31 +2660,25 @@
         const returnedServers = Array.isArray(cfg.iceServers)
           ? cfg.iceServers
           : (cfg.iceServers && typeof cfg.iceServers === 'object' && cfg.iceServers.urls ? [cfg.iceServers] : null);
-        if (returnedServers && returnedServers.length > 0) {
-          state.iceServers = returnedServers;
-          state.iceServersLoadedAt = Date.now();
-        }
-        state.turnConfigured = Boolean(cfg.turnConfigured);
-        state.turnSource = cfg.turnSource || (state.turnConfigured ? 'configured' : 'none');
-        state.turnStatus = cfg.turnStatus || (state.turnConfigured ? 'ok' : 'unknown');
-        state.turnHttpStatus = typeof cfg.turnHttpStatus === 'number' ? cfg.turnHttpStatus : null;
-        state.turnMessage = cfg.turnMessage || '';
+        const stunOnlyServers = filterStunOnlyIceServers(returnedServers);
+        state.iceServers = stunOnlyServers.length > 0 ? stunOnlyServers : DEFAULT_ICE_SERVERS;
+        state.iceServersLoadedAt = Date.now();
+        state.stunSource = cfg.stunSource || 'default-google-stun';
         state.wsConfigured = Boolean(cfg.wsConfigured);
+        state.wsMode = cfg.wsMode || (cfg.wsUrl ? 'external' : 'same-origin');
         state.wsDiagnostic = cfg.wsDiagnostic || null;
         if (cfg.wsUrl) {
           state.wsUrl = cfg.wsUrl;
         }
         rtcLog('ice-config', {
-          turnConfigured: state.turnConfigured,
-          turnSource: state.turnSource,
-          turnStatus: state.turnStatus,
-          turnHttpStatus: state.turnHttpStatus,
-          turnMessage: state.turnMessage,
+          iceMode: 'stun-only',
+          stunSource: state.stunSource,
           wsConfigured: state.wsConfigured,
+          wsMode: state.wsMode,
           wsDiagnostic: state.wsDiagnostic,
           wsUrl: state.wsUrl || 'same-origin /ws/discussion',
           iceServers: sanitizeIceServersForLog(state.iceServers)
-        }, state.turnConfigured ? 'info' : 'warn');
+        }, 'info');
         updateConnectionUI();
       } catch (err) {
         state.iceConfigError = err && err.message ? err.message : 'Network error';
@@ -2858,7 +3010,7 @@
         e.preventDefault();
         const text = String(els.chatInput.value || '').trim();
         if (!text) return;
-        if (sendWs({ type: 'chat:send', text })) {
+        if (sendP2PChatMessage(text)) {
           els.chatInput.value = '';
           if (els.chatCharCount) els.chatCharCount.textContent = '0 / 500';
         }

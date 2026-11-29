@@ -1,0 +1,20 @@
+# Cloudflare Worker + Durable Objects configuration for AfriWidget Discussion
+# Deploy first with: npx wrangler deploy -c wrangler.discussion.toml
+
+name = "afriwidget-discussion-ws"
+main = "workers/discussion-worker.js"
+compatibility_date = "2024-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+[durable_objects]
+bindings = [
+  { name = "DISCUSSION_HUB", class_name = "DiscussionHub" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DiscussionHub"]
+
+# Optional STUN override (comma-separated stun: URLs). Leave empty for Google STUN defaults.
+[vars]
+STUN_URLS = ""

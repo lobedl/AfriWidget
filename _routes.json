@@ -2,6 +2,7 @@
   "version": 1,
   "include": [
     "/api/*",
+    "/ws/*",
     "/.netlify/functions/*"
   ],
   "exclude": []

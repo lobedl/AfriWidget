@@ -1,108 +1,149 @@
-# Cloudflare Pages Deployment Guide for AfriWidget
+# Cloudflare Deployment Guide for AfriWidget
 
-This document details the configuration and GitHub deployment setup for hosting **AfriWidget** on **Cloudflare Pages**.
-
----
-
-## 🚀 Quick Start: Deploy from GitHub to Cloudflare Pages
-
-### 1. Connect Repository
-1. Log in to the [Cloudflare Dashboard](https://dash.cloudflare.com/).
-2. Navigate to **Compute (Workers & Pages)** → **Create** → **Pages** → **Connect to Git**.
-3. Select your GitHub repository containing the AfriWidget codebase.
-
-### 2. Build Settings Configuration
-Because `wrangler.toml` is present in the root directory, Cloudflare Pages will automatically detect your build settings. Verify that the configuration matches:
-
-| Setting | Value | Notes |
-| :--- | :--- | :--- |
-| **Framework Preset** | `None` | Static site with pre-rendering |
-| **Build Command** | `npm run build` | Builds CSS, OG assets, and pre-renders guides |
-| **Build Output Directory** | `.` | Root directory containing HTML & static assets |
-| **Root Directory** | `/` | Leave default (repository root) |
-| **Deploy Command** | `npx wrangler pages deploy . --project-name=afriwidget` | Or leave empty if optional in your dashboard |
+This document details the full Cloudflare setup for hosting **AfriWidget** on **Cloudflare Pages** together with its **Cloudflare Workers + Durable Objects** live discussion signaling backend.
 
 ---
 
-## ⚠️ Troubleshooting & Deployment Fixes
+## 🏗️ Architecture Overview
 
-### Fix 1: "Configuration file for Pages projects does not support 'build'"
-- **Cause**: Cloudflare Pages does not allow a `[build]` section inside `wrangler.toml` (unlike Cloudflare Workers).
-- **Fix**: The `[build]` section has been removed from `wrangler.toml`. It now purely contains valid Pages keys (`name`, `pages_build_output_dir`, `compatibility_date`, `compatibility_flags`).
+AfriWidget runs 100% on Cloudflare with zero external Node.js servers:
 
-### Fix 2: "Deploy command" Requirement in Cloudflare Pages Dashboard
-If your Cloudflare dashboard marks the **Deploy command** as a required field:
-- Use:
-  ```bash
-  npx wrangler pages deploy . --project-name=afriwidget
-  ```
-  *(Replace `afriwidget` with your exact Cloudflare Pages project name if different).*
-- **Do NOT use `npx wrangler deploy`**: That command is for Cloudflare Workers scripts and will cause a `Missing entry-point to Worker script` error.
-- If your dashboard allows the field to be left blank, leaving it empty is also valid as Cloudflare Pages automatically publishes the build directory (`.`).
-
-### 3. Environment Variables & Secrets
-Navigate to **Settings** → **Environment Variables** in your Cloudflare Pages project and add the following:
-
-#### Required for AI Assistant & Tools
-- `GROQ_API_KEY`: Primary Groq API key for realtime AI responses.
-- `GROQ_KEY_1` .. `GROQ_KEY_5`: (Optional) Fallback Groq API keys for automatic failover.
-- `GEMINI_API_KEY`: (Optional) Secondary fallback if Groq keys are exhausted.
-
-#### Required for Contact Form
-- `RESEND_API_KEY`: Resend API key for contact form submission.
-- `CONTACT_EMAIL`: (Optional) Primary destination email address (defaults to `hello@afriwidget.com`).
-- `RESEND_FROM_EMAIL`: (Optional) Verified sender email (defaults to `AfriWidget Contact <contact@afriwidget.com>`).
-
-#### Required for Live Discussion Voice Relay (Cloudflare Realtime TURN)
-- `TURN_KEY_ID`: Cloudflare Realtime TURN key ID (kept server-side only).
-- `TURN_API_TOKEN`: Cloudflare Realtime TURN API token (kept server-side only, used to generate 24h ephemeral `iceServers` credentials).
-- `STUN_URLS`: (Optional) Comma-separated STUN URLs override.
-- `DISCUSSION_WS_URL`: Public WebSocket signaling URL (`wss://<public-tunnel-or-backend-host>/ws/discussion`, never an auth-walled preview URL; alias `DISCUSSION_WS` is also supported).
-- `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL`: (Optional) Legacy static TURN configuration supported for compatibility if needed.
+1. **Cloudflare Pages (`wrangler.toml`)**:
+   - Serves the static site and Pages Functions (`/api/*`, `/ws/*`, `/.netlify/functions/*`).
+   - Routes `/ws/discussion` through `functions/ws/discussion.js` to the discussion Worker via the **`DISCUSSION_WORKER` Service Binding**.
+2. **Cloudflare Worker + Durable Object (`wrangler.discussion.toml` & `workers/discussion-worker.js`)**:
+   - Worker name: `afriwidget-discussion-ws`
+   - Durable Object class: `DiscussionHub` (binding name: `DISCUSSION_HUB`)
+   - Uses **SQLite-backed Durable Objects** (`new_sqlite_classes = ["DiscussionHub"]`) and the **WebSocket Hibernation API** (`ctx.acceptWebSocket` + `setWebSocketAutoResponse` for `{ "type": "ping" }` / `{ "type": "pong" }`), which works on Cloudflare's **Free plan** and minimizes request/duration usage.
+   - Handles only room management, random matching, user presence, and WebRTC signaling (`rtc:offer`, `rtc:answer`, `rtc:ice-candidate`).
+3. **STUN-only WebRTC Media & Live Chat**:
+   - Voice calls (`RTCPeerConnection` audio) and live text messages (`RTCDataChannel` id `0`) travel strictly peer-to-peer between browsers using STUN-only ICE configuration (`/api/discussion/ice-config`). No TURN servers or backend message relaying are used.
 
 ---
 
-## 📁 Cloudflare Configuration Architecture
+## 🚀 Step-by-Step Cloudflare Dashboard Setup (No Terminal Required)
 
-### 1. `wrangler.toml` (Repository Root)
-Centralized configuration file defining the Pages project name, static build output directory (`.`), and Node.js compatibility:
+> **Why Git Import in the Dashboard is used for the Worker:** Cloudflare's browser-only Quick Edit button cannot initialize a brand-new SQLite Durable Object migration (`new_sqlite_classes = ["DiscussionHub"]`). Importing your GitHub repository directly inside the Cloudflare Dashboard lets Cloudflare's own cloud builder read `wrangler.discussion.toml` and create the `DISCUSSION_HUB` Durable Object binding and SQLite migration automatically—with zero terminal commands or local installs.
+
+### Part 1: Deploy `afriwidget-discussion-ws` in the Cloudflare Dashboard
+1. Make sure all latest project files (`workers/discussion-worker.js`, `wrangler.discussion.toml`, `wrangler.toml`, `_routes.json`, `functions/ws/discussion.js`, `functions/api/discussion/ice-config.js`, `discussion/discussion.js`) are in your GitHub repository.
+2. Log in to the [Cloudflare Dashboard](https://dash.cloudflare.com/).
+3. In the left sidebar, go to **Compute (Workers & Pages)** → click **Create**.
+4. Choose **Workers** → **Import a repository** (connect GitHub if not already connected) and select your AfriWidget repository.
+5. Enter these exact settings in the **Configure your project** / **Build settings** screen:
+   - **Project name**: `afriwidget-discussion-ws` *(must match `name = "afriwidget-discussion-ws"` in `wrangler.discussion.toml`)*
+   - **Production branch**: `main` *(or your default branch)*
+   - **Build command**: *(leave blank)*
+   - **Deploy command**: `npx wrangler deploy -c wrangler.discussion.toml`
+   - **Root directory**: `/` *(leave default)*
+6. Click **Save and Deploy**.
+   - Cloudflare will automatically read `wrangler.discussion.toml`, upload `workers/discussion-worker.js`, register the **Durable Objects binding** (`DISCUSSION_HUB` → `DiscussionHub`), and apply the **SQLite migration** (`tag = "v1"`, `new_sqlite_classes = ["DiscussionHub"]`).
+7. *(Optional, recommended)* After creation, open **`afriwidget-discussion-ws` → Settings → Builds & Deployments** and set **Build watch paths** to `workers/**, wrangler.discussion.toml` so normal HTML page edits don't trigger unnecessary Worker rebuilds.
+8. Verify in **`afriwidget-discussion-ws` → Settings → Bindings** that you see:
+   - **Durable Object**: `DISCUSSION_HUB` → `DiscussionHub`
+
+---
+
+### Part 2: Connect & Deploy Your Existing Cloudflare Pages Website (`afriwidget`)
+Because `wrangler.toml` exists in your repository root, Cloudflare Pages reads your Service Binding directly from `wrangler.toml` automatically (`DISCUSSION_WORKER` → `afriwidget-discussion-ws`):
+
+#### If your Cloudflare Pages site uses GitHub integration:
+1. Go to **Compute (Workers & Pages)** → open your existing **Pages project** (`afriwidget`).
+2. Confirm in **Settings → Build & deployments** (only needed if setting up fresh):
+   - **Framework preset**: `None`
+   - **Build command**: `npm run build`
+   - **Build output directory**: `.`
+   - **Root directory**: `/`
+3. Go to **Deployments** and trigger a deployment (or push to your main branch).
+   - *Note:* If a Pages deployment ran automatically **before** you finished Part 1, it will show an error that `afriwidget-discussion-ws` was not found yet. Once Part 1 succeeds, click **⋯ → Retry deployment** on that Pages deployment and it will succeed.
+4. Check **Settings → Bindings** on your Pages project: you will see `DISCUSSION_WORKER` bound to `afriwidget-discussion-ws` (managed by `wrangler.toml`).
+   - *(Only if your Pages project was created without `wrangler.toml` enabled, click **Settings → Bindings → Add → Service binding**, set **Variable name** = `DISCUSSION_WORKER` and **Service** = `afriwidget-discussion-ws`, then retry the latest deployment.)*
+
+#### If your Cloudflare Pages site uses Direct Upload (no GitHub on Pages):
+1. Upload the project folder containing `wrangler.toml`, `_routes.json`, `functions/ws/discussion.js`, `functions/api/discussion/ice-config.js`, and `discussion/discussion.js` in your Pages project's **Create deployment** dialog (or if `wrangler.toml` is not present, add **Service binding** `DISCUSSION_WORKER` → `afriwidget-discussion-ws` under **Settings → Bindings** for Production and Preview).
+
+---
+
+### Alternative: CLI Deployment Commands (Optional)
+If you ever prefer deploying via Wrangler CLI locally instead of the Dashboard:
+```bash
+npx wrangler login
+npx wrangler deploy -c wrangler.discussion.toml
+npx wrangler pages deploy . --project-name=afriwidget
+```
+
+---
+
+## 🔗 Required Bindings & Configuration Files
+
+### 1. Discussion Worker (`wrangler.discussion.toml`)
+```toml
+name = "afriwidget-discussion-ws"
+main = "workers/discussion-worker.js"
+compatibility_date = "2024-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+[durable_objects]
+bindings = [
+  { name = "DISCUSSION_HUB", class_name = "DiscussionHub" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DiscussionHub"]
+
+[vars]
+STUN_URLS = ""
+```
+
+### 2. Cloudflare Pages (`wrangler.toml`)
 ```toml
 name = "afriwidget"
 pages_build_output_dir = "."
 compatibility_date = "2024-09-01"
 compatibility_flags = ["nodejs_compat"]
+
+[[services]]
+binding = "DISCUSSION_WORKER"
+service = "afriwidget-discussion-ws"
 ```
+If configuring bindings manually in the Cloudflare Pages Dashboard (**Settings** → **Functions** / **Bindings**), add a **Service binding** for Production & Preview:
+- **Variable name**: `DISCUSSION_WORKER`
+- **Service**: `afriwidget-discussion-ws`
 
-### 2. Edge-Safe `process` Polyfill for Pages Functions
-Cloudflare Pages Functions execute inside a V8 isolate runtime where Node's `process` global is not available by default. All function handlers and imports in `/functions` and `/netlify/functions` include a safe edge polyfill:
-```javascript
-if (typeof globalThis.process === 'undefined') {
-  globalThis.process = { env: {} };
-} else if (!globalThis.process.env) {
-  globalThis.process.env = {};
-}
-```
-This ensures that any reference to `process.env` never throws `ReferenceError: process is not defined` during Function publication.
+### 3. Pages Routing (`_routes.json`)
+`_routes.json` includes `/api/*`, `/ws/*`, and `/.netlify/functions/*` so WebSocket upgrades on `/ws/discussion` invoke `functions/ws/discussion.js`, while static HTML/CSS/JS requests remain cached static assets without consuming Worker invocations.
 
-### 2. Node Runtime Specification (`.node-version` and `.nvmrc`)
-Specifies Node.js 22 LTS for the Cloudflare Pages build environment.
+### 4. Environment Variables & Secrets
+In **Cloudflare Pages** → **Settings** → **Environment Variables**:
 
-### 3. Edge Functions (`/functions`)
-Cloudflare Pages uses file-system-based edge functions running on the Cloudflare Workers V8 runtime:
-- `functions/api/groq-proxy.js`: Edge endpoint for AI requests (`/api/groq-proxy`).
-- `functions/api/education-ai.js`: Compatibility alias (`/api/education-ai`).
-- `functions/api/send-email.js`: Contact email delivery endpoint (`/api/send-email`).
-- `functions/_middleware.js`: Intercepts and rewrites any legacy Netlify function calls (`/.netlify/functions/*` → `/api/*`), ensuring 100% backward compatibility for all client scripts.
+#### AI Assistant & Writing Tools
+- `GROQ_API_KEY`: Primary Groq API key for realtime AI responses.
+- `GROQ_KEY_1` .. `GROQ_KEY_5`: (Optional) Fallback Groq API keys for automatic failover.
+- `GEMINI_API_KEY`: (Optional) Secondary fallback if Groq keys are exhausted.
 
-### 4. Custom Headers (`_headers`)
-Cloudflare Pages parses `_headers` to enforce:
-- HTTP security headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`).
-- Fast revalidation for HTML, CSS, and JS (`public, max-age=0, must-revalidate`).
-- CORS headers (`Access-Control-Allow-Origin: *`) for images and social cards (`/og-image.*`, `/*.png`, `/*.jpg`).
-- Non-caching headers for API functions.
+#### Contact Form
+- `RESEND_API_KEY`: Resend API key for contact form submission.
+- `CONTACT_EMAIL`: (Optional) Primary destination email address (defaults to `hello@afriwidget.com`).
+- `RESEND_FROM_EMAIL`: (Optional) Verified sender email (defaults to `AfriWidget Contact <contact@afriwidget.com>`).
 
-### 5. URL Rewriting & Clean Routing (`_redirects`)
-Cloudflare Pages parses `_redirects` to execute:
-- Canonical 301 redirects for legacy routes and slug migrations.
-- Clean extensionless URLs are handled natively by Cloudflare Pages asset serving (extensionless requests resolve directly to corresponding `.html` files without redirect loops).
-- **Rule**: Do NOT add `/:page /:page.html 200` to `_redirects`, as Cloudflare's automatic 308 redirect on `.html` will trigger an `ERR_TOO_MANY_REDIRECTS` loop.
+#### Live Discussion (Optional Overrides)
+- `STUN_URLS`: (Optional) Comma-separated `stun:`/`stuns:` URLs override for STUN-only peer-to-peer WebRTC (defaults to Google public STUN servers).
+- `DISCUSSION_WS_URL`: (Optional) Only needed if you intentionally want browsers to connect directly to `wss://afriwidget-discussion-ws.<your-subdomain>.workers.dev/ws/discussion` instead of the default same-origin `wss://afriwidget.com/ws/discussion` service binding.
+
+---
+
+## 🛠️ Troubleshooting
+
+### 1. Service binding error on Pages deploy
+- **Symptom**: `Service "afriwidget-discussion-ws" not found`.
+- **Fix**: Run `npx wrangler deploy -c wrangler.discussion.toml` first, then run `npx wrangler pages deploy . --project-name=afriwidget`.
+
+### 2. Free-tier Durable Objects quota or capacity errors (`HTTP 429` / `QUOTA_EXCEEDED`)
+- `DiscussionHub` uses the **WebSocket Hibernation API** and `setWebSocketAutoResponse` so idle sockets and 20s `ping`/`pong` heartbeats do not wake the Durable Object or incur active duration charges.
+- If Cloudflare daily free-tier limits (`100,000` requests/day or `13,000 GB-s/day` DO duration) are exceeded, the Worker returns HTTP `429` (`Retry-After: 60`) or `{ "type": "error", "code": "QUOTA_EXCEEDED" }`, and the client backs off automatically instead of spamming reconnects.
+
+### 3. Clean URLs & Headers (`_headers`, `_redirects`)
+- Extensionless URLs are served natively by Cloudflare Pages.
+- **Rule**: Do NOT add `/:page /:page.html 200` to `_redirects`, as Cloudflare's automatic `.html` canonicalization will trigger an `ERR_TOO_MANY_REDIRECTS` loop.
+

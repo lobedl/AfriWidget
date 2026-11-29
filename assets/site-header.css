@@ -460,34 +460,36 @@
   color: var(--aw-subtle, #6B7280);
 }
 
-.site-footer .recognition-badge {
-  margin: 0 0 1.75rem;
-  padding: 0.75rem 0;
+.recognition-badge {
+  width: 100%;
+  margin: 0;
+  padding: 0.875rem 1rem;
   background: #ffffff;
-  border: 1px solid #1f2937;
-  border-radius: 0.75rem;
+  border-top: 1px solid #e5e7eb;
   overflow: hidden;
 }
 
-.site-footer .recognition-badge-track {
+.recognition-badge-track {
+  max-width: 1200px;
+  margin: 0 auto;
   overflow: hidden;
   -webkit-mask-image: linear-gradient(to right, transparent 0%, #000000 8%, #000000 92%, transparent 100%);
   mask-image: linear-gradient(to right, transparent 0%, #000000 8%, #000000 92%, transparent 100%);
 }
 
-.site-footer .recognition-marquee {
+.recognition-marquee {
   display: flex;
   width: max-content;
   will-change: transform;
   animation: afriBadgeMarquee 22s linear infinite;
 }
 
-.site-footer .recognition-badge:hover .recognition-marquee,
-.site-footer .recognition-badge:focus-within .recognition-marquee {
+.recognition-badge:hover .recognition-marquee,
+.recognition-badge:focus-within .recognition-marquee {
   animation-play-state: paused;
 }
 
-.site-footer .recognition-group {
+.recognition-group {
   display: flex;
   align-items: center;
   gap: 2.5rem;
@@ -495,7 +497,7 @@
   flex-shrink: 0;
 }
 
-.site-footer .recognition-badge a {
+.recognition-badge a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -509,12 +511,12 @@
   transition: opacity 0.15s ease, transform 0.15s ease;
 }
 
-.site-footer .recognition-badge a:hover {
+.recognition-badge a:hover {
   opacity: 0.88;
   transform: translateY(-1px);
 }
 
-.site-footer .recognition-badge img {
+.recognition-badge img {
   display: block;
   width: auto;
   max-width: none;
@@ -533,7 +535,7 @@
   .breadcrumb-bar.no-print,
   .site-nav,
   .breadcrumb-bar,
-  .site-footer .recognition-badge {
+  .recognition-badge {
     display: none !important;
   }
 }

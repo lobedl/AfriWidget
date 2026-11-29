@@ -62,7 +62,7 @@ app.options('/api/discussion/ice-config', (req, res) => {
   res.status(204).end();
 });
 
-// Discussion ICE / TURN configuration endpoint (reads Cloudflare TURN or STUN/TURN/WS env safely)
+// Discussion STUN-only ICE & WebSocket signaling configuration endpoint
 app.get('/api/discussion/ice-config', async (req, res) => {
   setIceConfigCorsHeaders(req, res);
   try {
@@ -73,11 +73,8 @@ app.get('/api/discussion/ice-config', async (req, res) => {
       iceServers: [
         { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }
       ],
-      turnConfigured: false,
-      turnSource: 'none',
-      turnStatus: 'server-error',
-      turnHttpStatus: null,
-      turnMessage: 'ICE configuration lookup failed on the server; using fallback STUN only.',
+      iceMode: 'stun-only',
+      stunSource: 'default-google-stun',
       wsConfigured: false,
       wsDiagnostic: { status: 'server-error', message: 'Failed to inspect DISCUSSION_WS_URL on server.' },
       wsUrl: null
