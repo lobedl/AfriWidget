@@ -169,5 +169,7 @@
 
 /metadata-remover                            /exif-remover                            301
 /metadata-remover.html                       /exif-remover                            301
-# Clean URLs are handled natively by Cloudflare Pages asset serving and Netlify pretty_urls
+# Ephemeral custom room invite links (served by rooms app shell; noindex enforced via _headers and meta script)
+/discussion/room/*                             /discussion/rooms/                        200
 
+# Clean URLs are handled natively by Cloudflare Pages asset serving and Netlify pretty_urls

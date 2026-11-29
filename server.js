@@ -35,7 +35,7 @@ app.use((req, res, next) => {
   if (p.startsWith('/discussion')) {
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
     const hasSessionQuery = Boolean(
-      req.query && (req.query.room || req.query.invite || req.query.session || req.query.mode === 'private')
+      req.query && (req.query.room || req.query.invite || req.query.session || req.query.code || req.query.token || req.query.mode === 'private')
     );
     if (p.startsWith('/discussion/room/') || hasSessionQuery) {
       res.setHeader('X-Robots-Tag', 'noindex, nofollow');

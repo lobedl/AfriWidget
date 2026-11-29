@@ -59,10 +59,6 @@
 
 /og-image.*
   Access-Control-Allow-Origin: *
-  Cache-Control: public, max-age=86400
-
-/og-image.png
-  Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=86400, must-revalidate
 
 /favicon.svg
