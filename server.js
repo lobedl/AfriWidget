@@ -8,6 +8,7 @@ import { handler as groqHandler } from './netlify/functions/groq-proxy.js';
 import { handler as sendEmailHandler } from './netlify/functions/send-email.js';
 import { onRequestPost as aiInsightPost, onRequestOptions as aiInsightOptions } from './functions/api/ai-insight.js';
 import { attachDiscussionServer, getIceConfig } from './lib/discussion-server.js';
+import { isAllowedIceConfigOrigin } from './functions/api/discussion/ice-config.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -44,19 +45,41 @@ app.use((req, res, next) => {
   next();
 });
 
-// Discussion ICE / TURN configuration endpoint (reads Cloudflare TURN or STUN/TURN/WS env safely)
-app.get('/api/discussion/ice-config', async (req, res) => {
+function setIceConfigCorsHeaders(req, res) {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  res.setHeader('Vary', 'Origin');
+  const origin = req.headers.origin;
+  if (origin && isAllowedIceConfigOrigin(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  }
+}
+
+app.options('/api/discussion/ice-config', (req, res) => {
+  setIceConfigCorsHeaders(req, res);
+  res.status(204).end();
+});
+
+// Discussion ICE / TURN configuration endpoint (reads Cloudflare TURN or STUN/TURN/WS env safely)
+app.get('/api/discussion/ice-config', async (req, res) => {
+  setIceConfigCorsHeaders(req, res);
   try {
     const config = await getIceConfig();
     res.json(config);
-  } catch {
+  } catch (err) {
     res.json({
       iceServers: [
         { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }
       ],
       turnConfigured: false,
+      turnSource: 'none',
+      turnStatus: 'server-error',
+      turnHttpStatus: null,
+      turnMessage: 'ICE configuration lookup failed on the server; using fallback STUN only.',
+      wsConfigured: false,
+      wsDiagnostic: { status: 'server-error', message: 'Failed to inspect DISCUSSION_WS_URL on server.' },
       wsUrl: null
     });
   }

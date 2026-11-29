@@ -460,11 +460,80 @@
   color: var(--aw-subtle, #6B7280);
 }
 
+.site-footer .recognition-badge {
+  margin: 0 0 1.75rem;
+  padding: 0.75rem 0;
+  background: #ffffff;
+  border: 1px solid #1f2937;
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.site-footer .recognition-badge-track {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000000 8%, #000000 92%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000000 8%, #000000 92%, transparent 100%);
+}
+
+.site-footer .recognition-marquee {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: afriBadgeMarquee 22s linear infinite;
+}
+
+.site-footer .recognition-badge:hover .recognition-marquee,
+.site-footer .recognition-badge:focus-within .recognition-marquee {
+  animation-play-state: paused;
+}
+
+.site-footer .recognition-group {
+  display: flex;
+  align-items: center;
+  gap: 2.5rem;
+  padding-right: 2.5rem;
+  flex-shrink: 0;
+}
+
+.site-footer .recognition-badge a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-decoration: none;
+  line-height: 0;
+  border-radius: 0.5rem;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.site-footer .recognition-badge a:hover {
+  opacity: 0.88;
+  transform: translateY(-1px);
+}
+
+.site-footer .recognition-badge img {
+  display: block;
+  width: auto;
+  max-width: none;
+  height: 42px;
+  margin: 0;
+  object-fit: contain;
+}
+
+@keyframes afriBadgeMarquee {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
 @media print {
   .site-nav.no-print,
   .breadcrumb-bar.no-print,
   .site-nav,
-  .breadcrumb-bar {
+  .breadcrumb-bar,
+  .site-footer .recognition-badge {
     display: none !important;
   }
 }

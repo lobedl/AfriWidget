@@ -57,7 +57,7 @@ Navigate to **Settings** → **Environment Variables** in your Cloudflare Pages 
 - `TURN_KEY_ID`: Cloudflare Realtime TURN key ID (kept server-side only).
 - `TURN_API_TOKEN`: Cloudflare Realtime TURN API token (kept server-side only, used to generate 24h ephemeral `iceServers` credentials).
 - `STUN_URLS`: (Optional) Comma-separated STUN URLs override.
-- `DISCUSSION_WS_URL`: (Optional) Explicit WebSocket signaling URL override.
+- `DISCUSSION_WS_URL`: Public WebSocket signaling URL (`wss://<public-tunnel-or-backend-host>/ws/discussion`, never an auth-walled preview URL; alias `DISCUSSION_WS` is also supported).
 - `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL`: (Optional) Legacy static TURN configuration supported for compatibility if needed.
 
 ---
