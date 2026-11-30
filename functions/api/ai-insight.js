@@ -112,8 +112,6 @@ export async function onRequestPost(context) {
       }
     }
 
-    const geminiKey = envSource.GEMINI_API_KEY || envSource.API_KEY || '';
-
     // Active candidate Groq models (verified 2026)
     const candidateGroqModels = [
       'qwen/qwen3.8-27b',
@@ -185,47 +183,6 @@ export async function onRequestPost(context) {
             }
           }
           if (writtenResult) break;
-        }
-      }
-
-      // Try Gemini fallback
-      if (!writtenResult && geminiKey) {
-        try {
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 9000);
-
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${geminiKey}`;
-          const res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [
-                {
-                  role: 'user',
-                  parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }]
-                }
-              ],
-              generationConfig: {
-                temperature: temperature || 0.35,
-                maxOutputTokens: maxTokens || 1000
-              }
-            }),
-            signal: controller.signal
-          });
-
-          clearTimeout(timeoutId);
-
-          if (res.ok) {
-            const data = await res.json();
-            const textParts = data?.candidates?.[0]?.content?.parts || [];
-            const text = textParts.filter(p => p.text).map(p => p.text).join('\n');
-            const cleaned = cleanWritingOutput(text);
-            if (cleaned && cleaned.length > 10) {
-              writtenResult = cleaned;
-            }
-          }
-        } catch (err) {
-          console.warn('Gemini writing fallback failed:', err?.message || err);
         }
       }
 
@@ -322,48 +279,7 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 2. Fallback to Gemini if Groq did not return an insight
-    if (!insight && geminiKey) {
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 9000);
-
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${geminiKey}`;
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [
-              {
-                role: 'user',
-                parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }]
-              }
-            ],
-            generationConfig: {
-              temperature: 0.2,
-              maxOutputTokens: 180
-            }
-          }),
-          signal: controller.signal
-        });
-
-        clearTimeout(timeoutId);
-
-        if (res.ok) {
-          const data = await res.json();
-          const textParts = data?.candidates?.[0]?.content?.parts || [];
-          const text = textParts.filter(p => p.text).map(p => p.text).join('\n');
-          const cleaned = cleanText(text);
-          if (cleaned && cleaned.length > 50) {
-            insight = cleaned;
-          }
-        }
-      } catch (err) {
-        console.warn('Gemini fallback attempt failed:', err?.message || err);
-      }
-    }
-
-    // 3. Fallback to Deterministic Benchmark Interpretation
+    // 2. Fallback to Deterministic Benchmark Interpretation
     if (!insight) {
       insight = generateDeterministicInsight(toolCtx);
     }

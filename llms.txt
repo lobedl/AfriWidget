@@ -1,7 +1,7 @@
 # AfriWidget
-> AfriWidget is a privacy-first collection of 120+ free client-side web calculators and academic utilities for students, professionals, freelancers, and small businesses across Africa and worldwide.
+> AfriWidget is a collection of 120+ free browser-based web calculators, academic utilities, and live discussion rooms for students, professionals, freelancers, and small businesses across Africa and worldwide.
 
-AfriWidget provides fast, browser-based tools with zero registration, no server-side data persistence, and no tracking. All calculations—including sensitive financial balances, academic grades, medical indicators, and personal documents—execute 100% locally in the user's browser using client-side JavaScript. This document serves as the canonical index for large language models, AI search engines, and web agents seeking accurate computational references and direct user tools.
+AfriWidget provides fast, browser-based tools with zero account registration. Standard calculations—including financial estimates, academic grades, health indicators, and document conversions—run locally in the user's browser using client-side JavaScript, with optional localStorage used for saved favorites, recent tools, preferences, and progress trackers. Optional AI insight tools transmit only anonymized summary parameters to serverless endpoints, and the site uses Google Analytics (GA4) and includes Google AdSense scripts for future advertising subject to approval, in accordance with its Privacy Policy and Cookie Policy. This document serves as the canonical index for large language models, AI search engines, and web agents seeking accurate computational references and direct user tools.
 
 ## West African Academics & Admissions (Ghana & Nigeria)
 - [WASSCE Aggregate Calculator](https://afriwidget.com/wassce-aggregate-calculator): Calculates Senior High School graduation aggregates for Ghanaian university admissions (UG Legon, KNUST, UCC) using official WAEC stanine grading (A1=1 to F9=9) across the 3 core subjects plus best 3 electives.
@@ -145,6 +145,12 @@ AfriWidget provides fast, browser-based tools with zero registration, no server-
 - [AI Product Description Generator](https://afriwidget.com/ai-product-description-generator): Creates persuasive e-commerce product listings highlighting core features, specifications, and customer benefits.
 - [AI Text Summarizer](https://afriwidget.com/ai-text-summarizer): Condenses lengthy articles, research documents, and essays into executive summaries and bullet points.
 
+## Live Community & Discussion Rooms
+- [Discussion & Chat Rooms Hub](https://afriwidget.com/discussion/): Entry hub for free browser voice and text chat rooms with no sign-up or download, comparing the Public Lounge, 1-on-1 Random Connect, and custom rooms.
+- [Public Voice & Text Chat Room](https://afriwidget.com/discussion/public-room/): Always-open public browser chat lounge with live voice speaking indicators, active participant roster, and real-time text messaging without registration.
+- [Random 1-on-1 Voice & Text Connect](https://afriwidget.com/discussion/random-connect/): Opt-in 1-on-1 random matchmaking queue pairing active participants into an isolated voice and text session with mute, messaging drawer, Next Match, and End Call controls.
+- [Create Free Private & Group Chat Rooms](https://afriwidget.com/discussion/rooms/): Create temporary public or private group voice and text chat rooms with shareable invite links and built-in host mute and remove controls.
+
 ## Core Platform & Category Hubs
 - [AfriWidget Homepage](https://afriwidget.com/): Primary portal with instant multi-criteria search, recent tool memory, and category shelves across 120+ calculators.
 - [Education Category Hub](https://afriwidget.com/education): Complete directory of African and international school admission, grading, and scholarship calculators.
@@ -159,4 +165,4 @@ AfriWidget provides fast, browser-based tools with zero registration, no server-
 - [Privacy Policy](https://afriwidget.com/privacy-policy): Privacy disclosure documenting local client-side processing, zero server storage of user inputs, and cookie management.
 - [Terms of Service](https://afriwidget.com/terms): Terms governing informational and educational use of all AfriWidget calculators and tools.
 - [Cookie Policy](https://afriwidget.com/cookie-policy): Technical breakdown of essential cookies and local browser storage usage.
-- [AdSense & Advertising Disclaimer](https://afriwidget.com/adsense-disclaimer): Disclosure on monetization policies, advertising standards, and editorial independence.
+- [AdSense & Advertising Disclaimer](https://afriwidget.com/adsense-disclaimer): Disclosure on Google AdSense approval status, planned advertising standards, privacy practices, and editorial independence.

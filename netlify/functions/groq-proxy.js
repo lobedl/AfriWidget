@@ -251,43 +251,6 @@ Tool context:
 ${contextText}`;
 }
 
-// Optional Gemini fallback if Groq keys are exhausted
-async function tryGeminiFallback(category, userPrompt, customEnv = null) {
-  const env = customEnv || getEnv();
-  const geminiKey = env.GEMINI_API_KEY || env.API_KEY;
-  if (!geminiKey) return null;
-
-  try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${geminiKey}`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: 'user',
-            parts: [{ text: `System: You are AfriWidget AI ${category} Assistant: careful, direct, concise, and grounded in the supplied tool result.\n\n${userPrompt}` }]
-          }
-        ],
-        generationConfig: {
-          temperature: 0.35,
-          maxOutputTokens: 1000
-        }
-      })
-    });
-
-    if (res.ok) {
-      const data = await res.json();
-      const textParts = data?.candidates?.[0]?.content?.parts || [];
-      const text = textParts.filter(p => p.text).map(p => p.text).join('\n');
-      if (text) return text.trim();
-    }
-  } catch (err) {
-    console.warn('[groq-proxy] Gemini fallback attempt failed:', err?.message || err);
-  }
-  return null;
-}
-
 export const handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers, body: '' };
   if (event.httpMethod !== 'POST') return json(405, { ok: false, message: FALLBACK_MESSAGE });
@@ -397,19 +360,6 @@ export const handler = async (event) => {
           console.error(`[groq-proxy] Request failed for model ${model}:`, err?.message || err);
         }
       }
-    }
-  }
-
-  // If Groq fails or no keys configured, try Gemini fallback
-  const geminiText = await tryGeminiFallback(category, userPrompt);
-  if (geminiText) {
-    let cleanedGemini = cleanAIOutput(geminiText);
-    if (cleanedGemini) {
-      if (mode === 'insight') {
-        const toolCtx = normalizeToolContext(payload?.context || payload || {}, {});
-        cleanedGemini = clampInsightLength(cleanedGemini, 300, 500, toolCtx);
-      }
-      return json(200, { ok: true, text: cleanedGemini, insight: cleanedGemini });
     }
   }
 

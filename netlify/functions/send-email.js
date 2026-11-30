@@ -58,11 +58,29 @@ export const handler = async (event) => {
     return jsonResponse(400, { ok: false, message: 'Invalid JSON payload.' });
   }
 
-  const { firstName = '', lastName = '', email = '', subject = '', country = '', message = '' } = body;
+  const escapeHtml = (val) => String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+  const stripCrlf = (val) => String(val ?? '').replace(/[\r\n]+/g, ' ').trim();
 
-  if (!email || !message) {
+  const { firstName = '', lastName = '', email = '', subject = '', country = '', message = '' } = body;
+  const cleanEmail = stripCrlf(email);
+
+  if (!cleanEmail || !String(message).trim()) {
     return jsonResponse(400, { ok: false, message: 'Email and Message are required fields.' });
   }
+
+  const safeFirstName = escapeHtml(firstName);
+  const safeLastName = escapeHtml(lastName);
+  const safeEmail = escapeHtml(cleanEmail);
+  const safeMailtoHref = `mailto:${encodeURIComponent(cleanEmail)}`;
+  const safeCountry = escapeHtml(country || 'Not specified');
+  const safeSubject = escapeHtml(subject || 'General Inquiry');
+  const safeMessage = escapeHtml(message);
+  const headerSubject = stripCrlf(`[AfriWidget Contact] ${subject || 'General Inquiry'} - ${firstName} ${lastName}`);
 
   const resend = new Resend(apiKey);
   
@@ -82,32 +100,32 @@ export const handler = async (event) => {
     const payload = {
       from: fromEmail,
       to: [toEmail],
-      replyTo: email,
-      subject: `[AfriWidget Contact] ${subject || 'General Inquiry'} - ${firstName} ${lastName}`.trim(),
+      replyTo: cleanEmail,
+      subject: headerSubject,
       html: `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 24px; color: #0f172a; max-width: 600px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
           <h2 style="color: #0f766e; margin-top: 0; font-size: 20px; font-weight: 800;">New Message from AfriWidget Contact Form</h2>
           <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
             <tr>
               <td style="padding: 6px 0; font-weight: 600; color: #475569; width: 100px;">Name:</td>
-              <td style="padding: 6px 0; color: #0f172a;">${firstName} ${lastName}</td>
+              <td style="padding: 6px 0; color: #0f172a;">${safeFirstName} ${safeLastName}</td>
             </tr>
             <tr>
               <td style="padding: 6px 0; font-weight: 600; color: #475569;">Email:</td>
-              <td style="padding: 6px 0;"><a href="mailto:${email}" style="color: #0f766e; text-decoration: underline;">${email}</a></td>
+              <td style="padding: 6px 0;"><a href="${safeMailtoHref}" style="color: #0f766e; text-decoration: underline;">${safeEmail}</a></td>
             </tr>
             <tr>
               <td style="padding: 6px 0; font-weight: 600; color: #475569;">Country:</td>
-              <td style="padding: 6px 0; color: #0f172a;">${country || 'Not specified'}</td>
+              <td style="padding: 6px 0; color: #0f172a;">${safeCountry}</td>
             </tr>
             <tr>
               <td style="padding: 6px 0; font-weight: 600; color: #475569;">Subject:</td>
-              <td style="padding: 6px 0; color: #0f172a;">${subject || 'General Inquiry'}</td>
+              <td style="padding: 6px 0; color: #0f172a;">${safeSubject}</td>
             </tr>
           </table>
           <hr style="border: 0; border-top: 1px solid #cbd5e1; margin: 16px 0;" />
           <p style="font-weight: 600; color: #475569; margin-bottom: 8px;">Message:</p>
-          <div style="white-space: pre-wrap; background-color: #f8fafc; padding: 16px; border-radius: 8px; border: 1px solid #e2e8f0; color: #1e293b; line-height: 1.6; font-size: 14px;">${message}</div>
+          <div style="white-space: pre-wrap; background-color: #f8fafc; padding: 16px; border-radius: 8px; border: 1px solid #e2e8f0; color: #1e293b; line-height: 1.6; font-size: 14px;">${safeMessage}</div>
           <hr style="border: 0; border-top: 1px solid #cbd5e1; margin: 20px 0 12px 0;" />
           <p style="font-size: 11px; color: #94a3b8; text-align: center; margin: 0;">Sent automatically from the AfriWidget Website Contact Form</p>
         </div>

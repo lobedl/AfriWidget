@@ -7,133 +7,173 @@
   'use strict';
 
   function injectCompareStyles() {
-    if (document.getElementById('afriwidget-compare-styles')) return;
+    var existing = document.getElementById('afriwidget-compare-styles');
+    if (existing) existing.remove();
 
     var style = document.createElement('style');
     style.id = 'afriwidget-compare-styles';
     style.textContent = [
-      '/* AfriWidget ICASS Compare Results — Clean Lightweight Styles */',
-      '.compare-workspace-wrap { margin-top: 1.5rem; margin-bottom: 2rem; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: #111827; box-sizing: border-box; }',
+      '/* AfriWidget Unified Compare Results Design System */',
+      '.compare-workspace-wrap { margin-top: 1.5rem; margin-bottom: 2.25rem; font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #0B1535; box-sizing: border-box; scroll-margin-top: 5.25rem; overflow-anchor: none; }',
+      '#compareResultsSection { scroll-margin-top: 5.25rem; overflow-anchor: none; }',
       '.compare-workspace-wrap *, .compare-workspace-wrap *::before, .compare-workspace-wrap *::after { box-sizing: border-box; }',
+      '.compare-workspace-wrap * { overflow-anchor: none; }',
 
       '/* Entry Banner Card inside #results */',
-      '.compare-banner-card, .compare-entry-card { margin-top: 1.25rem; margin-bottom: 1.25rem; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 0.875rem; padding: 1.25rem 1.5rem; display: flex; flex-direction: column; gap: 1rem; box-sizing: border-box; }',
+      '.compare-banner-card, .compare-entry-card { margin-top: 1.25rem; margin-bottom: 1.25rem; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 1rem; padding: 1.25rem 1.5rem; display: flex; flex-direction: column; gap: 1rem; box-sizing: border-box; text-align: left; }',
       '@media (min-width: 640px) { .compare-banner-card, .compare-entry-card { flex-direction: row; align-items: center; justify-content: space-between; padding: 1.25rem 1.75rem; gap: 1.5rem; } }',
       '.compare-banner-content, .compare-entry-content { flex: 1; min-width: 0; }',
-      '.compare-banner-title, .compare-entry-title { font-size: 1.0625rem; font-weight: 700; color: #111827; letter-spacing: -0.01em; line-height: 1.3; margin: 0 0 0.25rem 0; }',
-      '.compare-banner-desc, .compare-entry-desc { font-size: 0.875rem; color: #4b5563; line-height: 1.5; margin: 0; }',
-      '.compare-banner-btn, .compare-entry-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; background: #ffffff; color: #111827; border: 1px solid #111827; font-weight: 700; font-size: 0.9375rem; border-radius: 0.5rem; padding: 0.75rem 1.375rem; min-height: 48px; cursor: pointer; white-space: nowrap; transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease; flex-shrink: 0; font-family: inherit; }',
-      '.compare-banner-btn:hover, .compare-entry-btn:hover { background: #f9fafb; border-color: #000000; }',
+      '.compare-banner-title, .compare-entry-title { font-family: "Plus Jakarta Sans", "DM Sans", sans-serif; font-size: 1.0625rem; font-weight: 800; color: #0B1535; letter-spacing: -0.015em; line-height: 1.3; margin: 0 0 0.25rem 0; }',
+      '.compare-banner-desc, .compare-entry-desc { font-size: 0.875rem; color: #475569; line-height: 1.5; margin: 0; }',
+      '.compare-banner-btn, .compare-entry-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; background: #ffffff; color: #0B1535; border: 1.5px solid #0B1535; font-weight: 700; font-size: 0.9375rem; border-radius: 0.75rem; padding: 0.75rem 1.375rem; min-height: 48px; cursor: pointer; white-space: nowrap; transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease; flex-shrink: 0; font-family: inherit; }',
+      '.compare-banner-btn:hover, .compare-entry-btn:hover { background: #f8fafc; }',
       '.compare-banner-btn:active, .compare-entry-btn:active { transform: scale(0.99); }',
-      '.compare-banner-btn.active, .compare-entry-btn.active { background: #f9fafb; color: #111827; border-color: #eab308; }',
+      '.compare-banner-btn.active, .compare-entry-btn.active { background: #fef9c3; color: #0B1535; border-color: #eab308; }',
       '@media (max-width: 639px) { .compare-banner-btn, .compare-entry-btn { width: 100%; } }',
 
-      '/* Main Comparison Card */',
-      '.compare-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 0.875rem; padding: 1.25rem; }',
-      '@media (min-width: 640px) { .compare-card { padding: 1.75rem; } }',
-      '.compare-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: 1rem; margin-bottom: 1.25rem; border-bottom: 1px solid #f3f4f6; }',
-      '.compare-title { font-size: 1.25rem; font-weight: 800; color: #111827; letter-spacing: -0.015em; line-height: 1.25; margin: 0; }',
-      '@media (min-width: 640px) { .compare-title { font-size: 1.375rem; } }',
-      '.compare-close-btn { width: 2.25rem; height: 2.25rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 0.5rem; border: 1px solid #e5e7eb; background: #ffffff; color: #4b5563; font-size: 1.375rem; cursor: pointer; line-height: 1; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; flex-shrink: 0; }',
-      '.compare-close-btn:hover { background: #f9fafb; color: #111827; border-color: #d1d5db; }',
+      '/* Top Header Strip (Approved Reference) */',
+      '.comp-results-view { display: flex; flex-direction: column; gap: 1rem; }',
+      '.comp-results-topbar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; padding: 0 0.125rem; }',
+      '.comp-tool-pill { display: inline-flex; align-items: center; padding: 0.375rem 0.9375rem; background: #facc15; color: #0B1535; font-family: "Plus Jakarta Sans", "DM Sans", sans-serif; font-size: 0.875rem; font-weight: 800; border-radius: 9999px; line-height: 1.2; letter-spacing: -0.01em; }',
+      '.comp-results-subtitle { font-size: 0.9375rem; font-weight: 700; color: #0B1535; line-height: 1.2; margin: 0; }',
+
+      '/* Setup Card & Shared Result Cards */',
+      '.compare-card, .comp-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 1rem; padding: 1.25rem; text-align: left; box-shadow: 0 1px 2px rgba(11, 18, 32, 0.04), 0 4px 14px rgba(11, 18, 32, 0.04); }',
+      '@media (min-width: 640px) { .compare-card, .comp-card { padding: 1.5rem 1.75rem; } }',
+      '.compare-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: 1rem; margin-bottom: 1.25rem; border-bottom: 1px solid #e5e7eb; }',
+      '.compare-header-left { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }',
+      '.compare-title { font-family: "Plus Jakarta Sans", "DM Sans", sans-serif; font-size: 1.2rem; font-weight: 800; color: #0B1535; letter-spacing: -0.015em; line-height: 1.25; margin: 0; }',
+      '@media (min-width: 640px) { .compare-title { font-size: 1.35rem; } }',
+      '.compare-close-btn { width: 2.25rem; height: 2.25rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 0.625rem; border: 1px solid #e5e7eb; background: #ffffff; color: #475569; font-size: 1.375rem; cursor: pointer; line-height: 1; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; flex-shrink: 0; }',
+      '.compare-close-btn:hover { background: #f8fafc; color: #0B1535; border-color: #cbd5e1; }',
 
       '/* Empty State */',
       '.compare-empty-state { text-align: center; padding: 2rem 1.25rem; }',
-      '.compare-empty-title { font-size: 1.125rem; font-weight: 700; color: #111827; margin: 0 0 0.375rem 0; }',
-      '.compare-empty-desc { font-size: 0.875rem; color: #4b5563; max-width: 440px; margin: 0 auto 1.25rem auto; line-height: 1.5; }',
+      '.compare-empty-title { font-family: "Plus Jakarta Sans", "DM Sans", sans-serif; font-size: 1.125rem; font-weight: 800; color: #0B1535; margin: 0 0 0.375rem 0; }',
+      '.compare-empty-desc { font-size: 0.875rem; color: #475569; max-width: 440px; margin: 0 auto 1.25rem auto; line-height: 1.5; }',
       '.compare-empty-btn { max-width: 220px; margin: 0 auto; min-height: 44px; padding: 0.75rem 1.25rem; font-size: 0.9375rem; }',
 
-      '/* Compact Friend Marks Setup */',
-      '.compare-setup { padding-bottom: 1.25rem; margin-bottom: 1.25rem; border-bottom: 1px solid #f3f4f6; }',
-      '.compare-setup-last { padding-bottom: 0; margin-bottom: 0; border-bottom: none; }',
+      '/* Setup Panel Fields */',
+      '.compare-setup { padding-bottom: 0; margin-bottom: 0; }',
       '.compare-names-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem; }',
       '@media (max-width: 479px) { .compare-names-grid { grid-template-columns: 1fr; } }',
-      '.compare-field { display: flex; flex-direction: column; gap: 0.3rem; }',
-      '.compare-label { font-size: 0.8125rem; font-weight: 600; color: #374151; }',
-      '.compare-input { width: 100%; min-height: 42px; padding: 0.5rem 0.75rem; font-size: 16px; font-weight: 500; color: #111827; background: #ffffff; border: 1px solid #d1d5db; border-radius: 0.5rem; font-family: inherit; transition: border-color 0.15s ease, box-shadow 0.15s ease; }',
-      '@media (min-width: 640px) { .compare-input { font-size: 0.875rem; } }',
-      '.compare-input:focus { outline: none; border-color: #eab308; box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.2); }',
+      '.compare-field { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }',
+      '.compare-label { font-size: 0.875rem; font-weight: 700; color: #0B1535; }',
+      '.compare-input { width: 100%; min-height: 44px; padding: 0.5rem 0.75rem; font-size: 16px; font-weight: 500; color: #0B1535; background: #ffffff; border: 1px solid #d1d5db; border-radius: 0.625rem; font-family: inherit; transition: border-color 0.15s ease, box-shadow 0.15s ease; }',
+      '@media (min-width: 640px) { .compare-input { font-size: 0.9375rem; } }',
+      '.compare-input:focus { outline: none; border-color: #0B1535; box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.35); }',
 
-      '/* Segmented Controls (Entry Mode & Assessment Format) */',
-      '.compare-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.625rem; margin-bottom: 0.875rem; }',
-      '.compare-seg { display: inline-flex; background: #f3f4f6; padding: 0.2rem; border-radius: 0.5rem; gap: 0.2rem; max-width: 100%; flex-wrap: wrap; }',
-      '.compare-seg-btn { padding: 0.4rem 0.75rem; font-size: 0.8125rem; font-weight: 600; color: #4b5563; background: transparent; border: none; border-radius: 0.375rem; cursor: pointer; white-space: nowrap; transition: background 0.15s ease, color 0.15s ease; font-family: inherit; min-height: 34px; }',
-      '.compare-seg-btn:hover { color: #111827; }',
-      '.compare-seg-btn.active { background: #ffffff; color: #111827; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }',
+      '/* Segmented Controls */',
+      '.compare-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.625rem; margin-bottom: 1rem; }',
+      '.compare-seg { display: inline-flex; background: #f3f4f6; padding: 0.25rem; border-radius: 0.625rem; gap: 0.25rem; max-width: 100%; flex-wrap: wrap; border: 1px solid #e5e7eb; }',
+      '.compare-seg-btn { padding: 0.425rem 0.8rem; font-size: 0.8125rem; font-weight: 700; color: #475569; background: transparent; border: none; border-radius: 0.4375rem; cursor: pointer; white-space: nowrap; transition: background 0.15s ease, color 0.15s ease; font-family: inherit; min-height: 36px; }',
+      '.compare-seg-btn:hover { color: #0B1535; }',
+      '.compare-seg-btn.active { background: #ffffff; color: #0B1535; box-shadow: 0 1px 2px rgba(11, 21, 53, 0.08); }',
 
-      '/* Friend Task Inputs Grid */',
+      '/* Friend Inputs Grid */',
       '.compare-tasks-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.625rem; margin-bottom: 1rem; }',
-      '@media (min-width: 640px) { .compare-tasks-grid { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 0.75rem; } }',
+      '@media (min-width: 640px) { .compare-tasks-grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; } }',
       '@media (max-width: 379px) { .compare-tasks-grid { grid-template-columns: 1fr; } }',
-      '.compare-task-field { display: flex; flex-direction: column; gap: 0.25rem; }',
+      '.compare-task-field { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }',
       '.compare-task-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.375rem; font-size: 0.75rem; line-height: 1.3; }',
-      '.compare-task-name { font-weight: 600; color: #1f2937; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
-      '.compare-task-wt { color: #6b7280; font-variant-numeric: tabular-nums; flex-shrink: 0; }',
+      '.compare-task-name { font-weight: 700; color: #0B1535; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
+      '.compare-task-wt { color: #64748b; font-variant-numeric: tabular-nums; flex-shrink: 0; }',
       '.compare-unit-wrap { position: relative; display: flex; align-items: center; }',
-      '.comp-friend-score-input { width: 100%; min-height: 42px; padding: 0.5rem 1.75rem 0.5rem 0.625rem; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; border: 1px solid #d1d5db; border-radius: 0.5rem; background: #ffffff; color: #111827; font-family: inherit; }',
-      '@media (min-width: 640px) { .comp-friend-score-input { font-size: 0.875rem; } }',
-      '.comp-friend-score-input:focus { outline: none; border-color: #eab308; box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.2); }',
-      '.compare-unit-suffix { position: absolute; right: 0.625rem; font-size: 0.75rem; font-weight: 600; color: #6b7280; pointer-events: none; }',
+      '.comp-friend-score-input { width: 100%; min-height: 44px; padding: 0.5rem 1.75rem 0.5rem 0.625rem; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; border: 1px solid #d1d5db; border-radius: 0.625rem; background: #ffffff; color: #0B1535; font-family: inherit; }',
+      '@media (min-width: 640px) { .comp-friend-score-input { font-size: 0.9375rem; } }',
+      '.comp-friend-score-input:focus { outline: none; border-color: #0B1535; box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.35); }',
+      '.compare-unit-suffix { position: absolute; right: 0.625rem; font-size: 0.75rem; font-weight: 700; color: #64748b; pointer-events: none; }',
 
-      '/* Buttons */',
-      '.compare-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }',
-      '.comp-btn-primary { display: inline-flex; align-items: center; justify-content: center; padding: 0.625rem 1.125rem; min-height: 42px; background: #facc15; color: #111827; font-weight: 700; font-size: 0.875rem; border-radius: 0.5rem; border: 1px solid #eab308; cursor: pointer; white-space: nowrap; transition: background 0.15s ease; font-family: inherit; }',
+      '/* Setup Buttons */',
+      '.compare-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem; }',
+      '.comp-btn-primary { display: inline-flex; align-items: center; justify-content: center; padding: 0.75rem 1.25rem; min-height: 44px; background: #facc15; color: #0B1535; font-weight: 800; font-size: 0.9375rem; border-radius: 0.75rem; border: 1px solid #eab308; cursor: pointer; white-space: nowrap; transition: background 0.15s ease; font-family: inherit; }',
       '.comp-btn-primary:hover { background: #fde047; }',
-      '.comp-btn-secondary { display: inline-flex; align-items: center; justify-content: center; padding: 0.625rem 0.9375rem; min-height: 42px; background: #ffffff; color: #374151; font-weight: 600; font-size: 0.8125rem; border-radius: 0.5rem; border: 1px solid #e5e7eb; cursor: pointer; white-space: nowrap; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease; font-family: inherit; }',
-      '.comp-btn-secondary:hover { background: #f9fafb; border-color: #d1d5db; color: #111827; }',
-      '.compare-feedback { font-size: 0.8125rem; font-weight: 500; color: #b91c1c; margin: 0.5rem 0 0 0; min-height: 0; }',
+      '.comp-btn-secondary { display: inline-flex; align-items: center; justify-content: center; padding: 0.75rem 1rem; min-height: 44px; background: #ffffff; color: #0B1535; font-weight: 700; font-size: 0.875rem; border-radius: 0.75rem; border: 1px solid #d1d5db; cursor: pointer; white-space: nowrap; transition: background 0.15s ease, border-color 0.15s ease; font-family: inherit; }',
+      '.comp-btn-secondary:hover { background: #f8fafc; border-color: #0B1535; }',
+      '.compare-feedback { font-size: 0.8125rem; font-weight: 600; color: #b91c1c; margin: 0.5rem 0 0 0; min-height: 0; text-align: center; }',
+      '.compare-feedback:empty { display: none; }',
       '.compare-feedback.ok { color: #15803d; }',
 
       '/* Link Import Row */',
       '.compare-import-row { display: flex; flex-direction: column; gap: 0.5rem; }',
       '@media (min-width: 640px) { .compare-import-row { flex-direction: row; } }',
-      '.compare-import-error { font-size: 0.8125rem; color: #b91c1c; margin-top: 0.5rem; }',
+      '.compare-import-error { font-size: 0.8125rem; color: #b91c1c; margin-top: 0.5rem; font-weight: 600; }',
 
-      '/* Results Stack */',
-      '.compare-results-stack { display: flex; flex-direction: column; gap: 1rem; }',
+      '/* Card 1: Comparison Summary + Highlight Banner */',
+      '.comp-summary-cols { display: grid; grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr); align-items: stretch; gap: 0.75rem; }',
+      '@media (min-width: 640px) { .comp-summary-cols { gap: 1.5rem; } }',
+      '.comp-vdivider { width: 1px; background: #cbd5e1; align-self: stretch; }',
+      '.comp-summary-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; text-align: center; min-width: 0; padding: 0.25rem 0; }',
+      '.comp-person-metric { font-size: 0.875rem; font-weight: 700; color: #0B1535; line-height: 1.3; margin: 0 0 0.375rem 0; max-width: 100%; overflow-wrap: anywhere; }',
+      '@media (min-width: 640px) { .comp-person-metric { font-size: 1rem; } }',
+      '.comp-big-val { font-family: "Plus Jakarta Sans", "DM Sans", sans-serif; font-size: clamp(1.75rem, 6.4vw, 3rem); font-weight: 800; color: #0B1535; line-height: 1.05; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin: 0 0 0.625rem 0; max-width: 100%; overflow-wrap: anywhere; }',
+      '.comp-status-pill { display: inline-flex; align-items: center; justify-content: center; padding: 0.375rem 0.9375rem; border-radius: 9999px; font-size: 0.8125rem; font-weight: 700; line-height: 1.25; text-align: center; max-width: 100%; overflow-wrap: break-word; }',
+      '.comp-status-pill.is-lead { background: #facc15; color: #0B1535; }',
+      '.comp-status-pill.is-muted { background: #e5e7eb; color: #0B1535; }',
+      '.comp-diff-banner { margin-top: 1.25rem; background: #fef3c7; border-radius: 0.75rem; padding: 0.9375rem 1rem; text-align: center; }',
+      '.comp-diff-caption { font-size: 0.9375rem; font-weight: 600; color: #0B1535; line-height: 1.35; margin: 0 0 0.2rem 0; }',
+      '.comp-diff-headline { font-family: "Plus Jakarta Sans", "DM Sans", sans-serif; font-size: clamp(1.375rem, 4.8vw, 1.9375rem); font-weight: 800; color: #0B1535; line-height: 1.15; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin: 0; }',
 
-      '/* 1 & 2. Overall Score Comparison + SVG Visual */',
-      '.compare-summary-box { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 0.75rem; padding: 1.125rem 1.25rem; }',
-      '@media (min-width: 640px) { .compare-summary-box { padding: 1.375rem 1.5rem; } }',
-      '.compare-verdict { font-size: 1rem; font-weight: 700; color: #111827; line-height: 1.4; margin: 0 0 1rem 0; }',
-      '.compare-verdict-pts { color: #a16207; font-variant-numeric: tabular-nums; }',
-      '.compare-scores-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.875rem; padding-bottom: 1.125rem; margin-bottom: 1rem; border-bottom: 1px solid #f3f4f6; }',
-      '@media (max-width: 379px) { .compare-scores-row { grid-template-columns: 1fr; } }',
-      '.compare-score-col { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }',
-      '.compare-score-person { font-size: 0.8125rem; font-weight: 600; color: #4b5563; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
-      '.compare-score-val { font-size: 1.875rem; font-weight: 800; color: #111827; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }',
-      '@media (min-width: 640px) { .compare-score-val { font-size: 2.125rem; } }',
-      '.compare-score-meta { font-size: 0.75rem; color: #6b7280; line-height: 1.4; }',
-      '.compare-svg-wrap { width: 100%; overflow: hidden; }',
-      '.compare-svg { width: 100%; height: 120px; display: block; overflow: visible; }',
+      '/* Card Head & Navy Icon Tiles (Card 2 & Card 3) */',
+      '.comp-card-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.125rem; }',
+      '.comp-icon-tile { width: 2.125rem; height: 2.125rem; border-radius: 0.5625rem; background: #0B1535; color: #ffffff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }',
+      '.comp-icon-tile svg { width: 1.125rem; height: 1.125rem; display: block; }',
+      '.comp-card-title { font-family: "Plus Jakarta Sans", "DM Sans", sans-serif; font-size: 1.0625rem; font-weight: 800; color: #0B1535; letter-spacing: -0.015em; line-height: 1.25; margin: 0; }',
+      '@media (min-width: 640px) { .comp-card-title { font-size: 1.125rem; } }',
 
-      '/* 3. Personalized Value Tip */',
-      '.compare-tip-box { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 0.75rem; padding: 1.125rem 1.25rem; }',
-      '@media (min-width: 640px) { .compare-tip-box { padding: 1.25rem 1.5rem; } }',
-      '.compare-tip-kicker { display: block; font-size: 0.75rem; font-weight: 700; color: #a16207; margin: 0 0 0.35rem 0; }',
-      '.compare-tip-text { font-size: 0.9375rem; color: #1f2937; line-height: 1.55; margin: 0; font-variant-numeric: tabular-nums; }',
-      '.compare-tip-text strong { color: #111827; font-weight: 700; }',
+      '/* Card 2: Aligned Horizontal Bar Chart */',
+      '.comp-chart-grid { display: grid; grid-template-columns: minmax(60px, 84px) minmax(0, 1fr) auto; align-items: center; column-gap: 0.75rem; row-gap: 0.875rem; }',
+      '@media (min-width: 640px) { .comp-chart-grid { grid-template-columns: minmax(76px, 108px) minmax(0, 1fr) auto; column-gap: 1rem; row-gap: 0.9375rem; } }',
+      '.comp-chart-name { font-size: 0.875rem; font-weight: 700; color: #0B1535; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+      '.comp-bar-track { width: 100%; height: 0.75rem; background: #f3f4f6; border-radius: 9999px; overflow: hidden; position: relative; }',
+      '.comp-bar-fill { height: 100%; border-radius: 9999px; transition: width 0.25s ease; }',
+      '.comp-bar-fill.is-user { background: #facc15; }',
+      '.comp-bar-fill.is-friend { background: #0B1535; }',
+      '.comp-chart-val { font-family: "Plus Jakarta Sans", "DM Sans", sans-serif; font-size: 0.9375rem; font-weight: 800; color: #0B1535; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }',
+      '@media (min-width: 640px) { .comp-chart-val { font-size: 1rem; } }',
+      '.comp-axis-wrap { grid-column: 2; position: relative; height: 1.75rem; margin-top: 0.125rem; border-top: 1px solid #94a3b8; }',
+      '.comp-axis-tick { position: absolute; top: -4px; height: 8px; border-left: 1px solid #94a3b8; }',
+      '.comp-axis-lbl { position: absolute; top: 8px; font-size: 0.6875rem; font-weight: 600; color: #0B1535; font-variant-numeric: tabular-nums; white-space: nowrap; transform: translateX(-50%); }',
+      '.comp-axis-lbl.is-first { left: 0 !important; transform: none; }',
+      '.comp-axis-lbl.is-last { left: auto !important; right: 0; transform: none; }',
+      '@media (max-width: 440px) { .comp-chart-grid { grid-template-columns: minmax(48px, 68px) minmax(0, 1fr) auto; column-gap: 0.5rem; } .comp-axis-lbl.is-minor { display: none; } }',
+      '@media (max-width: 379px) { .comp-axis-lbl { font-size: 0.625rem; } }',
 
-      '/* 4. Simplified What-If Simulator */',
-      '.compare-sim-box { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 0.75rem; padding: 1.125rem 1.25rem; }',
-      '@media (min-width: 640px) { .compare-sim-box { padding: 1.25rem 1.5rem; } }',
-      '.compare-sim-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.875rem; }',
-      '.compare-sim-title { font-size: 0.9375rem; font-weight: 700; color: #111827; margin: 0; }',
-      '.compare-sim-controls { display: grid; grid-template-columns: 1fr; gap: 0.875rem; margin-bottom: 1rem; }',
-      '@media (min-width: 640px) { .compare-sim-controls { grid-template-columns: 1.15fr 1fr; align-items: end; } }',
-      '.compare-sim-slider-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }',
-      '.compare-sim-val { font-size: 0.875rem; font-weight: 700; color: #111827; font-variant-numeric: tabular-nums; }',
-      '.compare-sim-range { width: 100%; height: 36px; margin: 0; accent-color: #eab308; cursor: pointer; background: transparent; }',
-      '.compare-sim-readout { background: #fafafa; border: 1px solid #e5e7eb; border-radius: 0.5rem; padding: 0.875rem 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }',
-      '@media (min-width: 640px) { .compare-sim-readout { grid-template-columns: 1fr 1fr 1.2fr; } }',
-      '.sim-stat { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }',
-      '.sim-stat-full { grid-column: 1 / -1; }',
-      '@media (min-width: 640px) { .sim-stat-full { grid-column: auto; } }',
-      '.sim-stat-label { font-size: 0.75rem; color: #6b7280; font-weight: 500; }',
-      '.sim-stat-val { font-size: 1.125rem; font-weight: 800; color: #111827; line-height: 1.25; font-variant-numeric: tabular-nums; }',
+      '/* Card 3: What-If Simulator */',
+      '.comp-sim-controls { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.125rem; }',
+      '.comp-select { width: 100%; min-height: 46px; padding: 0.625rem 2.5rem 0.625rem 0.875rem; font-size: 16px; font-weight: 600; color: #0B1535; background-color: #ffffff; background-image: url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%230B1535\' stroke-width=\'2.4\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpolyline points=\'6 9 12 15 18 9\'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.875rem center; background-size: 1rem 1rem; border: 1px solid #d1d5db; border-radius: 0.625rem; font-family: inherit; cursor: pointer; appearance: none; -webkit-appearance: none; }',
+      '@media (min-width: 640px) { .comp-select { font-size: 0.9375rem; } }',
+      '.comp-select:focus { outline: none; border-color: #0B1535; box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.35); }',
+      '.comp-sim-slider-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; }',
+      '.comp-sim-slider-lbl { font-size: 0.9375rem; font-weight: 700; color: #0B1535; }',
+      '.comp-sim-val { font-family: "Plus Jakarta Sans", "DM Sans", sans-serif; font-size: 0.9375rem; font-weight: 800; color: #0B1535; font-variant-numeric: tabular-nums; }',
+      '.comp-slider-wrap { position: relative; height: 28px; display: flex; align-items: center; }',
+      '.comp-slider-track { position: absolute; left: 0; right: 0; height: 8px; background: #e5e7eb; border-radius: 9999px; overflow: hidden; pointer-events: none; }',
+      '.comp-slider-fill { height: 100%; background: #facc15; border-radius: 9999px; }',
+      '.comp-slider-input { position: relative; width: 100%; height: 28px; margin: 0; background: transparent; cursor: pointer; appearance: none; -webkit-appearance: none; z-index: 2; }',
+      '.comp-slider-input:focus { outline: none; }',
+      '.comp-slider-input::-webkit-slider-runnable-track { height: 8px; background: transparent; border-radius: 9999px; }',
+      '.comp-slider-input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; border-radius: 9999px; background: #facc15; border: 2px solid #ffffff; box-shadow: 0 1px 4px rgba(11, 21, 53, 0.25); margin-top: -7px; cursor: pointer; }',
+      '.comp-slider-input::-moz-range-track { height: 8px; background: transparent; border-radius: 9999px; }',
+      '.comp-slider-input::-moz-range-thumb { width: 22px; height: 22px; border-radius: 9999px; background: #facc15; border: 2px solid #ffffff; box-shadow: 0 1px 4px rgba(11, 21, 53, 0.25); cursor: pointer; }',
+      '.comp-sim-readout { background: #f3f4f6; border-radius: 0.75rem; padding: 0.9375rem 1rem; display: grid; grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr); align-items: center; gap: 0.75rem; }',
+      '@media (min-width: 640px) { .comp-sim-readout { padding: 1rem 1.5rem; gap: 1.25rem; } }',
+      '.sim-stat { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.2rem; min-width: 0; }',
+      '.sim-stat-label { font-size: 0.8125rem; color: #0B1535; font-weight: 600; line-height: 1.3; }',
+      '.sim-stat-val { font-family: "Plus Jakarta Sans", "DM Sans", sans-serif; font-size: clamp(1.1875rem, 4.2vw, 1.5625rem); font-weight: 800; color: #0B1535; line-height: 1.2; font-variant-numeric: tabular-nums; max-width: 100%; overflow-wrap: anywhere; }',
       '.sim-stat-val.pos { color: #15803d; }',
       '.sim-stat-val.neg { color: #b91c1c; }',
-      '.sim-stat-standing { font-size: 0.875rem; font-weight: 700; color: #1f2937; line-height: 1.35; font-variant-numeric: tabular-nums; }'
+
+      '/* Bottom Two-Button Action Area (ONLY Share Results + Compare Again) */',
+      '.comp-bottom-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.875rem; margin-top: 0.25rem; }',
+      '@media (max-width: 359px) { .comp-bottom-actions { grid-template-columns: 1fr; } }',
+      '.comp-action-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 50px; padding: 0.75rem 1rem; border-radius: 0.75rem; font-family: "Plus Jakarta Sans", "DM Sans", sans-serif; font-size: 0.9375rem; font-weight: 800; cursor: pointer; transition: background 0.15s ease, transform 0.1s ease; white-space: nowrap; }',
+      '.comp-action-btn svg { width: 1.125rem; height: 1.125rem; flex-shrink: 0; }',
+      '.comp-action-btn:active { transform: translateY(1px); }',
+      '.comp-action-share { background: #ffffff; color: #0B1535; border: 1.5px solid #0B1535; }',
+      '.comp-action-share:hover { background: #f8fafc; }',
+      '.comp-action-again { background: #facc15; color: #0B1535; border: 1px solid #eab308; }',
+      '.comp-action-again:hover { background: #fde047; }'
     ].join('\n');
 
     document.head.appendChild(style);
@@ -142,6 +182,58 @@
   function fmtPct(num) {
     if (num === null || num === undefined || !isFinite(num)) return '—';
     return Number(num).toFixed(2) + '%';
+  }
+
+  function getCompareScrollY() {
+    return window.pageYOffset !== undefined
+      ? window.pageYOffset
+      : (document.documentElement.scrollTop || 0);
+  }
+
+  function getStickyNavOffset() {
+    var nav = document.querySelector('.site-nav');
+    var navH = 0;
+    if (nav && typeof nav.getBoundingClientRect === 'function') {
+      var cs = window.getComputedStyle ? window.getComputedStyle(nav) : null;
+      var pos = cs ? cs.position : '';
+      if (pos === 'sticky' || pos === 'fixed') {
+        var r = nav.getBoundingClientRect();
+        if (r.height > 0 && r.bottom > 0) {
+          navH = r.bottom;
+        }
+      }
+    }
+    var pad = window.innerWidth && window.innerWidth < 640 ? 12 : 16;
+    return Math.round(navH + pad);
+  }
+
+  function scrollToCompareTarget(el) {
+    if (!el || typeof el.getBoundingClientRect !== 'function') return;
+    var active = document.activeElement;
+    var workspace = document.getElementById('compareWorkspaceSection');
+    if (active && workspace && workspace.contains(active) && typeof active.blur === 'function') {
+      active.blur();
+    }
+    var targetId = el.id || '';
+    var performScroll = function () {
+      var target = targetId ? document.getElementById(targetId) : el;
+      if (!target || !target.isConnected) return;
+      var rect = target.getBoundingClientRect();
+      if (rect.height === 0 && rect.width === 0) return;
+      var targetY = Math.max(0, Math.round(getCompareScrollY() + rect.top - getStickyNavOffset()));
+      try {
+        window.scrollTo({ top: targetY, behavior: 'smooth' });
+      } catch (e) {
+        window.scrollTo(0, targetY);
+      }
+    };
+    if (typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(function () {
+        window.requestAnimationFrame(performScroll);
+      });
+    } else {
+      setTimeout(performScroll, 20);
+    }
   }
 
   function escapeHtml(str) {
@@ -290,6 +382,7 @@
 
   var compareState = {
     isOpen: false,
+    isEditing: false,
     activeTab: 'manual',
     studentName: 'You',
     friendName: 'Classmate',
@@ -554,34 +647,51 @@
     return 'Tied with ' + friendName;
   }
 
-  function renderComparisonSvg(studentName, studentScore, friendName, friendScore) {
+  var SVG_CHART_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="11" width="3.5" height="9" rx="1"/><rect x="10.25" y="6" width="3.5" height="14" rx="1"/><rect x="16.5" y="3" width="3.5" height="17" rx="1"/></svg>';
+  var SVG_CALC_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8.01" y2="11"/><line x1="12" y1="11" x2="12.01" y2="11"/><line x1="16" y1="11" x2="16.01" y2="11"/><line x1="8" y1="15" x2="8.01" y2="15"/><line x1="12" y1="15" x2="12.01" y2="15"/><line x1="16" y1="15" x2="16.01" y2="15"/><line x1="8" y1="19" x2="12" y2="19"/></svg>';
+  var SVG_SHARE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>';
+  var SVG_REFRESH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>';
+
+  function formatPossessiveMetric(name, metricLabel) {
+    var clean = String(name || '').trim();
+    if (!clean || clean.toLowerCase() === 'you') return 'Your ' + metricLabel;
+    var suffix = /s$/i.test(clean) ? '’ ' : '’s ';
+    return clean + suffix + metricLabel;
+  }
+
+  function renderComparisonChart(studentName, studentScore, friendName, friendScore) {
     var sClamped = Math.min(100, Math.max(0, studentScore));
     var fClamped = Math.min(100, Math.max(0, friendScore));
-    var sBarW = sClamped > 0 && sClamped < 1.5 ? 1.5 : sClamped;
-    var fBarW = fClamped > 0 && fClamped < 1.5 ? 1.5 : fClamped;
+    var sBarW = sClamped > 0 && sClamped < 2 ? 2 : sClamped;
+    var fBarW = fClamped > 0 && fClamped < 2 ? 2 : fClamped;
 
-    var sLabel = escapeHtml(truncateLabel(studentName, 22));
-    var fLabel = escapeHtml(truncateLabel(friendName, 22));
+    var ticks = [
+      { pct: 0, label: '0%', cls: ' is-first' },
+      { pct: 25, label: '25%', cls: ' is-minor' },
+      { pct: 50, label: '50%', cls: '' },
+      { pct: 75, label: '75%', cls: ' is-minor' },
+      { pct: 100, label: '100%', cls: ' is-last' }
+    ];
+
+    var axisHtml = ['<div class="comp-axis-wrap" aria-hidden="true">'];
+    for (var i = 0; i < ticks.length; i++) {
+      var tk = ticks[i];
+      axisHtml.push('  <span class="comp-axis-tick" style="left:' + tk.pct + '%;"></span>');
+      axisHtml.push('  <span class="comp-axis-lbl' + tk.cls + '" style="left:' + tk.pct + '%;">' + tk.label + '</span>');
+    }
+    axisHtml.push('</div>');
+
     var aria = escapeHtml(studentName + ' ' + fmtPct(studentScore) + ' versus ' + friendName + ' ' + fmtPct(friendScore));
 
     return [
-      '<div class="compare-svg-wrap">',
-      '  <svg class="compare-svg" width="100%" height="120" role="img" aria-label="' + aria + '">',
-      '    <line x1="40%" y1="18" x2="40%" y2="92" stroke="#9ca3af" stroke-width="1" stroke-dasharray="3,3" />',
-      '    <line x1="75%" y1="18" x2="75%" y2="92" stroke="#d1d5db" stroke-width="1" stroke-dasharray="3,3" />',
-      '    <text x="0%" y="14" font-size="13" font-weight="700" fill="#111827">' + sLabel + '</text>',
-      '    <text x="100%" y="14" text-anchor="end" font-size="13" font-weight="700" fill="#111827" style="font-variant-numeric:tabular-nums;">' + fmtPct(studentScore) + '</text>',
-      '    <rect x="0" y="22" width="100%" height="16" rx="4" fill="#f3f4f6" />',
-      '    <rect x="0" y="22" width="' + sBarW.toFixed(2) + '%" height="16" rx="4" fill="#facc15" stroke="#eab308" stroke-width="0.75" />',
-      '    <text x="0%" y="60" font-size="13" font-weight="600" fill="#374151">' + fLabel + '</text>',
-      '    <text x="100%" y="60" text-anchor="end" font-size="13" font-weight="700" fill="#374151" style="font-variant-numeric:tabular-nums;">' + fmtPct(friendScore) + '</text>',
-      '    <rect x="0" y="68" width="100%" height="16" rx="4" fill="#f3f4f6" />',
-      '    <rect x="0" y="68" width="' + fBarW.toFixed(2) + '%" height="16" rx="4" fill="#374151" />',
-      '    <text x="0%" y="110" text-anchor="start" font-size="11" fill="#6b7280">0%</text>',
-      '    <text x="40%" y="110" text-anchor="middle" font-size="11" font-weight="600" fill="#4b5563">40% Entry</text>',
-      '    <text x="75%" y="110" text-anchor="middle" font-size="11" fill="#6b7280">75% Dist.</text>',
-      '    <text x="100%" y="110" text-anchor="end" font-size="11" fill="#6b7280">100%</text>',
-      '  </svg>',
+      '<div class="comp-chart-grid" role="img" aria-label="' + aria + '">',
+      '  <span class="comp-chart-name" title="' + escapeHtml(studentName) + '">' + escapeHtml(studentName) + '</span>',
+      '  <div class="comp-bar-track"><div class="comp-bar-fill is-user" style="width:' + sBarW.toFixed(2) + '%;"></div></div>',
+      '  <span class="comp-chart-val">' + fmtPct(studentScore) + '</span>',
+      '  <span class="comp-chart-name" title="' + escapeHtml(friendName) + '">' + escapeHtml(friendName) + '</span>',
+      '  <div class="comp-bar-track"><div class="comp-bar-fill is-friend" style="width:' + fBarW.toFixed(2) + '%;"></div></div>',
+      '  <span class="comp-chart-val">' + fmtPct(friendScore) + '</span>',
+      axisHtml.join(''),
       '</div>'
     ].join('');
   }
@@ -654,122 +764,104 @@
       }
     }
 
+    var showResultsView = hasFriendData && !compareState.isEditing;
     var html = [];
-    html.push('<div class="compare-card">');
 
-    // Header
-    html.push('  <div class="compare-header">');
-    html.push('    <h2 class="compare-title">Compare Results with a Friend</h2>');
-    html.push('    <button type="button" id="compareCloseBtn" class="compare-close-btn" aria-label="Close comparison">&times;</button>');
-    html.push('  </div>');
+    if (!showResultsView) {
+      html.push('<div class="compare-card">');
 
-    // Setup Panel
-    html.push('  <div class="compare-setup ' + (hasFriendData ? '' : 'compare-setup-last') + '">');
-    html.push('    <div class="compare-names-grid">');
-    html.push('      <div class="compare-field">');
-    html.push('        <label class="compare-label" for="compStudentName">Your Name</label>');
-    html.push('        <input type="text" id="compStudentName" class="compare-input" value="' + escapeHtml(compareState.studentName) + '" placeholder="You" />');
-    html.push('      </div>');
-    html.push('      <div class="compare-field">');
-    html.push('        <label class="compare-label" for="compFriendName">Friend\'s Name</label>');
-    html.push('        <input type="text" id="compFriendName" class="compare-input" value="' + escapeHtml(compareState.friendName) + '" placeholder="Classmate" />');
-    html.push('      </div>');
-    html.push('    </div>');
+      html.push('  <div class="compare-header">');
+      html.push('    <div class="compare-header-left">');
+      html.push('      <span class="comp-tool-pill">ICASS Comparison</span>');
+      html.push('      <h2 class="compare-title">Compare Results with a Friend</h2>');
+      html.push('    </div>');
+      html.push('    <button type="button" id="compareCloseBtn" class="compare-close-btn" aria-label="Close comparison">&times;</button>');
+      html.push('  </div>');
 
-    // Toolbar: Manual vs Link Import + Format selector when manual
-    html.push('    <div class="compare-toolbar">');
-    html.push('      <div class="compare-seg" role="tablist" aria-label="Friend mark entry method">');
-    html.push('        <button type="button" id="tabCompManual" class="compare-seg-btn ' + (compareState.activeTab === 'manual' ? 'active' : '') + '" role="tab" aria-selected="' + (compareState.activeTab === 'manual') + '">Enter Marks</button>');
-    html.push('        <button type="button" id="tabCompImport" class="compare-seg-btn ' + (compareState.activeTab === 'import' ? 'active' : '') + '" role="tab" aria-selected="' + (compareState.activeTab === 'import') + '">Paste Link</button>');
-    html.push('      </div>');
+      html.push('  <div class="compare-setup">');
+      html.push('    <div class="compare-names-grid">');
+      html.push('      <div class="compare-field">');
+      html.push('        <label class="compare-label" for="compStudentName">Your Name</label>');
+      html.push('        <input type="text" id="compStudentName" class="compare-input" value="' + escapeHtml(compareState.studentName) + '" placeholder="You" />');
+      html.push('      </div>');
+      html.push('      <div class="compare-field">');
+      html.push('        <label class="compare-label" for="compFriendName">Friend\'s Name</label>');
+      html.push('        <input type="text" id="compFriendName" class="compare-input" value="' + escapeHtml(compareState.friendName) + '" placeholder="Classmate" />');
+      html.push('      </div>');
+      html.push('    </div>');
 
-    html.push('      <div id="compFormatBar" class="compare-seg" style="' + (compareState.activeTab === 'manual' ? 'display:inline-flex;' : 'display:none;') + '" aria-label="Friend assessment format">');
-    html.push('        <button type="button" class="compare-seg-btn comp-mode-btn ' + (compareState.friendMode === 'standard' ? 'active' : '') + '" data-mode="standard">Semester (5)</button>');
-    html.push('        <button type="button" class="compare-seg-btn comp-mode-btn ' + (compareState.friendMode === 'trimester' ? 'active' : '') + '" data-mode="trimester">Trimester (3)</button>');
-    html.push('        <button type="button" class="compare-seg-btn comp-mode-btn ' + (compareState.friendMode === 'custom' ? 'active' : '') + '" data-mode="custom">Custom</button>');
-    html.push('      </div>');
-    html.push('    </div>');
+      html.push('    <div class="compare-toolbar">');
+      html.push('      <div class="compare-seg" role="tablist" aria-label="Friend mark entry method">');
+      html.push('        <button type="button" id="tabCompManual" class="compare-seg-btn ' + (compareState.activeTab === 'manual' ? 'active' : '') + '" role="tab" aria-selected="' + (compareState.activeTab === 'manual') + '">Enter Marks</button>');
+      html.push('        <button type="button" id="tabCompImport" class="compare-seg-btn ' + (compareState.activeTab === 'import' ? 'active' : '') + '" role="tab" aria-selected="' + (compareState.activeTab === 'import') + '">Paste Link</button>');
+      html.push('      </div>');
 
-    // Manual Panel
-    html.push('    <div id="compManualPanel" style="' + (compareState.activeTab === 'manual' ? 'display:block;' : 'display:none;') + '">');
-    html.push('      <div class="compare-tasks-grid">');
-    for (var i = 0; i < compareState.friendTasks.length; i++) {
-      var task = compareState.friendTasks[i];
-      var val = (task.score !== null && isFinite(task.score)) ? task.score : '';
-      html.push('        <div class="compare-task-field">');
-      html.push('          <div class="compare-task-head">');
-      html.push('            <label class="compare-task-name" for="compTaskInp_' + i + '" title="' + escapeHtml(task.name) + '">' + escapeHtml(task.name) + '</label>');
-      html.push('            <span class="compare-task-wt">' + task.weight + '%</span>');
-      html.push('          </div>');
-      html.push('          <div class="compare-unit-wrap">');
-      html.push('            <input type="number" id="compTaskInp_' + i + '" min="0" max="100" step="any" inputmode="decimal" class="comp-friend-score-input" data-task-idx="' + i + '" value="' + val + '" placeholder="0–100" />');
-      html.push('            <span class="compare-unit-suffix">%</span>');
-      html.push('          </div>');
-      html.push('        </div>');
-    }
-    html.push('      </div>');
+      html.push('      <div id="compFormatBar" class="compare-seg" style="' + (compareState.activeTab === 'manual' ? 'display:inline-flex;' : 'display:none;') + '" aria-label="Friend assessment format">');
+      html.push('        <button type="button" class="compare-seg-btn comp-mode-btn ' + (compareState.friendMode === 'standard' ? 'active' : '') + '" data-mode="standard">Semester (5)</button>');
+      html.push('        <button type="button" class="compare-seg-btn comp-mode-btn ' + (compareState.friendMode === 'trimester' ? 'active' : '') + '" data-mode="trimester">Trimester (3)</button>');
+      html.push('        <button type="button" class="compare-seg-btn comp-mode-btn ' + (compareState.friendMode === 'custom' ? 'active' : '') + '" data-mode="custom">Custom</button>');
+      html.push('      </div>');
+      html.push('    </div>');
 
-    html.push('      <div class="compare-actions">');
-    html.push('        <button type="button" id="compCalculateBtn" class="comp-btn-primary">' + (hasFriendData ? 'Update Comparison' : 'Compare Scores') + '</button>');
-    html.push('        <button type="button" id="compSampleFriendBtn" class="comp-btn-secondary">Sample Marks</button>');
-    if (hasFriendData) {
-      html.push('        <button type="button" id="compareShareBtn" class="comp-btn-secondary">Copy Link</button>');
-      html.push('        <button type="button" id="compClearFriendBtn" class="comp-btn-secondary">Reset</button>');
-    }
-    html.push('      </div>');
-    html.push('      <p id="compStatusMessage" class="compare-feedback' + (compareState.feedbackOk ? ' ok' : '') + '" aria-live="polite">' + escapeHtml(compareState.feedbackMsg) + '</p>');
-    html.push('    </div>');
+      html.push('    <div id="compManualPanel" style="' + (compareState.activeTab === 'manual' ? 'display:block;' : 'display:none;') + '">');
+      html.push('      <div class="compare-tasks-grid">');
+      for (var i = 0; i < compareState.friendTasks.length; i++) {
+        var task = compareState.friendTasks[i];
+        var val = (task.score !== null && isFinite(task.score)) ? task.score : '';
+        html.push('        <div class="compare-task-field">');
+        html.push('          <div class="compare-task-head">');
+        html.push('            <label class="compare-task-name" for="compTaskInp_' + i + '" title="' + escapeHtml(task.name) + '">' + escapeHtml(task.name) + '</label>');
+        html.push('            <span class="compare-task-wt">' + task.weight + '%</span>');
+        html.push('          </div>');
+        html.push('          <div class="compare-unit-wrap">');
+        html.push('            <input type="number" id="compTaskInp_' + i + '" min="0" max="100" step="any" inputmode="decimal" class="comp-friend-score-input" data-task-idx="' + i + '" value="' + val + '" placeholder="0–100" />');
+        html.push('            <span class="compare-unit-suffix">%</span>');
+        html.push('          </div>');
+        html.push('        </div>');
+      }
+      html.push('      </div>');
 
-    // Import Panel
-    html.push('    <div id="compImportPanel" style="' + (compareState.activeTab === 'import' ? 'display:block;' : 'display:none;') + '">');
-    html.push('      <div class="compare-import-row">');
-    html.push('        <input type="url" id="compImportUrlInput" class="compare-input" placeholder="Paste your friend\'s shared AfriWidget link..." />');
-    html.push('        <button type="button" id="compDoImportBtn" class="comp-btn-primary">Load Marks</button>');
-    html.push('      </div>');
-    html.push('      <div id="compImportError" class="compare-import-error" style="display:none;"></div>');
-    html.push('    </div>');
-    html.push('  </div>');
+      html.push('      <div class="compare-actions">');
+      html.push('        <button type="button" id="compCalculateBtn" class="comp-btn-primary">Compare Results</button>');
+      html.push('        <button type="button" id="compSampleFriendBtn" class="comp-btn-secondary">Sample Marks</button>');
+      if (hasFriendData) {
+        html.push('        <button type="button" id="compClearFriendBtn" class="comp-btn-secondary">Clear</button>');
+      }
+      html.push('      </div>');
+      html.push('      <p id="compStatusMessage" class="compare-feedback' + (compareState.feedbackOk ? ' ok' : '') + '" aria-live="polite">' + escapeHtml(compareState.feedbackMsg) + '</p>');
+      html.push('    </div>');
 
-    // Results Output: 1) Overall Score vs Friend + 2) Clean SVG Visual + 3) Short Value Tip + 4) Simplified What-If Simulator
-    if (hasFriendData) {
+      html.push('    <div id="compImportPanel" style="' + (compareState.activeTab === 'import' ? 'display:block;' : 'display:none;') + '">');
+      html.push('      <div class="compare-import-row">');
+      html.push('        <input type="url" id="compImportUrlInput" class="compare-input" placeholder="Paste your friend\'s shared AfriWidget link..." />');
+      html.push('        <button type="button" id="compDoImportBtn" class="comp-btn-primary">Load Marks</button>');
+      html.push('      </div>');
+      html.push('      <div id="compImportError" class="compare-import-error" style="display:none;"></div>');
+      html.push('    </div>');
+      html.push('  </div>');
+      html.push('</div>');
+    } else {
       var scoreDiff = studentScore - friendScore;
       var diffAbs = Math.abs(scoreDiff).toFixed(2);
-      var verdictHtml = '';
-      if (scoreDiff > 0.05) {
-        verdictHtml = escapeHtml(sName) + (sName.toLowerCase() === 'you' ? ' are' : ' is') + ' ahead of ' + escapeHtml(fName) + ' by <span class="compare-verdict-pts">' + diffAbs + ' percentage points</span>.';
-      } else if (scoreDiff < -0.05) {
-        verdictHtml = escapeHtml(fName) + ' is ahead by <span class="compare-verdict-pts">' + diffAbs + ' percentage points</span>.';
+      var studentLeads = scoreDiff > 0.05;
+      var friendLeads = scoreDiff < -0.05;
+
+      var diffCaption = '';
+      var diffHeadline = '';
+      if (studentLeads) {
+        diffCaption = (sName.toLowerCase() === 'you' ? 'You are ahead by' : escapeHtml(sName) + ' is ahead by');
+        diffHeadline = '+' + diffAbs + '%';
+      } else if (friendLeads) {
+        diffCaption = escapeHtml(fName) + ' is ahead by';
+        diffHeadline = '+' + diffAbs + '%';
       } else {
-        verdictHtml = escapeHtml(sName) + ' and ' + escapeHtml(fName) + ' are tied at <span class="compare-verdict-pts">' + fmtPct(studentScore) + '</span>.';
+        diffCaption = 'Results are tied at';
+        diffHeadline = fmtPct(studentScore);
       }
 
-      html.push('  <div class="compare-results-stack" id="compareResultsSection">');
+      var sPillClass = (studentLeads || (!friendLeads && studentScore >= 50)) ? 'is-lead' : 'is-muted';
+      var fPillClass = (friendLeads || (!studentLeads && friendScore >= 50)) ? 'is-lead' : 'is-muted';
 
-      // 1 & 2. Overall Score Comparison + Single Clean SVG Visual
-      html.push('    <div class="compare-summary-box">');
-      html.push('      <p class="compare-verdict">' + verdictHtml + '</p>');
-      html.push('      <div class="compare-scores-row">');
-      html.push('        <div class="compare-score-col">');
-      html.push('          <span class="compare-score-person">' + escapeHtml(sName) + '</span>');
-      html.push('          <span class="compare-score-val">' + fmtPct(studentScore) + '</span>');
-      html.push('          <span class="compare-score-meta">' + escapeHtml(getBandLabel(studentScore)) + '</span>');
-      html.push('        </div>');
-      html.push('        <div class="compare-score-col">');
-      html.push('          <span class="compare-score-person">' + escapeHtml(fName) + '</span>');
-      html.push('          <span class="compare-score-val">' + fmtPct(friendScore) + '</span>');
-      html.push('          <span class="compare-score-meta">' + escapeHtml(getBandLabel(friendScore)) + '</span>');
-      html.push('        </div>');
-      html.push('      </div>');
-      html.push(renderComparisonSvg(sName, studentScore, fName, friendScore));
-      html.push('    </div>');
-
-      // 3. One Short, Personalized Value Tip
-      html.push('    <div class="compare-tip-box">');
-      html.push('      <span class="compare-tip-kicker">Most Valuable Area to Improve</span>');
-      html.push('      <p class="compare-tip-text">' + tipData.html + '</p>');
-      html.push('    </div>');
-
-      // 4. Simplified What-If Simulator
       var studentTasks = studentCtx.tasks || [];
       var simTargetTask = studentTasks[compareState.hypotheticalTaskIndex] || studentTasks[0];
       var simNewScore = compareState.hypotheticalScore;
@@ -779,53 +871,97 @@
       var simProjectedAverage = Math.round((studentScore + simPointsGain) * 100) / 100;
       var gainSign = simPointsGain >= 0 ? '+' : '';
       var gainClass = simPointsGain > 0.005 ? ' pos' : (simPointsGain < -0.005 ? ' neg' : '');
-      var standingText = formatStandingVsFriend(simProjectedAverage, friendScore, fName);
+      var sliderPct = Math.min(100, Math.max(0, simNewScore));
 
-      html.push('    <div class="compare-sim-box">');
-      html.push('      <div class="compare-sim-head">');
-      html.push('        <h3 class="compare-sim-title">What-If Simulator</h3>');
+      html.push('<div class="comp-results-view" id="compareResultsSection">');
+
+      // Top Strip
+      html.push('  <div class="comp-results-topbar">');
+      html.push('    <span class="comp-tool-pill">ICASS Comparison</span>');
+      html.push('    <p class="comp-results-subtitle">Compare your results</p>');
+      html.push('  </div>');
+
+      // Card 1: Score Summary & Highlight Banner
+      html.push('  <div class="comp-card">');
+      html.push('    <div class="comp-summary-cols">');
+      html.push('      <div class="comp-summary-col">');
+      html.push('        <div class="comp-person-metric">' + escapeHtml(formatPossessiveMetric(sName, 'ICASS')) + '</div>');
+      html.push('        <div class="comp-big-val">' + fmtPct(studentScore) + '</div>');
+      html.push('        <span class="comp-status-pill ' + sPillClass + '">' + escapeHtml(getBandLabel(studentScore)) + '</span>');
       html.push('      </div>');
-      html.push('      <div class="compare-sim-controls">');
-      html.push('        <div class="compare-field">');
-      html.push('          <label class="compare-label" for="simTaskSelect">Task</label>');
-      html.push('          <select id="simTaskSelect" class="compare-input">');
+      html.push('      <div class="comp-vdivider" aria-hidden="true"></div>');
+      html.push('      <div class="comp-summary-col">');
+      html.push('        <div class="comp-person-metric">' + escapeHtml(formatPossessiveMetric(fName, 'ICASS')) + '</div>');
+      html.push('        <div class="comp-big-val">' + fmtPct(friendScore) + '</div>');
+      html.push('        <span class="comp-status-pill ' + fPillClass + '">' + escapeHtml(getBandLabel(friendScore)) + '</span>');
+      html.push('      </div>');
+      html.push('    </div>');
+      html.push('    <div class="comp-diff-banner">');
+      html.push('      <p class="comp-diff-caption">' + diffCaption + '</p>');
+      html.push('      <p class="comp-diff-headline">' + escapeHtml(diffHeadline) + '</p>');
+      html.push('    </div>');
+      html.push('  </div>');
+
+      // Card 2: Comparison Chart Card
+      html.push('  <div class="comp-card">');
+      html.push('    <div class="comp-card-head">');
+      html.push('      <span class="comp-icon-tile">' + SVG_CHART_ICON + '</span>');
+      html.push('      <h3 class="comp-card-title">ICASS Comparison Chart</h3>');
+      html.push('    </div>');
+      html.push(renderComparisonChart(sName, studentScore, fName, friendScore));
+      html.push('  </div>');
+
+      // Card 3: What-If Simulator Card
+      html.push('  <div class="comp-card">');
+      html.push('    <div class="comp-card-head">');
+      html.push('      <span class="comp-icon-tile">' + SVG_CALC_ICON + '</span>');
+      html.push('      <h3 class="comp-card-title">What-If Simulator</h3>');
+      html.push('    </div>');
+      html.push('    <div class="comp-sim-controls">');
+      html.push('      <div class="compare-field">');
+      html.push('        <label class="compare-label" for="simTaskSelect">Task</label>');
+      html.push('        <select id="simTaskSelect" class="comp-select">');
       for (var sIdx = 0; sIdx < studentTasks.length; sIdx++) {
         var sT = studentTasks[sIdx];
         var curStr = (sT.score !== null && isFinite(sT.score)) ? (sT.score + '%') : '0%';
         var isSelected = (sIdx === compareState.hypotheticalTaskIndex) ? 'selected' : '';
-        html.push('            <option value="' + sIdx + '" ' + isSelected + '>' + escapeHtml(sT.name) + ' (' + sT.weight + '% · now ' + curStr + ')</option>');
+        html.push('          <option value="' + sIdx + '" ' + isSelected + '>' + escapeHtml(sT.name) + ' (' + sT.weight + '% · now ' + curStr + ')</option>');
       }
-      html.push('          </select>');
-      html.push('        </div>');
-      html.push('        <div class="compare-field">');
-      html.push('          <div class="compare-sim-slider-head">');
-      html.push('            <label class="compare-label" for="simScoreSlider">Target Score</label>');
-      html.push('            <span id="simScoreVal" class="compare-sim-val">' + simNewScore + '%</span>');
-      html.push('          </div>');
-      html.push('          <input type="range" id="simScoreSlider" min="0" max="100" step="1" value="' + simNewScore + '" class="compare-sim-range" />');
-      html.push('        </div>');
+      html.push('        </select>');
       html.push('      </div>');
-
-      html.push('      <div class="compare-sim-readout">');
-      html.push('        <div class="sim-stat">');
-      html.push('          <span class="sim-stat-label">Projected ICASS</span>');
-      html.push('          <span id="simProjectedScore" class="sim-stat-val">' + fmtPct(simProjectedAverage) + '</span>');
+      html.push('      <div class="compare-field">');
+      html.push('        <div class="comp-sim-slider-head">');
+      html.push('          <label class="comp-sim-slider-lbl" for="simScoreSlider">Target Score</label>');
+      html.push('          <span id="simScoreVal" class="comp-sim-val">' + simNewScore + '%</span>');
       html.push('        </div>');
-      html.push('        <div class="sim-stat">');
-      html.push('          <span class="sim-stat-label">Overall Change</span>');
-      html.push('          <span id="simMetaGain" class="sim-stat-val' + gainClass + '">' + gainSign + simPointsGain.toFixed(2) + ' pts</span>');
-      html.push('        </div>');
-      html.push('        <div class="sim-stat sim-stat-full">');
-      html.push('          <span class="sim-stat-label">Projected Standing</span>');
-      html.push('          <span id="simMetaVs" class="sim-stat-standing">' + escapeHtml(standingText) + '</span>');
+      html.push('        <div class="comp-slider-wrap">');
+      html.push('          <div class="comp-slider-track"><div id="simSliderFill" class="comp-slider-fill" style="width:' + sliderPct + '%;"></div></div>');
+      html.push('          <input type="range" id="simScoreSlider" min="0" max="100" step="1" value="' + simNewScore + '" class="comp-slider-input" />');
       html.push('        </div>');
       html.push('      </div>');
       html.push('    </div>');
-
+      html.push('    <div class="comp-sim-readout">');
+      html.push('      <div class="sim-stat">');
+      html.push('        <span class="sim-stat-label">Projected ICASS</span>');
+      html.push('        <span id="simProjectedScore" class="sim-stat-val">' + fmtPct(simProjectedAverage) + '</span>');
+      html.push('      </div>');
+      html.push('      <div class="comp-vdivider" aria-hidden="true"></div>');
+      html.push('      <div class="sim-stat">');
+      html.push('        <span class="sim-stat-label">Overall Change</span>');
+      html.push('        <span id="simMetaGain" class="sim-stat-val' + gainClass + '">' + gainSign + simPointsGain.toFixed(2) + '%</span>');
+      html.push('      </div>');
+      html.push('    </div>');
       html.push('  </div>');
-    }
 
-    html.push('</div>');
+      // Bottom Two Buttons Only: Share Results & Compare Again
+      html.push('  <div class="comp-bottom-actions">');
+      html.push('    <button type="button" id="compareShareBtn" class="comp-action-btn comp-action-share">' + SVG_SHARE_ICON + '<span>Share Results</span></button>');
+      html.push('    <button type="button" id="compareAgainBtn" class="comp-action-btn comp-action-again">' + SVG_REFRESH_ICON + '<span>Compare Again</span></button>');
+      html.push('  </div>');
+      html.push('  <p id="compStatusMessage" class="compare-feedback' + (compareState.feedbackOk ? ' ok' : '') + '" aria-live="polite">' + escapeHtml(compareState.feedbackMsg) + '</p>');
+
+      html.push('</div>');
+    }
 
     container.innerHTML = html.join('');
     container.style.display = compareState.isOpen ? 'block' : 'none';
@@ -947,12 +1083,10 @@
           }
           return;
         }
+        compareState.isEditing = false;
         compareState.simUserModified = false;
         renderCompareUI();
-        var resultsSection = document.getElementById('compareResultsSection');
-        if (resultsSection && typeof resultsSection.scrollIntoView === 'function') {
-          resultsSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
+        scrollToCompareTarget(document.getElementById('compareResultsSection'));
       });
     }
 
@@ -981,8 +1115,10 @@
             return { id: t.id, name: t.name, weight: t.weight, score: sampleScores[idx % sampleScores.length] };
           });
         }
+        compareState.isEditing = false;
         compareState.simUserModified = false;
         renderCompareUI();
+        scrollToCompareTarget(document.getElementById('compareResultsSection'));
       });
     }
 
@@ -992,6 +1128,7 @@
         var studentCtx = getCurrentStudentContext();
         compareState.friendTasks = getDefaultTasks(compareState.friendMode, studentCtx);
         compareState.simUserModified = false;
+        compareState.isEditing = true;
         renderCompareUI();
       });
     }
@@ -1020,8 +1157,10 @@
           compareState.moduleName = res.moduleName;
         }
         compareState.activeTab = 'manual';
+        compareState.isEditing = false;
         compareState.simUserModified = false;
         renderCompareUI();
+        scrollToCompareTarget(document.getElementById('compareResultsSection'));
       });
     }
 
@@ -1029,6 +1168,7 @@
     var simSelect = document.getElementById('simTaskSelect');
     var simSlider = document.getElementById('simScoreSlider');
     var simScoreVal = document.getElementById('simScoreVal');
+    var simSliderFill = document.getElementById('simSliderFill');
 
     if (simSelect) {
       simSelect.addEventListener('change', function () {
@@ -1051,6 +1191,9 @@
         compareState.hypotheticalScore = parseInt(this.value, 10);
         compareState.simUserModified = true;
         simScoreVal.textContent = compareState.hypotheticalScore + '%';
+        if (simSliderFill) {
+          simSliderFill.style.width = Math.min(100, Math.max(0, compareState.hypotheticalScore)) + '%';
+        }
 
         var studentCtx = getCurrentStudentContext();
         var friendCalc = calculateWeightedAverage(compareState.friendTasks);
@@ -1067,7 +1210,7 @@
           var gainEl = document.getElementById('simMetaGain');
           if (gainEl) {
             var sign = pointsGain >= 0 ? '+' : '';
-            gainEl.textContent = sign + pointsGain.toFixed(2) + ' pts';
+            gainEl.textContent = sign + pointsGain.toFixed(2) + '%';
             gainEl.className = 'sim-stat-val' + (pointsGain > 0.005 ? ' pos' : (pointsGain < -0.005 ? ' neg' : ''));
           }
 
@@ -1084,17 +1227,24 @@
       shareBtn.addEventListener('click', function () {
         var shareUrl = buildComparisonShareUrl();
         var statusMsg = document.getElementById('compStatusMessage');
+        var labelSpan = shareBtn.querySelector('span');
+        var onCopied = function () {
+          if (labelSpan) {
+            var orig = labelSpan.textContent;
+            labelSpan.textContent = 'Link Copied';
+            setTimeout(function () { labelSpan.textContent = orig; }, 2200);
+          }
+          if (typeof window.showAfriToast === 'function') {
+            window.showAfriToast('Comparison link copied to clipboard.');
+          } else if (statusMsg) {
+            statusMsg.className = 'compare-feedback ok';
+            statusMsg.textContent = 'Comparison link copied to clipboard.';
+          }
+        };
         if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-          navigator.clipboard.writeText(shareUrl).then(function () {
-            if (typeof window.showAfriToast === 'function') {
-              window.showAfriToast('Comparison link copied to clipboard.');
-            } else if (statusMsg) {
-              statusMsg.className = 'compare-feedback ok';
-              statusMsg.textContent = 'Comparison link copied to clipboard.';
-            }
-          }).catch(function () {
+          navigator.clipboard.writeText(shareUrl).then(onCopied).catch(function () {
             if (statusMsg) {
-              statusMsg.className = 'compare-feedback';
+              statusMsg.className = 'compare-feedback ok';
               statusMsg.textContent = shareUrl;
             }
           });
@@ -1102,6 +1252,18 @@
           statusMsg.className = 'compare-feedback ok';
           statusMsg.textContent = shareUrl;
         }
+      });
+    }
+
+    var againBtn = document.getElementById('compareAgainBtn');
+    if (againBtn) {
+      againBtn.addEventListener('click', function () {
+        var studentCtx = getCurrentStudentContext();
+        compareState.friendTasks = getDefaultTasks(compareState.friendMode, studentCtx);
+        compareState.simUserModified = false;
+        compareState.isEditing = true;
+        renderCompareUI();
+        scrollToCompareTarget(document.getElementById('compareWorkspaceSection'));
       });
     }
   }
@@ -1123,6 +1285,7 @@
           var studentCtx = getCurrentStudentContext();
           if (studentCtx) {
             compareState.isOpen = true;
+            compareState.isEditing = false;
             renderCompareUI();
           }
         }
@@ -1206,8 +1369,8 @@
         var workspace = document.getElementById('compareWorkspaceSection');
         if (workspace) {
           workspace.style.display = compareState.isOpen ? 'block' : 'none';
-          if (compareState.isOpen && typeof workspace.scrollIntoView === 'function') {
-            workspace.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if (compareState.isOpen) {
+            scrollToCompareTarget(document.getElementById('compareResultsSection') || workspace);
           }
         }
       };
@@ -1227,6 +1390,7 @@
       calcResetBtn.setAttribute('data-compare-reset-bound', 'true');
       calcResetBtn.addEventListener('click', function () {
         compareState.isOpen = false;
+        compareState.isEditing = false;
         compareState.simUserModified = false;
         var container = document.getElementById('compareWorkspaceSection');
         if (container) container.style.display = 'none';
