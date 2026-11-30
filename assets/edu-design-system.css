@@ -1035,6 +1035,87 @@ body.edu-ds .edu-step-btn:hover .edu-step-chevron {
   color: var(--edu-ink);
   transform: translateX(2px);
 }
+body.edu-ds .edu-steps-grid:empty {
+  display: none;
+}
+body.edu-ds .edu-disc-links {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+  margin-top: 0.875rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--edu-border);
+}
+body.edu-ds .edu-steps-grid:empty + .edu-disc-links {
+  margin-top: 0.75rem;
+  padding-top: 0;
+  border-top: none;
+}
+@media (min-width: 640px) {
+  body.edu-ds .edu-disc-links {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+}
+body.edu-ds .edu-disc-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 46px;
+  padding: 0.5rem 0.75rem;
+  background: var(--edu-surface);
+  border: 1px solid var(--edu-border);
+  border-radius: 0.6875rem;
+  color: var(--edu-ink);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  min-width: 0;
+}
+body.edu-ds .edu-disc-link:hover {
+  border-color: #EAB308;
+  background: #FFFEF5;
+  box-shadow: 0 2px 6px rgba(11, 18, 32, 0.05);
+}
+body.edu-ds .edu-disc-link:focus-visible {
+  outline: 2px solid var(--edu-ink);
+  outline-offset: 2px;
+}
+body.edu-ds .edu-disc-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+body.edu-ds .edu-disc-icon {
+  width: 1.875rem;
+  height: 1.875rem;
+  border-radius: 9999px;
+  background: var(--edu-yellow-pill);
+  color: var(--edu-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+body.edu-ds .edu-disc-icon svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+body.edu-ds .edu-disc-label {
+  font-size: 0.84375rem;
+  font-weight: 700;
+  color: var(--edu-ink);
+  line-height: 1.25;
+}
+body.edu-ds .edu-disc-link .edu-step-chevron {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+body.edu-ds .edu-disc-link:hover .edu-step-chevron {
+  color: var(--edu-ink);
+  transform: translateX(2px);
+}
 
 /* Card 5: Compact Support Card (#afriDonationCard) */
 body.edu-ds #afriDonationCard.afri-donation-card {

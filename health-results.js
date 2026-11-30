@@ -27,6 +27,9 @@
     history: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A1128" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>',
     ai: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10.5 3.5L12.3 8.2L17 10L12.3 11.8L10.5 16.5L8.7 11.8L4 10L8.7 8.2L10.5 3.5Z" fill="#FFD500" stroke="#0A1128" stroke-width="1.6" stroke-linejoin="round"/><path d="M18.2 14.2L19 16.4L21.2 17.2L19 18L18.2 20.2L17.4 18L15.2 17.2L17.4 16.4L18.2 14.2Z" fill="#FFD500" stroke="#0A1128" stroke-width="1.4" stroke-linejoin="round"/></svg>',
     heart: '<svg width="34" height="34" viewBox="0 0 24 24" fill="#FFD500" stroke="#0A1128" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>',
+    randomConnect: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0A1128" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>',
+    publicRoom: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0A1128" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    createRoom: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0A1128" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>',
     // Supporting metric icons
     height: '<svg width="22" height="22" viewBox="0 0 24 24" fill="#0A1128" aria-hidden="true"><circle cx="12" cy="6.5" r="3.2"/><path d="M5.5 20.5c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6H5.5z"/></svg>',
     weight: '<svg width="22" height="22" viewBox="0 0 24 24" fill="#0A1128" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><rect x="8.5" y="7" width="7" height="3.8" rx="1.8" fill="#F1F5F9"/><circle cx="12" cy="8.9" r="0.9" fill="#0A1128"/></svg>',
@@ -402,6 +405,77 @@
         align-items: center;
         justify-content: center;
       }
+      .afri-hr-disc-links {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+      }
+      @media (min-width: 640px) {
+        .afri-hr-disc-links {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 0.625rem;
+        }
+      }
+      .afri-hr-disc-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        min-height: 46px;
+        padding: 0.5rem 0.75rem;
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 12px;
+        color: #0A1128;
+        text-decoration: none;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+        transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+        min-width: 0;
+      }
+      .afri-hr-disc-link:hover {
+        border-color: #EAB308;
+        background-color: #FFFEF5;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      }
+      .afri-hr-disc-link:focus-visible {
+        outline: 2px solid #0A1128;
+        outline-offset: 2px;
+      }
+      .afri-hr-disc-left {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-width: 0;
+      }
+      .afri-hr-disc-icon {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #FEF9C3;
+        color: #0A1128;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .afri-hr-disc-label {
+        font-size: 0.84375rem;
+        font-weight: 700;
+        color: #0A1128;
+        line-height: 1.25;
+      }
+      .afri-hr-disc-chevron {
+        color: #64748B;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        transition: transform 0.15s ease, color 0.15s ease;
+      }
+      .afri-hr-disc-link:hover .afri-hr-disc-chevron {
+        color: #0A1128;
+        transform: translateX(2px);
+      }
       .afri-hr-ai-wrap {
         width: 100%;
       }
@@ -619,6 +693,29 @@
               '<div id="aiOutput" class="ai-output afri-hr-ai-output" aria-live="polite"></div>' +
             '</div>' +
           '</div>' +
+          '<nav class="afri-hr-disc-links" aria-label="Community Discussions">' +
+            '<a href="/discussion/random-connect/" class="afri-hr-disc-link">' +
+              '<span class="afri-hr-disc-left">' +
+                '<span class="afri-hr-disc-icon">' + ICONS.randomConnect + '</span>' +
+                '<span class="afri-hr-disc-label">Try Random Connect</span>' +
+              '</span>' +
+              '<span class="afri-hr-disc-chevron">' + ICONS.chevron + '</span>' +
+            '</a>' +
+            '<a href="/discussion/public-room/" class="afri-hr-disc-link">' +
+              '<span class="afri-hr-disc-left">' +
+                '<span class="afri-hr-disc-icon">' + ICONS.publicRoom + '</span>' +
+                '<span class="afri-hr-disc-label">Join Public Room</span>' +
+              '</span>' +
+              '<span class="afri-hr-disc-chevron">' + ICONS.chevron + '</span>' +
+            '</a>' +
+            '<a href="/discussion/rooms/" class="afri-hr-disc-link">' +
+              '<span class="afri-hr-disc-left">' +
+                '<span class="afri-hr-disc-icon">' + ICONS.createRoom + '</span>' +
+                '<span class="afri-hr-disc-label">Create Room</span>' +
+              '</span>' +
+              '<span class="afri-hr-disc-chevron">' + ICONS.chevron + '</span>' +
+            '</a>' +
+          '</nav>' +
         '</div>' +
         '<section class="afri-hr-donate-card" aria-label="Support AfriWidget">' +
           '<div class="afri-hr-donate-left">' +
@@ -667,6 +764,12 @@
 
     var root = ensureScaffold(container);
     if (!root) return;
+
+    container.classList.add('visible');
+    container.removeAttribute('hidden');
+    if (container.style && container.style.display === 'none') {
+      container.style.display = '';
+    }
 
     var badgeEl = root.querySelector('[data-hr-badge]');
     var titleEl = root.querySelector('[data-hr-title]');

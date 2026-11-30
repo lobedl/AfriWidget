@@ -13,6 +13,9 @@
   const ICE_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000;
   const WS_HANDSHAKE_TIMEOUT_MS = 8000;
   const ICE_CONNECT_WATCHDOG_MS = 12000;
+  const ICE_DISCONNECT_GRACE_MS = 1800;
+  const P2P_RECONNECT_DELAYS_MS = [1200, 2500, 4000, 6000, 8000];
+  const P2P_MAX_RECONNECT_ATTEMPTS = P2P_RECONNECT_DELAYS_MS.length;
   const MAX_DIAG_LOGS = 120;
 
   const state = {
@@ -39,7 +42,7 @@
     heartbeatTimer: null,
     lobby: {
       publicRoomCount: 0,
-      randomQueueCount: 0,
+      onlineCount: 0,
       publicRooms: []
     },
     inRandomQueue: false,
@@ -49,6 +52,9 @@
     participants: new Map(),
     peers: new Map(),
     peerInitPromises: new Map(),
+    peerReconnectCounts: new Map(),
+    peerReconnectTimers: new Map(),
+    skippedPeers: new Set(),
     localStream: null,
     micActive: false,
     muted: true,
@@ -129,35 +135,103 @@
     if (state.lastVoiceError) {
       return { phase: 'error', message: state.lastVoiceError };
     }
-    const peers = Array.from(state.peers.values());
-    if (peers.length === 0) {
+    const peers = Array.from(state.peers.values()).filter((peer) => !state.skippedPeers.has(peer.id));
+    if (peers.length === 0 && state.peerReconnectTimers.size === 0) {
       return { phase: 'idle', message: '' };
     }
     let connectedCount = 0;
+    let reconnectingPeer = null;
     let failedPeer = null;
     let checkingCount = 0;
     for (const peer of peers) {
       const pc = peer.pc;
       if (!pc) continue;
       const dcOpen = Boolean(peer.dataChannel && peer.dataChannel.readyState === 'open');
-      if (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed' || dcOpen) {
+      if ((pc.connectionState === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') && (dcOpen || !peer.reconnecting)) {
         connectedCount += 1;
-      } else if (pc.connectionState === 'failed' || pc.iceConnectionState === 'failed' || peer.lastError) {
+      } else if (peer.reconnecting || state.peerReconnectTimers.has(peer.id)) {
+        reconnectingPeer = peer;
+      } else if (pc.connectionState === 'failed' || pc.iceConnectionState === 'failed' || peer.failed || peer.lastError) {
         failedPeer = peer;
       } else {
         checkingCount += 1;
       }
     }
+    if (reconnectingPeer || state.peerReconnectTimers.size > 0) {
+      return { phase: 'reconnecting', message: 'Connection interrupted. Reconnecting...' };
+    }
     if (connectedCount > 0 && failedPeer === null) {
       return { phase: 'connected', message: '' };
     }
     if (failedPeer) {
-      return { phase: 'failed', message: failedPeer.lastError || 'Direct peer-to-peer WebRTC connection failed.' };
+      return { phase: 'failed', message: 'Connection interrupted.' };
     }
     if (checkingCount > 0) {
       return { phase: 'connecting', message: 'Connecting peer-to-peer...' };
     }
     return { phase: 'idle', message: '' };
+  }
+
+  function getP2PInterruptionSummary() {
+    if (!state.room || (state.room.mode === 'random' && state.room.partnerDisconnected)) {
+      return { active: false, reconnecting: false, exhausted: false, peerIds: [] };
+    }
+    const peerIds = [];
+    let anyReconnecting = false;
+    let anyExhausted = false;
+
+    for (const p of state.participants.values()) {
+      if (p.id === state.clientId || state.skippedPeers.has(p.id)) continue;
+      const peer = state.peers.get(p.id);
+      const timerActive = state.peerReconnectTimers.has(p.id);
+      const isReconnecting = Boolean(timerActive || (peer && peer.reconnecting));
+      const isExhausted = Boolean(!isReconnecting && peer && (peer.failed || peer.pc.connectionState === 'failed' || peer.pc.iceConnectionState === 'failed'));
+      if (isReconnecting || isExhausted || (peer && peer.interrupted)) {
+        peerIds.push(p.id);
+        if (isReconnecting) anyReconnecting = true;
+        else if (isExhausted) anyExhausted = true;
+      }
+    }
+
+    return {
+      active: peerIds.length > 0,
+      reconnecting: anyReconnecting,
+      exhausted: !anyReconnecting && anyExhausted,
+      peerIds
+    };
+  }
+
+  function renderReconnectBanner() {
+    const summary = getP2PInterruptionSummary();
+    if (els.callChatSheetSub) {
+      if (summary.active) {
+        els.callChatSheetSub.textContent = summary.reconnecting
+          ? 'Connection interrupted · Reconnecting...'
+          : 'Connection interrupted · Unable to reconnect';
+      } else {
+        els.callChatSheetSub.textContent = 'Private to this call session';
+      }
+    }
+    if (!els.p2pReconnectBanner) return;
+
+    if (!summary.active) {
+      els.p2pReconnectBanner.style.display = 'none';
+      els.p2pReconnectBanner.classList.remove('is-paused');
+      if (els.p2pRetryBtn) els.p2pRetryBtn.style.display = 'none';
+      return;
+    }
+
+    els.p2pReconnectBanner.style.display = 'flex';
+    els.p2pReconnectBanner.classList.toggle('is-paused', Boolean(summary.exhausted));
+
+    if (els.p2pReconnectText) {
+      els.p2pReconnectText.textContent = summary.reconnecting
+        ? 'Connection interrupted. Reconnecting...'
+        : 'Connection interrupted. Unable to reconnect.';
+    }
+    if (els.p2pRetryBtn) {
+      els.p2pRetryBtn.style.display = summary.exhausted ? 'inline-flex' : 'none';
+    }
   }
 
   try {
@@ -217,7 +291,7 @@
     publicRoomLiveLine: document.getElementById('publicRoomLiveLine'),
     joinPublicBtn: document.getElementById('joinPublicBtn'),
     customRoomsCount: document.getElementById('customRoomsCount'),
-    randomQueueCount: document.getElementById('randomQueueCount'),
+    onlineUsersCount: document.getElementById('onlineUsersCount'),
     findSomeoneBtn: document.getElementById('findSomeoneBtn'),
     randomSearchingBox: document.getElementById('randomSearchingBox'),
     randomWaitElapsed: document.getElementById('randomWaitElapsed'),
@@ -274,10 +348,16 @@
     callVoiceBars: document.getElementById('callVoiceBars'),
     callMuteCaption: document.getElementById('callMuteCaption'),
     callChatSheet: document.getElementById('callChatSheet'),
+    callChatSheetSub: document.querySelector('.call-chat-sheet-sub'),
     toggleCallChatBtn: document.getElementById('toggleCallChatBtn'),
     closeCallChatBtn: document.getElementById('closeCallChatBtn'),
     callChatBadge: document.getElementById('callChatBadge'),
-    callLastMsgPreview: document.getElementById('callLastMsgPreview')
+    callLastMsgPreview: document.getElementById('callLastMsgPreview'),
+    p2pReconnectBanner: document.getElementById('p2pReconnectBanner'),
+    p2pReconnectText: document.getElementById('p2pReconnectText'),
+    p2pRetryBtn: document.getElementById('p2pRetryBtn'),
+    p2pSkipUserBtn: document.getElementById('p2pSkipUserBtn'),
+    p2pLeaveRoomBtn: document.getElementById('p2pLeaveRoomBtn')
   };
 
   function showNotice(text, tone) {
@@ -517,14 +597,12 @@
       els.publicRoomLiveLine.appendChild(strong);
       els.publicRoomLiveLine.appendChild(document.createTextNode(n === 1 ? ' is online right now' : ' are online right now'));
     }
-    if (els.randomQueueCount) {
-      const q = state.lobby.randomQueueCount || 0;
+    if (els.onlineUsersCount) {
+      const online = state.lobby.onlineCount || 0;
       if (pageMode === 'random') {
-        els.randomQueueCount.textContent = String(q);
+        els.onlineUsersCount.textContent = String(online);
       } else {
-        els.randomQueueCount.textContent = pageMode === 'hub'
-          ? (q + ' waiting')
-          : (q + (q === 1 ? ' person waiting in queue' : ' people waiting in queue'));
+        els.onlineUsersCount.textContent = online + ' online';
       }
     }
     if (els.customRoomsCount) {
@@ -799,8 +877,10 @@
 
     const voiceState = getAggregateVoiceStatus();
     let statusLine = 'Connected · Listening';
-    if (voiceState.phase === 'error' || voiceState.phase === 'failed') {
-      statusLine = voiceState.message;
+    if (voiceState.phase === 'reconnecting') {
+      statusLine = 'Connection interrupted · Reconnecting...';
+    } else if (voiceState.phase === 'error' || voiceState.phase === 'failed') {
+      statusLine = 'Connection interrupted';
     } else if (partner.speaking) {
       statusLine = partner.username + ' is speaking...';
     } else if (voiceState.phase === 'connecting' && !partner.micActive && !state.micActive) {
@@ -904,7 +984,12 @@
       indicator.setAttribute('aria-hidden', 'true');
 
       const statusText = document.createElement('span');
-      if (p.speaking) {
+      const peerEntry = p.id !== state.clientId ? state.peers.get(p.id) : null;
+      if (p.id !== state.clientId && state.skippedPeers.has(p.id)) {
+        statusText.textContent = 'Skipped';
+      } else if (p.id !== state.clientId && (state.peerReconnectTimers.has(p.id) || (peerEntry && peerEntry.reconnecting))) {
+        statusText.textContent = 'Reconnecting...';
+      } else if (p.speaking) {
         statusText.textContent = 'Speaking live';
       } else if (p.hostMuted) {
         statusText.textContent = 'Muted by host';
@@ -1110,8 +1195,10 @@
       }
       const aggVoice = getAggregateVoiceStatus();
       if (els.voiceStatusLabel) {
-        if (aggVoice.phase === 'failed' || aggVoice.phase === 'error') {
-          els.voiceStatusLabel.textContent = 'P2P Error';
+        if (aggVoice.phase === 'reconnecting') {
+          els.voiceStatusLabel.textContent = 'Reconnecting';
+        } else if (aggVoice.phase === 'failed' || aggVoice.phase === 'error') {
+          els.voiceStatusLabel.textContent = 'Interrupted';
         } else if (aggVoice.phase === 'connecting') {
           els.voiceStatusLabel.textContent = 'Connecting P2P';
         } else if (state.hostMuted) {
@@ -1123,7 +1210,7 @@
         }
       }
       if (els.voiceStatusDot) {
-        els.voiceStatusDot.className = 'voice-status-dot' + ((state.hostMuted || aggVoice.phase === 'failed' || aggVoice.phase === 'error') ? ' is-host-muted' : ' is-listening');
+        els.voiceStatusDot.className = 'voice-status-dot' + ((state.hostMuted || aggVoice.phase === 'failed' || aggVoice.phase === 'error' || aggVoice.phase === 'reconnecting') ? ' is-host-muted' : ' is-listening');
       }
       if (els.micStateLabel) {
         if (!state.micActive) {
@@ -1148,8 +1235,10 @@
 
     const aggVoiceLegacy = getAggregateVoiceStatus();
     if (els.voiceStatusLabel) {
-      if (aggVoiceLegacy.phase === 'failed' || aggVoiceLegacy.phase === 'error') {
-        els.voiceStatusLabel.textContent = 'Connection error: ' + aggVoiceLegacy.message;
+      if (aggVoiceLegacy.phase === 'reconnecting') {
+        els.voiceStatusLabel.textContent = 'Voice: Reconnecting...';
+      } else if (aggVoiceLegacy.phase === 'failed' || aggVoiceLegacy.phase === 'error') {
+        els.voiceStatusLabel.textContent = 'Voice: Connection paused';
       } else if (aggVoiceLegacy.phase === 'connecting') {
         els.voiceStatusLabel.textContent = 'Connecting peer-to-peer...';
       } else if (state.hostMuted) {
@@ -1282,8 +1371,10 @@
     const agg = getAggregateVoiceStatus();
     if (openCount > 0) {
       els.chatInput.placeholder = r.mode === 'random' ? 'Send a 1-on-1 P2P message...' : 'Type a P2P message...';
+    } else if (agg.phase === 'reconnecting') {
+      els.chatInput.placeholder = 'Connection interrupted. Reconnecting...';
     } else if (agg.phase === 'failed' || agg.phase === 'error') {
-      els.chatInput.placeholder = 'Direct peer-to-peer connection failed.';
+      els.chatInput.placeholder = 'Connection interrupted. Tap Retry or Skip User.';
     } else {
       els.chatInput.placeholder = 'Connecting peer-to-peer chat...';
     }
@@ -1307,9 +1398,9 @@
       return false;
     }
 
-    const otherParticipants = Array.from(state.participants.values()).filter((p) => p.id !== state.clientId);
+    const otherParticipants = Array.from(state.participants.values()).filter((p) => p.id !== state.clientId && !state.skippedPeers.has(p.id));
     if (otherParticipants.length === 0) {
-      showNotice('Waiting for another participant to join. Messages are sent directly peer-to-peer without a server relay.', 'warn');
+      showNotice('Waiting for another participant to join.', 'info');
       return false;
     }
 
@@ -1322,12 +1413,21 @@
     }
 
     if (openChannels.length === 0) {
-      const agg = getAggregateVoiceStatus();
-      if (agg.phase === 'failed' || agg.phase === 'error') {
-        showNotice(agg.message || 'Direct peer-to-peer connection failed. Messages cannot be sent without an active P2P connection.', 'error');
-      } else {
-        showNotice('Direct peer-to-peer connection is still establishing. Please wait a moment and try again.', 'warn');
+      for (const p of otherParticipants) {
+        const peer = state.peers.get(p.id);
+        if (!peer) {
+          ensurePeerConnection(p.id);
+        } else if (
+          peer.failed ||
+          peer.pc.connectionState === 'failed' ||
+          peer.pc.iceConnectionState === 'failed' ||
+          peer.pc.iceConnectionState === 'disconnected' ||
+          (peer.dataChannel && peer.dataChannel.readyState === 'closed')
+        ) {
+          schedulePeerReconnect(p.id, 'chat_send_unavailable');
+        }
       }
+      renderReconnectBanner();
       return false;
     }
 
@@ -1352,17 +1452,20 @@
     });
 
     let deliveredCount = 0;
-    for (const dc of openChannels) {
+    for (const p of otherParticipants) {
+      const peer = state.peers.get(p.id);
+      if (!peer || !peer.dataChannel || peer.dataChannel.readyState !== 'open') continue;
       try {
-        dc.send(wirePayload);
+        peer.dataChannel.send(wirePayload);
         deliveredCount += 1;
       } catch (err) {
-        rtcLog('datachannel', { event: 'send_error', error: err && err.message ? err.message : String(err) }, 'warn');
+        rtcLog('datachannel', { event: 'send_error', peerId: p.id, error: err && err.message ? err.message : String(err) }, 'warn');
+        schedulePeerReconnect(p.id, 'datachannel_send_failed');
       }
     }
 
     if (deliveredCount === 0) {
-      showNotice('Direct peer-to-peer message delivery failed. Check your connection and try again.', 'error');
+      renderReconnectBanner();
       return false;
     }
 
@@ -1520,10 +1623,49 @@
       clearTimeout(peer.connectWatchdog);
       peer.connectWatchdog = null;
     }
+    if (peer.disconnectGraceTimer) {
+      clearTimeout(peer.disconnectGraceTimer);
+      peer.disconnectGraceTimer = null;
+    }
   }
 
-  function cleanupPeer(peerId) {
+  function clearPeerReconnectTimer(peerId) {
+    const tid = state.peerReconnectTimers.get(peerId);
+    if (tid) {
+      clearTimeout(tid);
+      state.peerReconnectTimers.delete(peerId);
+    }
+  }
+
+  function clearPeerReconnectState(peerId) {
+    clearPeerReconnectTimer(peerId);
+    state.peerReconnectCounts.delete(peerId);
+    const peer = state.peers.get(peerId);
+    if (peer) {
+      clearPeerTimers(peer);
+      peer.lastError = '';
+      peer.lastSignalingError = '';
+      peer.interrupted = false;
+      peer.reconnecting = false;
+      peer.failed = false;
+    }
+    state.lastVoiceError = '';
+    renderReconnectBanner();
+    renderVoiceControls();
+    renderChatAvailability();
+    renderParticipants();
+    if (getPageMode() === 'random') {
+      renderCallScreenPartner();
+    }
+  }
+
+  function cleanupPeer(peerId, options) {
+    const keepReconnectState = Boolean(options && options.keepReconnectState);
     state.peerInitPromises.delete(peerId);
+    if (!keepReconnectState) {
+      clearPeerReconnectTimer(peerId);
+      state.peerReconnectCounts.delete(peerId);
+    }
     const peer = state.peers.get(peerId);
     if (!peer) return;
     clearPeerTimers(peer);
@@ -1556,16 +1698,26 @@
       peer.audioEl.parentNode.removeChild(peer.audioEl);
     }
     state.peers.delete(peerId);
+    if (!keepReconnectState) {
+      renderReconnectBanner();
+    }
     renderChatAvailability();
   }
 
   function cleanupAllPeers() {
     state.peerInitPromises.clear();
+    for (const timerId of state.peerReconnectTimers.values()) {
+      clearTimeout(timerId);
+    }
+    state.peerReconnectTimers.clear();
+    state.peerReconnectCounts.clear();
+    state.skippedPeers.clear();
     state.lastVoiceError = '';
     for (const peerId of Array.from(state.peers.keys())) {
       cleanupPeer(peerId);
     }
     state.autoplayBlocked = false;
+    renderReconnectBanner();
   }
 
   function buildPeerFailureReason(peerId, peer) {
@@ -1582,19 +1734,156 @@
       return 'Direct peer-to-peer connection with ' + peerLabel + ' did not finish signaling (state: "' + pc.signalingState + '").';
     }
     if (localTotal === 0) {
-      return 'Direct peer-to-peer connection failed: browser gathered 0 network ICE candidates (iceGatheringState: ' + pc.iceGatheringState + '). Check VPN, firewall, or browser WebRTC settings.';
+      return 'Direct peer-to-peer connection failed: browser gathered 0 network ICE candidates (iceGatheringState: ' + pc.iceGatheringState + ').';
     }
     if (remoteTotal === 0) {
-      return 'Direct peer-to-peer connection failed: no network ICE candidates arrived from ' + peerLabel + '. Check peer network or firewall.';
+      return 'Direct peer-to-peer connection failed: no network ICE candidates arrived from ' + peerLabel + '.';
     }
-    return 'Direct peer-to-peer connection with ' + peerLabel + ' failed (STUN-only WebRTC). One or both networks may be behind a strict firewall or symmetric NAT that blocks direct P2P connections.';
+    return 'Direct peer-to-peer connection with ' + peerLabel + ' was interrupted (STUN-only WebRTC).';
+  }
+
+  async function executePeerReconnect(peerId, attemptNumber) {
+    if (!state.room || !peerId || peerId === state.clientId) return;
+    if (state.room.mode === 'random' && state.room.partnerDisconnected) return;
+    if (!state.participants.has(peerId) || state.skippedPeers.has(peerId)) return;
+
+    const existing = state.peers.get(peerId);
+    if (existing && existing.pc) {
+      const dcOpen = Boolean(existing.dataChannel && existing.dataChannel.readyState === 'open');
+      if ((existing.pc.connectionState === 'connected' || existing.pc.iceConnectionState === 'connected' || existing.pc.iceConnectionState === 'completed') && dcOpen) {
+        clearPeerReconnectState(peerId);
+        return;
+      }
+    }
+
+    rtcLog('peer-reconnect', { peerId, event: 'attempt_start', attempt: attemptNumber }, 'info');
+
+    if (
+      attemptNumber === 1 &&
+      existing &&
+      existing.pc &&
+      existing.pc.signalingState === 'stable' &&
+      existing.pc.connectionState !== 'closed' &&
+      existing.pc.connectionState !== 'failed' &&
+      existing.pc.iceConnectionState !== 'failed' &&
+      (!existing.dataChannel || existing.dataChannel.readyState !== 'closed') &&
+      typeof existing.pc.restartIce === 'function'
+    ) {
+      try {
+        existing.interrupted = true;
+        existing.reconnecting = true;
+        existing.failed = false;
+        existing.pc.restartIce();
+        schedulePeerWatchdog(peerId, existing);
+        await triggerOffer(peerId, existing, { iceRestart: true });
+        return;
+      } catch (err) {
+        rtcLog('peer-reconnect', { peerId, event: 'ice_restart_fallback', error: err && err.message ? err.message : String(err) }, 'warn');
+      }
+    }
+
+    cleanupPeer(peerId, { keepReconnectState: true });
+    if (state.iceServersLoadedAt === 0 || (Date.now() - state.iceServersLoadedAt > ICE_REFRESH_INTERVAL_MS)) {
+      await loadIceConfig(true);
+    }
+    const rebuilt = await ensurePeerConnection(peerId);
+    if (rebuilt) {
+      rebuilt.interrupted = true;
+      rebuilt.reconnecting = true;
+      rebuilt.failed = false;
+      renderReconnectBanner();
+      renderVoiceControls();
+      renderChatAvailability();
+      renderParticipants();
+      if (getPageMode() === 'random') {
+        renderCallScreenPartner();
+      }
+    }
+  }
+
+  function schedulePeerReconnect(peerId, reasonDetail) {
+    if (!state.room || !peerId || peerId === state.clientId) return;
+    if (state.room.mode === 'random' && state.room.partnerDisconnected) return;
+    if (!state.participants.has(peerId) || state.skippedPeers.has(peerId)) return;
+    if (state.peerReconnectTimers.has(peerId)) return;
+
+    const currentPeer = state.peers.get(peerId);
+    if (currentPeer && currentPeer.pc) {
+      const pc = currentPeer.pc;
+      const dcOpen = Boolean(currentPeer.dataChannel && currentPeer.dataChannel.readyState === 'open');
+      if ((pc.connectionState === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') && dcOpen) {
+        return;
+      }
+    }
+
+    const attemptsSoFar = state.peerReconnectCounts.get(peerId) || 0;
+    if (attemptsSoFar >= P2P_MAX_RECONNECT_ATTEMPTS) {
+      if (currentPeer) {
+        currentPeer.reconnecting = false;
+        currentPeer.interrupted = true;
+        currentPeer.failed = true;
+      }
+      rtcLog('peer-reconnect', { peerId, event: 'retries_exhausted', attempts: attemptsSoFar, reason: reasonDetail || '' }, 'warn');
+      renderReconnectBanner();
+      renderVoiceControls();
+      renderChatAvailability();
+      renderParticipants();
+      if (getPageMode() === 'random') {
+        renderCallScreenPartner();
+      }
+      return;
+    }
+
+    const nextAttempt = attemptsSoFar + 1;
+    state.peerReconnectCounts.set(peerId, nextAttempt);
+    if (currentPeer) {
+      currentPeer.interrupted = true;
+      currentPeer.reconnecting = true;
+      currentPeer.failed = false;
+    }
+
+    const delayMs = P2P_RECONNECT_DELAYS_MS[Math.min(nextAttempt - 1, P2P_RECONNECT_DELAYS_MS.length - 1)];
+    rtcLog('peer-reconnect', { peerId, event: 'scheduled', attempt: nextAttempt, delayMs, reason: reasonDetail || '' }, 'warn');
+
+    renderReconnectBanner();
+    renderVoiceControls();
+    renderChatAvailability();
+    renderParticipants();
+    if (getPageMode() === 'random') {
+      renderCallScreenPartner();
+    }
+
+    const timerId = setTimeout(() => {
+      state.peerReconnectTimers.delete(peerId);
+      executePeerReconnect(peerId, nextAttempt);
+    }, delayMs);
+    state.peerReconnectTimers.set(peerId, timerId);
+  }
+
+  function scheduleDisconnectGrace(peerId, peer) {
+    if (!peer || peer.disconnectGraceTimer) return;
+    if (!state.room || (state.room.mode === 'random' && state.room.partnerDisconnected)) return;
+    if (!state.participants.has(peerId) || state.skippedPeers.has(peerId)) return;
+
+    peer.disconnectGraceTimer = setTimeout(() => {
+      peer.disconnectGraceTimer = null;
+      if (!state.room || state.peers.get(peerId) !== peer || !peer.pc) return;
+      const pc = peer.pc;
+      if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed' || pc.connectionState === 'connected') {
+        return;
+      }
+      schedulePeerReconnect(peerId, 'ice_disconnected');
+    }, ICE_DISCONNECT_GRACE_MS);
   }
 
   function surfacePeerFailure(peerId, peer) {
     clearPeerTimers(peer);
+    if (!state.room || !state.participants.has(peerId) || state.skippedPeers.has(peerId)) return;
+    if (state.room.mode === 'random' && state.room.partnerDisconnected) return;
+
     const reason = buildPeerFailureReason(peerId, peer);
     peer.lastError = reason;
-    state.lastVoiceError = reason;
+    peer.interrupted = true;
     rtcLog('peer-failure', {
       peerId,
       iceGatheringState: peer.pc.iceGatheringState,
@@ -1606,13 +1895,8 @@
       remoteCandidates: peer.remoteCandidateCounts,
       iceErrors: peer.iceErrors.slice(-5),
       reason
-    }, 'error');
-    showNotice(reason, 'error');
-    renderVoiceControls();
-    renderChatAvailability();
-    if (getPageMode() === 'random') {
-      renderCallScreenPartner();
-    }
+    }, 'warn');
+    schedulePeerReconnect(peerId, reason);
   }
 
   function schedulePeerWatchdog(peerId, peer) {
@@ -1675,7 +1959,7 @@
     }
   }
 
-  async function triggerOffer(peerId, peer) {
+  async function triggerOffer(peerId, peer, offerOptions) {
     if (!peer || !peer.pc || peer.pc.signalingState === 'closed') return;
     if (peer.makingOffer || peer.isSettingRemoteDescription) {
       peer.pendingNegotiation = true;
@@ -1690,7 +1974,7 @@
     try {
       peer.makingOffer = true;
       peer.pendingNegotiation = false;
-      const offer = await peer.pc.createOffer();
+      const offer = await peer.pc.createOffer(offerOptions);
       if (peer.isSettingRemoteDescription || peer.pc.signalingState !== 'stable') {
         peer.pendingNegotiation = true;
         rtcLog('signaling', { event: 'offer_aborted_unstable', peerId, signalingState: peer.pc.signalingState });
@@ -1706,6 +1990,7 @@
         event: 'rtc:offer_sent',
         peerId,
         sent,
+        iceRestart: Boolean(offerOptions && offerOptions.iceRestart),
         signalingState: peer.pc.signalingState,
         sdpBytes: peer.pc.localDescription && peer.pc.localDescription.sdp ? peer.pc.localDescription.sdp.length : 0
       });
@@ -1716,8 +2001,8 @@
         return;
       }
       peer.lastSignalingError = err && err.message ? err.message : 'Offer creation failed';
-      rtcLog('signaling', { event: 'offer_error', peerId, error: peer.lastSignalingError }, 'error');
-      showNotice('Voice offer negotiation failed: ' + peer.lastSignalingError, 'error');
+      rtcLog('signaling', { event: 'offer_error', peerId, error: peer.lastSignalingError }, 'warn');
+      schedulePeerReconnect(peerId, peer.lastSignalingError);
     } finally {
       peer.makingOffer = false;
     }
@@ -1786,22 +2071,31 @@
         iceErrors: [],
         lastError: '',
         lastSignalingError: '',
-        connectWatchdog: null
+        interrupted: false,
+        reconnecting: Boolean(state.peerReconnectCounts.get(peerId) || state.peerReconnectTimers.has(peerId)),
+        failed: false,
+        connectWatchdog: null,
+        disconnectGraceTimer: null
       };
 
       dataChannel.onopen = () => {
         rtcLog('datachannel', { event: 'open', peerId });
-        clearPeerTimers(peer);
-        peer.lastError = '';
-        state.lastVoiceError = '';
-        renderChatAvailability();
-        renderVoiceControls();
-        if (getPageMode() === 'random') renderCallScreenPartner();
+        clearPeerReconnectState(peerId);
       };
 
       dataChannel.onclose = () => {
         rtcLog('datachannel', { event: 'close', peerId });
         renderChatAvailability();
+        if (
+          state.room &&
+          !(state.room.mode === 'random' && state.room.partnerDisconnected) &&
+          state.participants.has(peerId) &&
+          !state.skippedPeers.has(peerId) &&
+          pc.connectionState !== 'closed' &&
+          (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected' || pc.connectionState === 'failed')
+        ) {
+          scheduleDisconnectGrace(peerId, peer);
+        }
       };
 
       dataChannel.onerror = (event) => {
@@ -1902,16 +2196,11 @@
         }, pc.iceConnectionState === 'failed' ? 'error' : 'info');
 
         if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
-          clearPeerTimers(peer);
-          peer.lastError = '';
-          state.lastVoiceError = '';
-          renderVoiceControls();
-          renderChatAvailability();
-          if (getPageMode() === 'random') renderCallScreenPartner();
+          clearPeerReconnectState(peerId);
         } else if (pc.iceConnectionState === 'failed') {
           surfacePeerFailure(peerId, peer);
         } else if (pc.iceConnectionState === 'disconnected') {
-          schedulePeerWatchdog(peerId, peer);
+          scheduleDisconnectGrace(peerId, peer);
         }
       };
 
@@ -1954,11 +2243,15 @@
         }, pc.connectionState === 'failed' ? 'error' : 'info');
 
         if (pc.connectionState === 'connected') {
-          clearPeerTimers(peer);
-          peer.lastError = '';
-          state.lastVoiceError = '';
-        } else if (pc.connectionState === 'failed') {
+          clearPeerReconnectState(peerId);
+          return;
+        }
+        if (pc.connectionState === 'failed') {
           surfacePeerFailure(peerId, peer);
+          return;
+        }
+        if (pc.connectionState === 'disconnected') {
+          scheduleDisconnectGrace(peerId, peer);
         }
         renderVoiceControls();
         renderChatAvailability();
@@ -1986,8 +2279,34 @@
     }
   }
 
+  function extractSdpFingerprint(sdpText) {
+    const match = String(sdpText || '').match(/^a=fingerprint:([^\r\n]+)/m);
+    return match ? match[1].trim() : '';
+  }
+
   async function handleRtcOfferOrAnswer(msg) {
     if (!state.room || msg.roomId !== state.room.id) return;
+    if (state.skippedPeers.has(msg.fromId)) return;
+
+    if (msg.sdp && msg.sdp.type === 'offer') {
+      const existing = state.peers.get(msg.fromId);
+      if (existing && existing.pc) {
+        const currentRemoteFp = existing.pc.remoteDescription ? extractSdpFingerprint(existing.pc.remoteDescription.sdp) : '';
+        const incomingFp = extractSdpFingerprint(msg.sdp.sdp);
+        const fpChanged = Boolean(currentRemoteFp && incomingFp && currentRemoteFp !== incomingFp);
+        const brokenPc = (
+          existing.pc.connectionState === 'failed' ||
+          existing.pc.connectionState === 'closed' ||
+          existing.pc.iceConnectionState === 'failed' ||
+          (existing.dataChannel && existing.dataChannel.readyState === 'closed')
+        );
+        if (fpChanged || brokenPc) {
+          rtcLog('signaling', { event: 'rebuild_peer_for_fresh_offer', fromId: msg.fromId, fpChanged, brokenPc }, 'info');
+          cleanupPeer(msg.fromId, { keepReconnectState: true });
+        }
+      }
+    }
+
     const peer = await ensurePeerConnection(msg.fromId);
     if (!peer || !msg.sdp) return;
 
@@ -2049,8 +2368,8 @@
       peer.isSettingRemoteDescription = false;
       const errMsg = err && err.message ? err.message : String(err);
       peer.lastSignalingError = errMsg;
-      rtcLog('signaling', { event: 'signaling_error', fromId: msg.fromId, error: errMsg }, 'error');
-      showNotice('Voice signaling error: ' + errMsg, 'error');
+      rtcLog('signaling', { event: 'signaling_error', fromId: msg.fromId, error: errMsg }, 'warn');
+      schedulePeerReconnect(msg.fromId, errMsg);
     }
   }
 
@@ -2330,7 +2649,7 @@
       case 'lobby:update': {
         state.lobby = {
           publicRoomCount: msg.publicRoomCount || 0,
-          randomQueueCount: msg.randomQueueCount || 0,
+          onlineCount: msg.onlineCount || 0,
           publicRooms: msg.publicRooms || []
         };
         if (!state.room) {
@@ -2387,8 +2706,11 @@
         const departing = state.participants.get(msg.peerId);
         const departingName = (departing && departing.username) || msg.username || 'Participant';
         state.participants.delete(msg.peerId);
+        state.skippedPeers.delete(msg.peerId);
         cleanupPeer(msg.peerId);
+        renderReconnectBanner();
         renderParticipants();
+        renderVoiceControls();
         renderChatAvailability();
         if (state.room.mode !== 'random') {
           if (msg.reason === 'kicked') {
@@ -2938,16 +3260,67 @@
       });
     }
 
+    async function findNextMatchSession() {
+      hideNotice();
+      stopCallTimer();
+      setCallChatOpen(false);
+      cleanupAllPeers();
+      state.room = null;
+      showLobbyView();
+      sendWs({ type: 'random:next' });
+    }
+
+    async function leaveCurrentSession() {
+      hideNotice();
+      sendWs({ type: 'room:leave' });
+      await resetActiveRoomState(false);
+    }
+
+    function skipInterruptedPeers() {
+      if (!state.room) return;
+      if (state.room.mode === 'random' || getPageMode() === 'random') {
+        findNextMatchSession();
+        return;
+      }
+      const summary = getP2PInterruptionSummary();
+      const targetIds = summary.peerIds.length > 0
+        ? summary.peerIds
+        : Array.from(state.peers.keys());
+      for (const peerId of targetIds) {
+        state.skippedPeers.add(peerId);
+        cleanupPeer(peerId);
+      }
+      renderReconnectBanner();
+      renderParticipants();
+      renderVoiceControls();
+      renderChatAvailability();
+    }
+
+    function retryInterruptedPeers() {
+      if (!state.room) return;
+      const summary = getP2PInterruptionSummary();
+      const targetIds = summary.peerIds.length > 0
+        ? summary.peerIds
+        : Array.from(state.peers.keys());
+      for (const peerId of targetIds) {
+        if (state.skippedPeers.has(peerId)) continue;
+        clearPeerReconnectTimer(peerId);
+        state.peerReconnectCounts.set(peerId, 0);
+        schedulePeerReconnect(peerId, 'manual_retry');
+      }
+    }
+
     if (els.findAnotherBtn) {
-      els.findAnotherBtn.addEventListener('click', async () => {
-        hideNotice();
-        stopCallTimer();
-        setCallChatOpen(false);
-        cleanupAllPeers();
-        state.room = null;
-        showLobbyView();
-        sendWs({ type: 'random:next' });
-      });
+      els.findAnotherBtn.addEventListener('click', findNextMatchSession);
+    }
+    if (els.p2pSkipUserBtn) {
+      els.p2pSkipUserBtn.addEventListener('click', skipInterruptedPeers);
+    }
+    if (els.p2pLeaveRoomBtn) {
+      els.p2pLeaveRoomBtn.addEventListener('click', leaveCurrentSession);
+    }
+    if (els.p2pRetryBtn) {
+      els.p2pRetryBtn.addEventListener('click', retryInterruptedPeers);
     }
 
     if (els.toggleCallChatBtn) {
@@ -2980,11 +3353,7 @@
     }
 
     if (els.leaveRoomBtn) {
-      els.leaveRoomBtn.addEventListener('click', async () => {
-        hideNotice();
-        sendWs({ type: 'room:leave' });
-        await resetActiveRoomState(false);
-      });
+      els.leaveRoomBtn.addEventListener('click', leaveCurrentSession);
     }
 
     if (els.voicePrimaryBtn) {

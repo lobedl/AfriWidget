@@ -929,7 +929,7 @@
         }
       }
       @media print {
-        .afri-share-bar, #afriShareBar, .afri-donation-card, #afriDonationCard, .afri-modal-overlay, .afri-toast {
+        .afri-share-bar, #afriShareBar, .afri-next-card, #afriNextDiscussionCard, .afri-donation-card, #afriDonationCard, .afri-modal-overlay, .afri-toast {
           display: none !important;
           visibility: hidden !important;
           height: 0 !important;
@@ -1072,6 +1072,127 @@
         vertical-align: middle;
         display: inline-block;
       }
+
+      /* What's Next? Community Discussion Links */
+      .afri-next-card {
+        display: block;
+        margin-top: 1.125rem;
+        margin-bottom: 1.125rem;
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.75rem;
+        padding: 1rem 1.25rem;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        color: #0a1128;
+        box-sizing: border-box;
+      }
+      .afri-next-card *, .afri-next-card *::before, .afri-next-card *::after {
+        box-sizing: border-box;
+      }
+      @media (min-width: 640px) {
+        .afri-next-card {
+          padding: 1.125rem 1.5rem;
+        }
+      }
+      .afri-next-head {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.75rem;
+      }
+      .afri-next-bar {
+        width: 4px;
+        height: 18px;
+        border-radius: 2px;
+        background: #ffd500;
+        flex-shrink: 0;
+      }
+      .afri-next-title {
+        font-size: 1rem;
+        font-weight: 800;
+        color: #0a1128;
+        letter-spacing: -0.01em;
+        line-height: 1.25;
+        margin: 0;
+      }
+      .afri-disc-links {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+      }
+      @media (min-width: 640px) {
+        .afri-disc-links {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 0.625rem;
+        }
+      }
+      .afri-disc-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        min-height: 46px;
+        padding: 0.5rem 0.75rem;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.6875rem;
+        color: #0a1128;
+        text-decoration: none;
+        transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+        min-width: 0;
+      }
+      .afri-disc-link:hover {
+        border-color: #eab308;
+        background-color: #fffef5;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      }
+      .afri-disc-link:focus-visible {
+        outline: 2px solid #0a1128;
+        outline-offset: 2px;
+      }
+      .afri-disc-left {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-width: 0;
+      }
+      .afri-disc-icon {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #fef9c3;
+        color: #0a1128;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .afri-disc-icon svg {
+        width: 15px;
+        height: 15px;
+      }
+      .afri-disc-label {
+        font-size: 0.84375rem;
+        font-weight: 700;
+        color: #0a1128;
+        line-height: 1.25;
+      }
+      .afri-disc-chevron {
+        color: #64748b;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        transition: transform 0.15s ease, color 0.15s ease;
+      }
+      .afri-disc-chevron svg {
+        width: 15px;
+        height: 15px;
+      }
+      .afri-disc-link:hover .afri-disc-chevron {
+        color: #0a1128;
+        transform: translateX(2px);
+      }
 `;
     document.head.appendChild(style);
   }
@@ -1083,6 +1204,10 @@
     copy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
     check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
     close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+    chevron: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>`,
+    randomConnect: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>`,
+    publicRoom: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+    createRoom: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`,
     whatsapp: `<svg viewBox="0 0 24 24" fill="#25D366"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2ZM12.04 20.15C10.56 20.15 9.11 19.76 7.85 19.01L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 14.99 3.8 13.47 3.8 11.91C3.8 7.37 7.5 3.67 12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15ZM16.57 14.36C16.32 14.24 15.1 13.64 14.87 13.56C14.65 13.47 14.48 13.43 14.32 13.68C14.15 13.92 13.68 14.48 13.53 14.64C13.39 14.81 13.24 14.83 12.99 14.71C12.74 14.58 11.95 14.32 11.01 13.48C10.27 12.83 9.77 12.02 9.63 11.77C9.48 11.53 9.61 11.39 9.74 11.27C9.85 11.16 9.99 10.98 10.12 10.83C10.24 10.69 10.29 10.58 10.37 10.42C10.45 10.25 10.41 10.11 10.35 9.98C10.29 9.86 9.79 8.64 9.59 8.13C9.39 7.64 9.18 7.71 9.03 7.7C8.88 7.69 8.72 7.69 8.55 7.69C8.38 7.69 8.12 7.75 7.89 8C7.67 8.25 7.03 8.84 7.03 10.06C7.03 11.27 7.92 12.45 8.04 12.61C8.17 12.78 9.77 15.24 12.23 16.3C12.82 16.55 13.27 16.7 13.63 16.82C14.22 17 14.75 16.98 15.18 16.91C15.65 16.84 16.63 16.32 16.83 15.75C17.04 15.17 17.04 14.68 16.98 14.58C16.92 14.48 16.82 14.48 16.57 14.36Z"/></svg>`,
     x: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`,
     facebook: `<svg viewBox="0 0 24 24" fill="#1877F2"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>`,
@@ -1095,6 +1220,7 @@
   const EXCLUDED_SELECTOR = [
     '.afri-paypal-form',
     '#afriDonationCard',
+    '#afriNextDiscussionCard',
     '#afriShareBar',
     '#afriwidgetShareModal',
     '#compareEntryCard',
@@ -1933,6 +2059,73 @@
     });
   }
 
+  function injectNextDiscussionCard() {
+    if (isUnifiedResultsTool()) return;
+    if (document.body && document.body.classList.contains('edu-ds') && document.getElementById('results')) return;
+    if (document.getElementById('afriNextDiscussionCard')) return;
+
+    const host = findResultHost();
+    const toc = document.querySelector('.toc');
+    if (!host) return;
+
+    const card = document.createElement('section');
+    card.id = 'afriNextDiscussionCard';
+    card.className = 'afri-next-card';
+    card.setAttribute('aria-label', "What's Next?");
+    card.innerHTML = `
+      <div class="afri-next-head">
+        <span class="afri-next-bar" aria-hidden="true"></span>
+        <h3 class="afri-next-title">What's Next?</h3>
+      </div>
+      <nav class="afri-disc-links" aria-label="Community Discussions">
+        <a href="/discussion/random-connect/" class="afri-disc-link">
+          <span class="afri-disc-left">
+            <span class="afri-disc-icon">${icons.randomConnect}</span>
+            <span class="afri-disc-label">Try Random Connect</span>
+          </span>
+          <span class="afri-disc-chevron">${icons.chevron}</span>
+        </a>
+        <a href="/discussion/public-room/" class="afri-disc-link">
+          <span class="afri-disc-left">
+            <span class="afri-disc-icon">${icons.publicRoom}</span>
+            <span class="afri-disc-label">Join Public Room</span>
+          </span>
+          <span class="afri-disc-chevron">${icons.chevron}</span>
+        </a>
+        <a href="/discussion/rooms/" class="afri-disc-link">
+          <span class="afri-disc-left">
+            <span class="afri-disc-icon">${icons.createRoom}</span>
+            <span class="afri-disc-label">Create Room</span>
+          </span>
+          <span class="afri-disc-chevron">${icons.chevron}</span>
+        </a>
+      </nav>
+    `;
+
+    const compareCardEl = document.getElementById('compareEntryCard');
+    const weaknessBannerEl = document.getElementById('weaknessCalloutBanner');
+    const shareBarEl = document.getElementById('afriShareBar');
+    const donationCardEl = document.getElementById('afriDonationCard');
+
+    if (compareCardEl && compareCardEl.parentNode) {
+      compareCardEl.insertAdjacentElement('afterend', card);
+    } else if (weaknessBannerEl && weaknessBannerEl.parentNode) {
+      weaknessBannerEl.insertAdjacentElement('afterend', card);
+    } else if (shareBarEl && shareBarEl.parentNode) {
+      shareBarEl.insertAdjacentElement('afterend', card);
+    } else if (donationCardEl && donationCardEl.parentNode) {
+      donationCardEl.parentNode.insertBefore(card, donationCardEl);
+    } else if (host && (host.id === 'results' || host.id === 'cfResults' || host.classList.contains('results'))) {
+      host.appendChild(card);
+    } else if (host && host.classList.contains('calc-panel')) {
+      host.insertAdjacentElement('afterend', card);
+    } else if (toc && toc.parentNode) {
+      toc.parentNode.insertBefore(card, toc);
+    } else if (host) {
+      host.appendChild(card);
+    }
+  }
+
   function injectDonationCard() {
     if (isUnifiedResultsTool()) return;
     if (document.getElementById('afriDonationCard')) return;
@@ -1967,13 +2160,16 @@
       </div>
     `;
 
+    const nextDiscCardEl = document.getElementById('afriNextDiscussionCard');
     const compareCardEl = document.getElementById('compareEntryCard');
     const weaknessBannerEl = document.getElementById('weaknessCalloutBanner');
     const shareBarEl = document.getElementById('afriShareBar');
     const healthProgressEl = document.getElementById('afriHealthProgress');
     const academicProgressEl = document.getElementById('afriAcademicProgress');
 
-    if (compareCardEl && compareCardEl.parentNode) {
+    if (nextDiscCardEl && nextDiscCardEl.parentNode) {
+      nextDiscCardEl.insertAdjacentElement('afterend', card);
+    } else if (compareCardEl && compareCardEl.parentNode) {
       compareCardEl.insertAdjacentElement('afterend', card);
     } else if (weaknessBannerEl && weaknessBannerEl.parentNode) {
       weaknessBannerEl.insertAdjacentElement('afterend', card);
@@ -2625,6 +2821,7 @@
     injectShareStyles();
     setupActionTrackers();
     injectShareBar();
+    injectNextDiscussionCard();
     injectDonationCard();
     trackGaToolOpen();
     initGa4CalculateTracking();
@@ -2636,6 +2833,7 @@
       if (btn) {
         setTimeout(() => {
           injectShareBar();
+          injectNextDiscussionCard();
           injectDonationCard();
           if (typeof window.afriEnsureResultSectionsOrder === 'function') {
             window.afriEnsureResultSectionsOrder();
@@ -2648,6 +2846,7 @@
       if (e.target && e.target.classList.contains('afri-paypal-form')) return;
       setTimeout(() => {
         injectShareBar();
+        injectNextDiscussionCard();
         injectDonationCard();
         if (typeof window.afriEnsureResultSectionsOrder === 'function') {
           window.afriEnsureResultSectionsOrder();

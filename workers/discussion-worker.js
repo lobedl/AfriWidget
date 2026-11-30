@@ -454,14 +454,15 @@ export class DiscussionHub extends DurableObject {
     return {
       type: 'lobby:update',
       publicRoomCount: publicRoom ? publicRoom.participants.size : 0,
-      randomQueueCount: this.randomQueue.length,
+      onlineCount: this.clients.size,
       publicRooms: customPublicRooms
     };
   }
 
-  broadcastLobbyUpdate() {
+  broadcastLobbyUpdate(excludeClientId = null) {
     const payload = JSON.stringify(this.getLobbyState());
     for (const client of this.clients.values()) {
+      if (excludeClientId && client.id === excludeClientId) continue;
       // Only send lobby updates to clients not currently inside a room to save free-tier messages
       if (!client.roomId && client.ws.readyState === WebSocket.OPEN) {
         try {
@@ -727,8 +728,7 @@ export class DiscussionHub extends DurableObject {
     this.saveClientAttachment(client);
 
     this.send(client.ws, {
-      type: 'random:queued',
-      queueCount: this.randomQueue.length
+      type: 'random:queued'
     });
 
     this.tryMatchRandomPair();
@@ -1130,11 +1130,9 @@ export class DiscussionHub extends DurableObject {
       this.ipConnectionCounts.set(client.ip, remainingIp);
     }
 
-    const removedQueue = this.removeFromRandomQueue(client.id, false);
-    const leftRoom = this.leaveCurrentRoom(client, 'disconnected');
-    if (removedQueue || leftRoom) {
-      this.broadcastLobbyUpdate();
-    }
+    this.removeFromRandomQueue(client.id, false);
+    this.leaveCurrentRoom(client, 'disconnected');
+    this.broadcastLobbyUpdate();
   }
 
   async fetch(request) {
@@ -1198,6 +1196,7 @@ export class DiscussionHub extends DurableObject {
         clientId,
         lobby: this.getLobbyState()
       });
+      this.broadcastLobbyUpdate(clientId);
 
       return new Response(null, {
         status: 101,

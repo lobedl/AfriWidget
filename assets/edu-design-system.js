@@ -18,6 +18,24 @@
     share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>'
   };
 
+  var DISCUSSION_LINKS = [
+    {
+      href: '/discussion/random-connect/',
+      label: 'Try Random Connect',
+      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>'
+    },
+    {
+      href: '/discussion/public-room/',
+      label: 'Join Public Room',
+      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
+    },
+    {
+      href: '/discussion/rooms/',
+      label: 'Create Room',
+      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>'
+    }
+  ];
+
   function inferResultBadgeLabel() {
     var path = (window.location.pathname || '').toLowerCase();
     var map = [
@@ -616,7 +634,25 @@
         stepsGrid.setAttribute('data-sig', signature);
       }
 
-      nextCard.hidden = actions.length === 0;
+      nextCard.hidden = false;
+      var discNav = nextCard.querySelector('.edu-disc-links');
+      if (!discNav) {
+        discNav = document.createElement('nav');
+        discNav.className = 'edu-disc-links';
+        discNav.setAttribute('aria-label', 'Community Discussions');
+        discNav.innerHTML = DISCUSSION_LINKS.map(function (item) {
+          return (
+            '<a href="' + item.href + '" class="edu-disc-link">' +
+              '<span class="edu-disc-left">' +
+                '<span class="edu-disc-icon">' + item.icon + '</span>' +
+                '<span class="edu-disc-label">' + item.label + '</span>' +
+              '</span>' +
+              SVG_CHEVRON +
+            '</a>'
+          );
+        }).join('');
+        nextCard.appendChild(discNav);
+      }
       if (anchor.nextElementSibling !== nextCard) {
         anchor.insertAdjacentElement('afterend', nextCard);
       }
