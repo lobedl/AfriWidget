@@ -192,12 +192,12 @@
         wsKeepaliveTimer = setInterval(() => {
           if (adminWs === ws && ws.readyState === WebSocket.OPEN && wsAuthenticated) {
             try {
-              ws.send(JSON.stringify({ type: 'watch:keepalive' }));
+              ws.send(JSON.stringify({ type: 'watch:keepalive', refresh: true }));
             } catch {
               // ignore
             }
           }
-        }, 25000);
+        }, 15000);
         return;
       }
 

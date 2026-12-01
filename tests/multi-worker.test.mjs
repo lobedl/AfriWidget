@@ -1002,6 +1002,14 @@ async function runTests() {
       }
     }
 
+    // Verify explicit watch:keepalive refresh returns a fresh admin:telemetry snapshot
+    adminWs.send({ type: 'watch:keepalive', refresh: true });
+    const refreshedTelemetry = await adminWs.nextMessage(
+      (m) => m.type === 'admin:telemetry' && m.summary && m.summary.totalOnlineUsers === 8,
+      5000
+    );
+    assert.equal(refreshedTelemetry.summary.totalOnlineUsers, 8);
+
     await adminWs.close();
     await Promise.all([
       tLobby.close(),

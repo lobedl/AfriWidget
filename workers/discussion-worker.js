@@ -231,11 +231,15 @@ export class DiscussionHub extends DurableObject {
     };
     this.lastHeartbeatSentAt = 0;
     this.heartbeatDebounceTimer = null;
+    this.heartbeatInFlight = null;
+    this.heartbeatDirty = false;
 
     // Registry DO state
     this.recentDispatches = new Map();
     this.adminSockets = new Map();
     this.adminTelemetryTimer = null;
+    this.adminBroadcastInFlight = null;
+    this.adminBroadcastDirty = false;
     this.adminWatchUntil = 0;
     this.lastAdminNotifyAt = 0;
 
@@ -1309,20 +1313,29 @@ export class DiscussionHub extends DurableObject {
   scheduleHeartbeat(immediate = false) {
     const adminWatching = this.isAdminWatchActive();
     if (!this.isCoordinatedMode() && !adminWatching) return;
-    if (immediate) {
-      if (this.heartbeatDebounceTimer) {
-        clearTimeout(this.heartbeatDebounceTimer);
-        this.heartbeatDebounceTimer = null;
-      }
-      this.ctx.waitUntil(this.sendHeartbeatNow());
+    if (this.heartbeatInFlight) {
+      this.heartbeatDirty = true;
       return;
     }
-    if (this.heartbeatDebounceTimer) return;
-    const delayMs = adminWatching ? 300 : 900;
-    this.heartbeatDebounceTimer = setTimeout(() => {
+    if (this.heartbeatDebounceTimer) {
+      clearTimeout(this.heartbeatDebounceTimer);
       this.heartbeatDebounceTimer = null;
-      this.ctx.waitUntil(this.sendHeartbeatNow());
-    }, delayMs);
+    }
+    const run = async () => {
+      try {
+        if (!immediate) {
+          await new Promise((r) => setTimeout(r, adminWatching ? 40 : 120));
+        }
+        do {
+          this.heartbeatDirty = false;
+          await this.sendHeartbeatNow();
+        } while (this.heartbeatDirty && (this.isCoordinatedMode() || this.isAdminWatchActive()));
+      } finally {
+        this.heartbeatInFlight = null;
+      }
+    };
+    this.heartbeatInFlight = run();
+    this.ctx.waitUntil(this.heartbeatInFlight);
   }
 
   async sendHeartbeatNow() {
@@ -1332,6 +1345,7 @@ export class DiscussionHub extends DurableObject {
       this.lastHeartbeatSentAt = Date.now();
       const snap = this.getEdgeTelemetrySnapshot();
       const res = await this.callCoordinatorDo('coord:registry', '/internal/coord/heartbeat', 'POST', {
+        telemetryVersion: 2,
         workerId: this.nodeConfig.workerId,
         workerUrl: this.nodeConfig.selfWorkerUrl,
         activeConnections: snap.connections,
@@ -3335,6 +3349,7 @@ export class DiscussionHub extends DurableObject {
       const snap = this.getEdgeTelemetrySnapshot();
       return jsonResponse({
         ok: true,
+        telemetryVersion: 2,
         workerId: this.nodeConfig.workerId,
         instanceId: this.instanceId,
         connections: snap.connections,
@@ -4749,12 +4764,26 @@ export class DiscussionHub extends DurableObject {
         method: 'GET',
         secret: authSecret,
         senderId: 'coord:registry',
-        timeoutMs: 5500
+        timeoutMs: (this.isAdminWatchActive() || this.hasAuthenticatedAdminSockets()) ? 3500 : 5500
       });
       const latency = Date.now() - started;
       const data = await response.json().catch(() => ({}));
       if (response.ok && data.ok) {
         const status = data.storageQuotaExceeded ? 'degraded' : 'online';
+        const hasFullTelemetry = typeof data.lobbyCount === 'number';
+        let pubRoomsCnt = Number(data.publicCustomRoomsCount || 0);
+        let pubClientsCnt = Number(data.customPublicClients || 0);
+        let privRoomsCnt = Number(data.privateRoomsCount || 0);
+        let privClientsCnt = Number(data.customPrivateClients || 0);
+        let customClientsCnt = Number(data.customClientCount || 0);
+        if (!hasFullTelemetry) {
+          const dirSummary = this.getDirectoryCountsForWorker(row.id);
+          pubRoomsCnt = dirSummary.publicCustomRoomsCount;
+          pubClientsCnt = dirSummary.customPublicClients;
+          privRoomsCnt = dirSummary.privateRoomsCount;
+          privClientsCnt = dirSummary.customPrivateClients;
+          customClientsCnt = pubClientsCnt + privClientsCnt;
+        }
         this.ctx.storage.sql.exec(
           `UPDATE worker_registry
            SET status = ?, active_connections = ?, rooms_count = ?, public_room_count = ?, queue_length = ?,
@@ -4768,14 +4797,14 @@ export class DiscussionHub extends DurableObject {
           Number(data.rooms || 0),
           Number(data.publicRoomLocalCount || 0),
           Number(data.queueLength || 0),
-          Number(data.lobbyCount || 0),
-          Number(data.randomSessionCount || 0),
-          Number(data.customClientCount || 0),
-          Number(data.customPublicClients || 0),
-          Number(data.customPrivateClients || 0),
-          Number(data.publicCustomRoomsCount || 0),
-          Number(data.privateRoomsCount || 0),
-          Number(data.voiceJoinedCount || 0),
+          hasFullTelemetry ? Number(data.lobbyCount || 0) : Number(row.lobby_count || 0),
+          hasFullTelemetry ? Number(data.randomSessionCount || 0) : Number(row.random_session_count || 0),
+          customClientsCnt,
+          pubClientsCnt,
+          privClientsCnt,
+          pubRoomsCnt,
+          privRoomsCnt,
+          hasFullTelemetry ? Number(data.voiceJoinedCount || 0) : Number(row.voice_joined_count || 0),
           latency,
           data.storageQuotaExceeded ? 1 : 0,
           now,
@@ -4812,6 +4841,48 @@ export class DiscussionHub extends DurableObject {
     }
   }
 
+  getDirectoryCountsForWorker(workerId) {
+    const rows = this.ctx.storage.sql
+      .exec(
+        `SELECT access, COUNT(*) AS rooms_cnt, COALESCE(SUM(participant_count), 0) AS users_cnt
+         FROM room_directory
+         WHERE worker_id = ? AND mode = 'custom' AND participant_count > 0
+         GROUP BY access`,
+        workerId
+      )
+      .toArray();
+    let publicCustomRoomsCount = 0;
+    let customPublicClients = 0;
+    let privateRoomsCount = 0;
+    let customPrivateClients = 0;
+    for (const r of rows) {
+      if (r.access === 'public') {
+        publicCustomRoomsCount += Number(r.rooms_cnt || 0);
+        customPublicClients += Number(r.users_cnt || 0);
+      } else {
+        privateRoomsCount += Number(r.rooms_cnt || 0);
+        customPrivateClients += Number(r.users_cnt || 0);
+      }
+    }
+    return { publicCustomRoomsCount, customPublicClients, privateRoomsCount, customPrivateClients };
+  }
+
+  async probeWorkersForLiveView(maxAgeMs = 3000) {
+    const rows = this.getRegisteredWorkerRows().filter((r) => r.enabled);
+    const now = Date.now();
+    const toProbe = rows.filter((r) => {
+      if (r.id === 'local-primary') return true;
+      if (maxAgeMs <= 0) return true;
+      if (r.status === 'offline') return false;
+      if (r.status !== 'online') return true;
+      const lastSeen = Math.max(Number(r.last_checked_at || 0), Number(r.last_heartbeat_at || 0));
+      return now - lastSeen >= maxAgeMs;
+    });
+    if (toProbe.length > 0) {
+      await Promise.allSettled(toProbe.map((r) => this.probeWorkerRow(r)));
+    }
+  }
+
   async runHealthCheckAll(forceAll = false) {
     const rows = this.getRegisteredWorkerRows();
     const now = Date.now();
@@ -4829,32 +4900,37 @@ export class DiscussionHub extends DurableObject {
       await Promise.allSettled(toProbe.map((r) => this.probeWorkerRow(r)));
       await this.pushClusterLobbyToWorkers();
     }
+    this.scheduleAdminTelemetryBroadcast();
     await this.scheduleAdaptiveHealthAlarm();
   }
 
   async scheduleAdaptiveHealthAlarm() {
     const rows = this.getRegisteredWorkerRows().filter((w) => w.id !== 'local-primary' && w.enabled);
-    if (rows.length === 0) {
+    const adminWatching = this.isAdminWatchActive() || this.hasAuthenticatedAdminSockets();
+    if (rows.length === 0 && !adminWatching) {
       await this.ctx.storage.deleteAlarm();
       return;
     }
     const anyOffline = rows.some((w) => w.status === 'offline');
     const anyActive = rows.some((w) => Number(w.active_connections || 0) > 0);
-    if (!anyOffline && !anyActive) {
-      // Idle cluster with healthy external workers doesn't burn unnecessary DO alarms
+    if (!anyOffline && !anyActive && !adminWatching) {
+      // Idle cluster with healthy external workers and no open admin view doesn't burn DO alarms
       await this.ctx.storage.deleteAlarm();
       return;
     }
     const maxErr = rows.reduce((m, r) => Math.max(m, Number(r.consecutive_errors || 0)), 0);
-    const delay = anyOffline
-      ? Math.min(HEALTH_ALARM_OFFLINE_MS * Math.pow(1.5, Math.min(maxErr, 4)), HEALTH_ALARM_MAX_MS)
-      : HEALTH_ALARM_ONLINE_MS;
+    const delay = adminWatching
+      ? 5000
+      : (anyOffline
+          ? Math.min(HEALTH_ALARM_OFFLINE_MS * Math.pow(1.5, Math.min(maxErr, 4)), HEALTH_ALARM_MAX_MS)
+          : HEALTH_ALARM_ONLINE_MS);
     await this.ctx.storage.setAlarm(Date.now() + delay);
   }
 
   async alarm() {
     if (this.role === 'registry') {
-      await this.runHealthCheckAll(false);
+      const adminWatching = this.isAdminWatchActive() || this.hasAuthenticatedAdminSockets();
+      await this.runHealthCheckAll(adminWatching);
     } else if (this.role === 'matchmaker') {
       this.purgeExpiredCooldowns(Date.now());
       await this.scheduleMatchmakerCooldownAlarm();
@@ -4987,12 +5063,19 @@ export class DiscussionHub extends DurableObject {
     if (clusterActive && pubStats && typeof pubStats.totalCount === 'number') {
       publicRoomCount = Number(pubStats.totalCount || 0);
     }
+    if (clusterActive && pubStats && typeof pubStats.voiceCount === 'number') {
+      voiceJoinedCount = Math.max(voiceJoinedCount, Number(pubStats.voiceCount || 0));
+    }
 
     // Strictly query ONLY public custom rooms for admin public-space overview.
     // Private custom rooms, Random Connect pairs, host identities, and conversations are NEVER returned.
     const publicCustomRoomRows = this.ctx.storage.sql
       .exec("SELECT room_id, name, topic, participant_count, worker_id, created_at FROM room_directory WHERE mode = 'custom' AND access = 'public' AND participant_count > 0 ORDER BY participant_count DESC, created_at DESC")
       .toArray();
+
+    const privateDirCounts = this.ctx.storage.sql
+      .exec("SELECT COUNT(*) AS cnt, COALESCE(SUM(participant_count), 0) AS users FROM room_directory WHERE mode = 'custom' AND access = 'private' AND participant_count > 0")
+      .toArray()[0];
 
     const activePublicRooms = publicCustomRoomRows.map((r) => ({
       id: r.room_id,
@@ -5003,6 +5086,10 @@ export class DiscussionHub extends DurableObject {
       workerLabel: workerLabelMap.get(r.worker_id) || r.worker_id,
       createdAt: Number(r.created_at || 0)
     }));
+
+    const dirPublicUsers = activePublicRooms.reduce((sum, rm) => sum + Number(rm.participantCount || 0), 0);
+    const dirPrivateRooms = privateDirCounts ? Number(privateDirCounts.cnt || 0) : 0;
+    const dirPrivateUsers = privateDirCounts ? Number(privateDirCounts.users || 0) : 0;
 
     return {
       summary: {
@@ -5019,9 +5106,9 @@ export class DiscussionHub extends DurableObject {
         randomSessionUsersCount,
         publicRoomCount,
         customPublicRoomsCount: Math.max(customPublicRoomsCount, activePublicRooms.length),
-        customPublicUsersCount,
-        customPrivateRoomsCount,
-        customPrivateUsersCount,
+        customPublicUsersCount: Math.max(customPublicUsersCount, dirPublicUsers),
+        customPrivateRoomsCount: Math.max(customPrivateRoomsCount, dirPrivateRooms),
+        customPrivateUsersCount: Math.max(customPrivateUsersCount, dirPrivateUsers),
         voiceJoinedCount,
         clusterActive,
         lastHealthScanAt: Number(this.getMeta('last_health_scan_at') || 0) || null
@@ -5059,6 +5146,7 @@ export class DiscussionHub extends DurableObject {
     }
 
     await Promise.allSettled(tasks);
+    await this.scheduleAdaptiveHealthAlarm();
   }
 
   hasAuthenticatedAdminSockets() {
@@ -5073,19 +5161,29 @@ export class DiscussionHub extends DurableObject {
 
   scheduleAdminTelemetryBroadcast(immediate = false) {
     if (!this.hasAuthenticatedAdminSockets()) return;
-    if (immediate) {
-      if (this.adminTelemetryTimer) {
-        clearTimeout(this.adminTelemetryTimer);
-        this.adminTelemetryTimer = null;
-      }
-      this.ctx.waitUntil(this.broadcastAdminTelemetry());
+    if (this.adminBroadcastInFlight) {
+      this.adminBroadcastDirty = true;
       return;
     }
-    if (this.adminTelemetryTimer) return;
-    this.adminTelemetryTimer = setTimeout(() => {
+    if (this.adminTelemetryTimer) {
+      clearTimeout(this.adminTelemetryTimer);
       this.adminTelemetryTimer = null;
-      this.ctx.waitUntil(this.broadcastAdminTelemetry());
-    }, 200);
+    }
+    const run = async () => {
+      try {
+        if (!immediate) {
+          await new Promise((r) => setTimeout(r, 60));
+        }
+        do {
+          this.adminBroadcastDirty = false;
+          await this.broadcastAdminTelemetry();
+        } while (this.adminBroadcastDirty && this.hasAuthenticatedAdminSockets());
+      } finally {
+        this.adminBroadcastInFlight = null;
+      }
+    };
+    this.adminBroadcastInFlight = run();
+    this.ctx.waitUntil(this.adminBroadcastInFlight);
   }
 
   async broadcastAdminTelemetry() {
@@ -5221,8 +5319,7 @@ export class DiscussionHub extends DurableObject {
       }
 
       await this.activateAdminWatchOnCluster(120000);
-      const lpRow = this.ctx.storage.sql.exec("SELECT * FROM worker_registry WHERE id = 'local-primary'").toArray()[0];
-      if (lpRow) await this.probeWorkerRow(lpRow);
+      await this.probeWorkersForLiveView(2000);
       const snapshot = await this.buildLiveAdminSnapshot();
       try {
         ws.send(JSON.stringify({ type: 'auth:ok', expiresAt: entry.expiresAt }));
@@ -5252,6 +5349,7 @@ export class DiscussionHub extends DurableObject {
         this.setAdminWatchUntil(Date.now() + 120000);
       }
       if (msg.refresh === true) {
+        await this.probeWorkersForLiveView(2000);
         const snapshot = await this.buildLiveAdminSnapshot();
         ws.send(JSON.stringify({ type: 'admin:telemetry', ...snapshot, ts: Date.now() }));
       } else {
@@ -5272,6 +5370,7 @@ export class DiscussionHub extends DurableObject {
     }
     if (!this.hasAuthenticatedAdminSockets()) {
       this.setAdminWatchUntil(0);
+      this.ctx.waitUntil(this.scheduleAdaptiveHealthAlarm());
     }
   }
 
@@ -5468,9 +5567,7 @@ export class DiscussionHub extends DurableObject {
         );
         await this.syncEnvWorkersIfNeeded(pagesOrigin, w1Origin, forwardedEnvWorkers);
         await this.activateAdminWatchOnCluster(120000);
-        // Probe local-primary fresh stats quickly
-        const lpRow = this.ctx.storage.sql.exec("SELECT * FROM worker_registry WHERE id = 'local-primary'").toArray()[0];
-        if (lpRow) await this.probeWorkerRow(lpRow);
+        await this.probeWorkersForLiveView(2000);
         return jsonResponse(await this.buildLiveAdminSnapshot());
       }
 
@@ -5639,6 +5736,48 @@ export class DiscussionHub extends DurableObject {
         return jsonErrorResponse(404, 'WORKER_NOT_REGISTERED', 'Worker is not in central registry.');
       }
 
+      const hasFullTelemetry = Boolean(body && (body.telemetryVersion >= 2 || typeof body.lobbyCount === 'number'));
+      const customRoomList = Array.isArray(customRooms) ? customRooms : [];
+      let derivedCustomPubRooms = 0;
+      let derivedCustomPubUsers = 0;
+      let derivedCustomPrivRooms = 0;
+      let derivedCustomPrivUsers = 0;
+
+      // Refresh custom rooms owned by this Worker
+      this.ctx.storage.sql.exec('DELETE FROM room_directory WHERE worker_id = ?', workerId);
+      const effectiveWorkerUrl = body.workerUrl || row.url;
+      for (const rm of customRoomList) {
+        if (!rm || !rm.roomId) continue;
+        const pCount = Number(rm.participantCount || 0);
+        const access = rm.access === 'public' ? 'public' : 'private';
+        const mode = rm.mode || 'custom';
+        if (mode === 'custom' && pCount > 0) {
+          if (access === 'public') {
+            derivedCustomPubRooms += 1;
+            derivedCustomPubUsers += pCount;
+          } else {
+            derivedCustomPrivRooms += 1;
+            derivedCustomPrivUsers += pCount;
+          }
+        }
+        this.ctx.storage.sql.exec(
+          `INSERT OR REPLACE INTO room_directory
+           (room_id, name, topic, mode, access, host_name, participant_count, worker_id, worker_url, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          rm.roomId,
+          rm.name || 'Custom Room',
+          rm.topic || '',
+          mode,
+          access,
+          rm.hostName || 'Member',
+          pCount,
+          workerId,
+          effectiveWorkerUrl,
+          Number(rm.createdAt || now),
+          now
+        );
+      }
+
       const status = quotaWarning ? 'degraded' : 'online';
       this.ctx.storage.sql.exec(
         `UPDATE worker_registry
@@ -5655,42 +5794,19 @@ export class DiscussionHub extends DurableObject {
         Math.max(0, Number(roomsCount || 0)),
         Math.max(0, Number(publicRoomLocalCount || 0)),
         Math.max(0, Number(queueLength || 0)),
-        Math.max(0, Number(lobbyCount || 0)),
-        Math.max(0, Number(randomSessionCount || 0)),
-        Math.max(0, Number(customClientCount || 0)),
-        Math.max(0, Number(customPublicClients || 0)),
-        Math.max(0, Number(customPrivateClients || 0)),
-        Math.max(0, Number(publicCustomRoomsCount || 0)),
-        Math.max(0, Number(privateRoomsCount || 0)),
-        Math.max(0, Number(voiceJoinedCount || 0)),
+        hasFullTelemetry ? Math.max(0, Number(lobbyCount || 0)) : Number(row.lobby_count || 0),
+        hasFullTelemetry ? Math.max(0, Number(randomSessionCount || 0)) : Number(row.random_session_count || 0),
+        hasFullTelemetry ? Math.max(0, Number(customClientCount || 0)) : (derivedCustomPubUsers + derivedCustomPrivUsers),
+        hasFullTelemetry ? Math.max(0, Number(customPublicClients || 0)) : derivedCustomPubUsers,
+        hasFullTelemetry ? Math.max(0, Number(customPrivateClients || 0)) : derivedCustomPrivUsers,
+        hasFullTelemetry ? Math.max(0, Number(publicCustomRoomsCount || 0)) : derivedCustomPubRooms,
+        hasFullTelemetry ? Math.max(0, Number(privateRoomsCount || 0)) : derivedCustomPrivRooms,
+        hasFullTelemetry ? Math.max(0, Number(voiceJoinedCount || 0)) : Number(row.voice_joined_count || 0),
         quotaWarning ? 1 : 0,
         now,
         now,
         workerId
       );
-
-      // Refresh custom rooms owned by this Worker
-      this.ctx.storage.sql.exec('DELETE FROM room_directory WHERE worker_id = ?', workerId);
-      const effectiveWorkerUrl = body.workerUrl || row.url;
-      for (const rm of Array.isArray(customRooms) ? customRooms : []) {
-        if (!rm || !rm.roomId) continue;
-        this.ctx.storage.sql.exec(
-          `INSERT OR REPLACE INTO room_directory
-           (room_id, name, topic, mode, access, host_name, participant_count, worker_id, worker_url, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          rm.roomId,
-          rm.name || 'Custom Room',
-          rm.topic || '',
-          rm.mode || 'custom',
-          rm.access || 'private',
-          rm.hostName || 'Member',
-          Number(rm.participantCount || 0),
-          workerId,
-          effectiveWorkerUrl,
-          Number(rm.createdAt || now),
-          now
-        );
-      }
 
       this.ctx.waitUntil((async () => {
         await this.scheduleAdaptiveHealthAlarm();
