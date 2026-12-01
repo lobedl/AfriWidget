@@ -234,6 +234,10 @@ export class DiscussionHub extends DurableObject {
 
     // Registry DO state
     this.recentDispatches = new Map();
+    this.adminSockets = new Map();
+    this.adminTelemetryTimer = null;
+    this.adminWatchUntil = 0;
+    this.lastAdminNotifyAt = 0;
 
     // Auto-respond ping/pong at the WebSocket Hibernation edge without waking DO
     this.ctx.setWebSocketAutoResponse(
@@ -646,15 +650,32 @@ export class DiscussionHub extends DurableObject {
 
       const savedRole = this.getMeta('role');
       const existingSockets = this.ctx.getWebSockets();
+      const savedWatchUntil = Number(this.getMeta('admin_watch_until') || 0);
+      if (Number.isFinite(savedWatchUntil)) {
+        this.adminWatchUntil = savedWatchUntil;
+      }
+
       if (savedRole) {
         this.role = savedRole;
       } else if (existingSockets.length > 0) {
-        this.role = 'edge';
-        this.setMeta('role', 'edge');
+        let firstMeta = null;
+        try {
+          firstMeta = existingSockets[0].deserializeAttachment();
+        } catch {
+          firstMeta = null;
+        }
+        if (firstMeta && firstMeta.kind === 'admin') {
+          this.role = 'registry';
+          this.setMeta('role', 'registry');
+        } else {
+          this.role = 'edge';
+          this.setMeta('role', 'edge');
+        }
       }
 
       if (this.role === 'registry') {
         this.initRegistryTables();
+        this.rehydrateRegistryAdminSockets(existingSockets);
         return;
       }
       if (this.role === 'matchmaker') {
@@ -732,6 +753,52 @@ export class DiscussionHub extends DurableObject {
       this.ctx.storage.sql.exec('ALTER TABLE worker_registry ADD COLUMN worker_public_key_jwk TEXT');
     } catch {
       // Column already exists
+    }
+    const telemetryColumns = [
+      'lobby_count INTEGER NOT NULL DEFAULT 0',
+      'random_session_count INTEGER NOT NULL DEFAULT 0',
+      'custom_client_count INTEGER NOT NULL DEFAULT 0',
+      'custom_public_clients INTEGER NOT NULL DEFAULT 0',
+      'custom_private_clients INTEGER NOT NULL DEFAULT 0',
+      'public_custom_rooms_count INTEGER NOT NULL DEFAULT 0',
+      'private_rooms_count INTEGER NOT NULL DEFAULT 0',
+      'voice_joined_count INTEGER NOT NULL DEFAULT 0'
+    ];
+    for (const colDef of telemetryColumns) {
+      try {
+        this.ctx.storage.sql.exec(`ALTER TABLE worker_registry ADD COLUMN ${colDef}`);
+      } catch {
+        // Column already exists
+      }
+    }
+  }
+
+  rehydrateRegistryAdminSockets(sockets) {
+    this.adminSockets.clear();
+    const now = Date.now();
+    for (const ws of sockets) {
+      let meta = null;
+      try {
+        meta = ws.deserializeAttachment();
+      } catch {
+        meta = null;
+      }
+      if (!meta || meta.kind !== 'admin' || !meta.id) continue;
+      if (meta.authenticated && meta.expiresAt && now > Number(meta.expiresAt)) {
+        try {
+          ws.close(1008, 'Admin session expired');
+        } catch {
+          // ignore
+        }
+        continue;
+      }
+      this.adminSockets.set(meta.id, {
+        id: meta.id,
+        ws,
+        authenticated: Boolean(meta.authenticated),
+        expiresAt: Number(meta.expiresAt || 0),
+        connectedAt: Number(meta.connectedAt || now)
+      });
     }
   }
 
@@ -1135,8 +1202,113 @@ export class DiscussionHub extends DurableObject {
     return { ok: res.ok, status: res.status, data };
   }
 
+  isAdminWatchActive(now = Date.now()) {
+    const persisted = Number(this.adminWatchUntil || this.getMeta('admin_watch_until') || 0);
+    return Number.isFinite(persisted) && persisted > now;
+  }
+
+  setAdminWatchUntil(untilMs) {
+    const clean = Number.isFinite(Number(untilMs)) ? Math.max(0, Number(untilMs)) : 0;
+    this.adminWatchUntil = clean;
+    try {
+      this.setMeta('admin_watch_until', String(clean));
+    } catch {
+      // ignore meta write error
+    }
+  }
+
+  getEdgeTelemetrySnapshot() {
+    let lobbyCount = 0;
+    let queuedCount = 0;
+    let publicRoomLocalCount = 0;
+    let randomSessionCount = 0;
+    let customClientCount = 0;
+    let customPublicClients = 0;
+    let customPrivateClients = 0;
+    let voiceJoinedCount = 0;
+
+    for (const c of this.clients.values()) {
+      if (c.voiceJoined) voiceJoinedCount += 1;
+      if (!c.roomId) {
+        if (c.inRandomQueue) queuedCount += 1;
+        else lobbyCount += 1;
+        continue;
+      }
+      if (c.roomId === PUBLIC_ROOM_ID) {
+        publicRoomLocalCount += 1;
+        continue;
+      }
+      if (c.remoteMode === 'random') {
+        randomSessionCount += 1;
+        continue;
+      }
+      if (c.remoteMode === 'custom') {
+        customClientCount += 1;
+        const rr = this.remoteRooms.get(c.roomId);
+        const access = rr && rr.snapshot && rr.snapshot.access;
+        if (access === 'public') customPublicClients += 1;
+        else customPrivateClients += 1;
+        continue;
+      }
+      const localRoom = this.rooms.get(c.roomId);
+      if (localRoom && localRoom.mode === 'random') {
+        randomSessionCount += 1;
+      } else if (localRoom && localRoom.mode === 'custom') {
+        customClientCount += 1;
+        if (localRoom.access === 'public') customPublicClients += 1;
+        else customPrivateClients += 1;
+      } else {
+        lobbyCount += 1;
+      }
+    }
+
+    queuedCount = Math.max(queuedCount, this.randomQueue.length);
+
+    let publicCustomRoomsCount = 0;
+    let privateRoomsCount = 0;
+    const localCustomRooms = [];
+    for (const room of this.rooms.values()) {
+      if (room.mode === 'custom' && room.participants.size > 0) {
+        if (room.access === 'public') {
+          publicCustomRoomsCount += 1;
+        } else {
+          privateRoomsCount += 1;
+        }
+        const creator = room.creatorId ? room.participants.get(room.creatorId) : null;
+        localCustomRooms.push({
+          roomId: room.id,
+          name: room.name,
+          topic: room.topic,
+          mode: room.mode,
+          access: room.access,
+          hostName: creator ? creator.username : 'Member',
+          participantCount: room.participants.size,
+          createdAt: room.createdAt
+        });
+      }
+    }
+
+    return {
+      connections: this.clients.size,
+      maxConnections: MAX_CONNECTIONS,
+      lobbyCount,
+      queuedCount,
+      publicRoomLocalCount,
+      randomSessionCount,
+      customClientCount,
+      customPublicClients,
+      customPrivateClients,
+      roomsCount: localCustomRooms.length,
+      publicCustomRoomsCount,
+      privateRoomsCount,
+      voiceJoinedCount,
+      localCustomRooms
+    };
+  }
+
   scheduleHeartbeat(immediate = false) {
-    if (!this.isCoordinatedMode()) return;
+    const adminWatching = this.isAdminWatchActive();
+    if (!this.isCoordinatedMode() && !adminWatching) return;
     if (immediate) {
       if (this.heartbeatDebounceTimer) {
         clearTimeout(this.heartbeatDebounceTimer);
@@ -1146,46 +1318,45 @@ export class DiscussionHub extends DurableObject {
       return;
     }
     if (this.heartbeatDebounceTimer) return;
+    const delayMs = adminWatching ? 300 : 900;
     this.heartbeatDebounceTimer = setTimeout(() => {
       this.heartbeatDebounceTimer = null;
       this.ctx.waitUntil(this.sendHeartbeatNow());
-    }, 900);
+    }, delayMs);
   }
 
   async sendHeartbeatNow() {
-    if (!this.isCoordinatedMode()) return;
+    const adminWatching = this.isAdminWatchActive();
+    if (!this.isCoordinatedMode() && !adminWatching) return;
     try {
       this.lastHeartbeatSentAt = Date.now();
-      const publicLocalCount = Array.from(this.clients.values()).filter((c) => c.roomId === PUBLIC_ROOM_ID).length;
-      const localCustomRooms = [];
-      for (const room of this.rooms.values()) {
-        if (room.mode === 'custom' && room.participants.size > 0) {
-          const creator = room.creatorId ? room.participants.get(room.creatorId) : null;
-          localCustomRooms.push({
-            roomId: room.id,
-            name: room.name,
-            topic: room.topic,
-            mode: room.mode,
-            access: room.access,
-            hostName: creator ? creator.username : 'Member',
-            participantCount: room.participants.size,
-            createdAt: room.createdAt
-          });
-        }
-      }
+      const snap = this.getEdgeTelemetrySnapshot();
       const res = await this.callCoordinatorDo('coord:registry', '/internal/coord/heartbeat', 'POST', {
         workerId: this.nodeConfig.workerId,
         workerUrl: this.nodeConfig.selfWorkerUrl,
-        activeConnections: this.clients.size,
-        maxConnections: MAX_CONNECTIONS,
-        roomsCount: localCustomRooms.length,
-        publicRoomLocalCount: publicLocalCount,
-        queueLength: this.randomQueue.length,
+        activeConnections: snap.connections,
+        maxConnections: snap.maxConnections,
+        roomsCount: snap.roomsCount,
+        publicRoomLocalCount: snap.publicRoomLocalCount,
+        queueLength: snap.queuedCount,
+        lobbyCount: snap.lobbyCount,
+        randomSessionCount: snap.randomSessionCount,
+        customClientCount: snap.customClientCount,
+        customPublicClients: snap.customPublicClients,
+        customPrivateClients: snap.customPrivateClients,
+        publicCustomRoomsCount: snap.publicCustomRoomsCount,
+        privateRoomsCount: snap.privateRoomsCount,
+        voiceJoinedCount: snap.voiceJoinedCount,
         quotaWarning: this.storageQuotaExceeded,
-        customRooms: localCustomRooms
+        customRooms: snap.localCustomRooms
       });
-      if (res.ok && res.data && res.data.lobby) {
-        this.applyClusterLobby(res.data.lobby);
+      if (res.ok && res.data) {
+        if (res.data.lobby) {
+          this.applyClusterLobby(res.data.lobby);
+        }
+        if (typeof res.data.adminWatchUntil === 'number') {
+          this.setAdminWatchUntil(res.data.adminWatchUntil);
+        }
       }
     } catch {
       // non-fatal heartbeat failure; coordinator adaptive alarm will probe
@@ -1561,6 +1732,10 @@ export class DiscussionHub extends DurableObject {
       this.ctx.waitUntil(
         this.callCoordinatorDo('coord:matchmaker', '/internal/coord/match/remove', 'POST', { clientId })
       );
+    }
+
+    if (removed) {
+      this.scheduleHeartbeat();
     }
 
     return removed;
@@ -2059,11 +2234,8 @@ export class DiscussionHub extends DurableObject {
       matchedAny = true;
     }
 
-    if (matchedAny) {
-      this.broadcastLobbyUpdate();
-    } else {
-      this.broadcastLobbyUpdate();
-    }
+    this.broadcastLobbyUpdate();
+    this.scheduleHeartbeat();
   }
 
   async handleRandomJoin(client, options = {}) {
@@ -2191,8 +2363,8 @@ export class DiscussionHub extends DurableObject {
           type: 'random:matched',
           room: this.stripSnapshotForClient(snap, client.id)
         });
-        this.scheduleHeartbeat();
       }
+      this.scheduleHeartbeat();
       return;
     }
 
@@ -2205,6 +2377,7 @@ export class DiscussionHub extends DurableObject {
 
     this.send(client.ws, { type: 'random:queued' });
     this.tryMatchRandomPairLocal();
+    this.scheduleHeartbeat();
   }
 
   async relayRtcToPeer(client, targetId, payload) {
@@ -2512,6 +2685,7 @@ export class DiscussionHub extends DurableObject {
             action: 'voice:state',
             ...patch
           });
+          if (patch.voiceJoined !== undefined && this.isAdminWatchActive()) this.scheduleHeartbeat();
           return;
         }
 
@@ -2522,6 +2696,7 @@ export class DiscussionHub extends DurableObject {
             action: 'voice:state',
             ...patch
           });
+          if (patch.voiceJoined !== undefined && this.isAdminWatchActive()) this.scheduleHeartbeat();
           return;
         }
 
@@ -2545,6 +2720,7 @@ export class DiscussionHub extends DurableObject {
               }
             }
           }
+          if (patch.voiceJoined !== undefined && this.isAdminWatchActive()) this.scheduleHeartbeat();
           return;
         }
 
@@ -2563,6 +2739,9 @@ export class DiscussionHub extends DurableObject {
           roomId: room.id,
           participant: this.serializeParticipant(participant)
         });
+        if (patch.voiceJoined !== undefined && this.isAdminWatchActive()) {
+          this.scheduleHeartbeat();
+        }
         return;
       }
 
@@ -3106,13 +3285,25 @@ export class DiscussionHub extends DurableObject {
         workerProofSig,
         workerId: this.nodeConfig.workerId,
         instanceId: this.instanceId,
-        health: {
-          connections: this.clients.size,
-          maxConnections: MAX_CONNECTIONS,
-          rooms: Array.from(this.rooms.values()).filter((r) => r.mode === 'custom').length,
-          queueLength: this.randomQueue.length,
-          storageQuotaExceeded: this.storageQuotaExceeded
-        }
+        health: (() => {
+          const snap = this.getEdgeTelemetrySnapshot();
+          return {
+            connections: snap.connections,
+            maxConnections: snap.maxConnections,
+            rooms: snap.roomsCount,
+            queueLength: snap.queuedCount,
+            publicRoomLocalCount: snap.publicRoomLocalCount,
+            lobbyCount: snap.lobbyCount,
+            randomSessionCount: snap.randomSessionCount,
+            customClientCount: snap.customClientCount,
+            customPublicClients: snap.customPublicClients,
+            customPrivateClients: snap.customPrivateClients,
+            publicCustomRoomsCount: snap.publicCustomRoomsCount,
+            privateRoomsCount: snap.privateRoomsCount,
+            voiceJoinedCount: snap.voiceJoinedCount,
+            storageQuotaExceeded: this.storageQuotaExceeded
+          };
+        })()
       });
     }
 
@@ -3131,17 +3322,34 @@ export class DiscussionHub extends DurableObject {
       return jsonResponse({ ok: true });
     }
 
+    if (url.pathname === '/internal/admin-watch') {
+      const until = body && typeof body.until === 'number' ? body.until : (body && body.active ? Date.now() + 120000 : 0);
+      this.setAdminWatchUntil(until);
+      if (this.isAdminWatchActive()) {
+        this.scheduleHeartbeat(true);
+      }
+      return jsonResponse({ ok: true, adminWatchUntil: this.adminWatchUntil });
+    }
+
     if (url.pathname === '/internal/health') {
-      const pubLocalCount = Array.from(this.clients.values()).filter((c) => c.roomId === PUBLIC_ROOM_ID).length;
+      const snap = this.getEdgeTelemetrySnapshot();
       return jsonResponse({
         ok: true,
         workerId: this.nodeConfig.workerId,
         instanceId: this.instanceId,
-        connections: this.clients.size,
-        maxConnections: MAX_CONNECTIONS,
-        rooms: Array.from(this.rooms.values()).filter((r) => r.mode === 'custom').length,
-        publicRoomLocalCount: pubLocalCount,
-        queueLength: this.randomQueue.length,
+        connections: snap.connections,
+        maxConnections: snap.maxConnections,
+        rooms: snap.roomsCount,
+        publicRoomLocalCount: snap.publicRoomLocalCount,
+        queueLength: snap.queuedCount,
+        lobbyCount: snap.lobbyCount,
+        randomSessionCount: snap.randomSessionCount,
+        customClientCount: snap.customClientCount,
+        customPublicClients: snap.customPublicClients,
+        customPrivateClients: snap.customPrivateClients,
+        publicCustomRoomsCount: snap.publicCustomRoomsCount,
+        privateRoomsCount: snap.privateRoomsCount,
+        voiceJoinedCount: snap.voiceJoinedCount,
         storageQuotaExceeded: this.storageQuotaExceeded,
         mode: this.isCoordinatedMode() ? 'multi-worker' : 'standalone',
         ts: Date.now()
@@ -3261,7 +3469,7 @@ export class DiscussionHub extends DurableObject {
         type: 'random:matched',
         room: this.stripSnapshotForClient(fullSnapshot, client.id)
       });
-      this.scheduleHeartbeat();
+      this.scheduleHeartbeat(this.isAdminWatchActive());
       return jsonResponse({ ok: true, participant: selfParticipant, roomSnapshot: fullSnapshot });
     }
 
@@ -3467,6 +3675,9 @@ export class DiscussionHub extends DurableObject {
         }
         this.send(client.ws, event);
       }
+      if (body.closeRoom && this.isAdminWatchActive()) {
+        this.scheduleHeartbeat();
+      }
       return jsonResponse({ ok: true });
     }
 
@@ -3499,6 +3710,9 @@ export class DiscussionHub extends DurableObject {
         targetClient.hostMuted = false;
         targetClient.speaking = false;
         this.saveClientAttachment(targetClient);
+        if (this.isAdminWatchActive()) {
+          this.scheduleHeartbeat();
+        }
       }
 
       if (body.markPartnerDisconnected) {
@@ -3611,6 +3825,33 @@ export class DiscussionHub extends DurableObject {
       Object.assign(headers, await buildSignedHeaders({ secret, senderId: 'coord:public-room', method: 'POST', pathAndQuery: '/internal/coord/public-count', bodyText: body }));
     }
     await stub.fetch(new Request('https://registry.internal/internal/coord/public-count', { method: 'POST', headers, body }));
+  }
+
+  async notifyRegistryTelemetryDirty() {
+    if (!this.isAdminWatchActive()) return;
+    const now = Date.now();
+    if (now - this.lastAdminNotifyAt < 120) return;
+    this.lastAdminNotifyAt = now;
+    try {
+      await this.syncPrimaryClusterKeysIfNeeded();
+      const id = this.env.DISCUSSION_HUB.idFromName('coord:registry');
+      const stub = this.env.DISCUSSION_HUB.get(id);
+      const body = JSON.stringify({ source: this.role, ts: now });
+      const secret = this.getPrimaryClusterSecret();
+      const senderId = this.role === 'matchmaker' ? 'coord:matchmaker' : 'coord:public-room';
+      const headers = {
+        'Content-Type': 'application/json; charset=utf-8',
+        'X-Afri-DO-Role': 'registry',
+        'X-Afri-Process-Cap': getRuntimeProcessCap(),
+        'X-Afri-Sender': senderId
+      };
+      if (secret) {
+        Object.assign(headers, await buildSignedHeaders({ secret, senderId, method: 'POST', pathAndQuery: '/internal/coord/telemetry-ping', bodyText: body }));
+      }
+      await stub.fetch(new Request('https://registry.internal/internal/coord/telemetry-ping', { method: 'POST', headers, body }));
+    } catch {
+      // non-fatal admin telemetry ping failure
+    }
   }
 
   async callEdgeFromCoordinator(path, body) {
@@ -3733,16 +3974,44 @@ export class DiscussionHub extends DurableObject {
       const snapshot = this.getPublicRoomSnapshot();
       const updated = snapshot.participants.find((p) => p.id === clientId);
       if (updated) {
-        this.ctx.waitUntil(
-          this.broadcastPublicRoomEvent({
+        this.ctx.waitUntil((async () => {
+          await this.broadcastPublicRoomEvent({
             type: 'participant:updated',
             roomId: PUBLIC_ROOM_ID,
             previousUsername: body.previousUsername || null,
             participant: updated
-          }, snapshot.peerRoutes)
-        );
+          }, snapshot.peerRoutes);
+          if (body.action === 'voice:state') {
+            await this.notifyRegistryTelemetryDirty();
+          }
+        })());
       }
       return jsonResponse({ ok: true });
+    }
+
+    if (url.pathname === '/internal/coord/public-room/admin-watch') {
+      const until = body && typeof body.until === 'number' ? body.until : 0;
+      this.setAdminWatchUntil(until);
+      return jsonResponse({ ok: true, adminWatchUntil: this.adminWatchUntil });
+    }
+
+    if (url.pathname === '/internal/coord/public-room/stats' && request.method === 'GET') {
+      const rows = this.ctx.storage.sql
+        .exec('SELECT worker_id, COUNT(*) AS cnt, SUM(CASE WHEN voice_joined = 1 THEN 1 ELSE 0 END) AS voice_cnt FROM public_participants GROUP BY worker_id')
+        .toArray();
+      const byWorker = {};
+      let totalCount = 0;
+      let voiceCount = 0;
+      for (const r of rows) {
+        const cnt = Number(r.cnt || 0);
+        const vCnt = Number(r.voice_cnt || 0);
+        totalCount += cnt;
+        voiceCount += vCnt;
+        if (r.worker_id) {
+          byWorker[r.worker_id] = { count: cnt, voiceCount: vCnt };
+        }
+      }
+      return jsonResponse({ ok: true, totalCount, voiceCount, byWorker });
     }
 
     if (url.pathname === '/internal/coord/public-room/prune-worker') {
@@ -3849,6 +4118,7 @@ export class DiscussionHub extends DurableObject {
         this.ctx.storage.sql.exec('DELETE FROM random_queue_global WHERE client_id = ?', peerB.client_id);
 
         if (reserveOk && reserveData.roomSnapshot) {
+          this.ctx.waitUntil(this.notifyRegistryTelemetryDirty());
           return jsonResponse({
             ok: true,
             matched: true,
@@ -3868,6 +4138,7 @@ export class DiscussionHub extends DurableObject {
         workerUrl,
         now
       );
+      this.ctx.waitUntil(this.notifyRegistryTelemetryDirty());
       return jsonResponse({ ok: true, matched: false, queued: true });
     }
 
@@ -3895,6 +4166,7 @@ export class DiscussionHub extends DurableObject {
       const clientId = body && body.clientId;
       if (clientId) {
         this.ctx.storage.sql.exec('DELETE FROM random_queue_global WHERE client_id = ?', clientId);
+        this.ctx.waitUntil(this.notifyRegistryTelemetryDirty());
       }
       return jsonResponse({ ok: true });
     }
@@ -3903,8 +4175,33 @@ export class DiscussionHub extends DurableObject {
       const workerId = body && body.workerId;
       if (workerId) {
         this.ctx.storage.sql.exec('DELETE FROM random_queue_global WHERE worker_id = ?', workerId);
+        this.ctx.waitUntil(this.notifyRegistryTelemetryDirty());
       }
       return jsonResponse({ ok: true });
+    }
+
+    if (url.pathname === '/internal/coord/match/admin-watch') {
+      const until = body && typeof body.until === 'number' ? body.until : 0;
+      this.setAdminWatchUntil(until);
+      return jsonResponse({ ok: true, adminWatchUntil: this.adminWatchUntil });
+    }
+
+    if (url.pathname === '/internal/coord/match/stats' && request.method === 'GET') {
+      const now = Date.now();
+      this.ctx.storage.sql.exec('DELETE FROM random_queue_global WHERE queued_at < ?', now - 30 * 60000);
+      const rows = this.ctx.storage.sql
+        .exec('SELECT worker_id, COUNT(*) AS cnt FROM random_queue_global GROUP BY worker_id')
+        .toArray();
+      const byWorker = {};
+      let totalQueued = 0;
+      for (const r of rows) {
+        const cnt = Number(r.cnt || 0);
+        totalQueued += cnt;
+        if (r.worker_id) {
+          byWorker[r.worker_id] = cnt;
+        }
+      }
+      return jsonResponse({ ok: true, totalQueued, byWorker });
     }
 
     return jsonErrorResponse(404, 'NOT_FOUND', 'Unknown matchmaker endpoint.');
@@ -3994,6 +4291,14 @@ export class DiscussionHub extends DurableObject {
       roomsCount: Number(row.rooms_count || 0),
       publicRoomCount: Number(row.public_room_count || 0),
       queueLength: Number(row.queue_length || 0),
+      lobbyCount: Number(row.lobby_count || 0),
+      randomSessionCount: Number(row.random_session_count || 0),
+      customClientCount: Number(row.custom_client_count || 0),
+      customPublicClients: Number(row.custom_public_clients || 0),
+      customPrivateClients: Number(row.custom_private_clients || 0),
+      publicCustomRoomsCount: Number(row.public_custom_rooms_count || 0),
+      privateRoomsCount: Number(row.private_rooms_count || 0),
+      voiceJoinedCount: Number(row.voice_joined_count || 0),
       latencyMs: Number(row.latency_ms || 0),
       consecutiveErrors: Number(row.consecutive_errors || 0),
       recentErrors: Number(row.recent_errors || 0),
@@ -4349,12 +4654,24 @@ export class DiscussionHub extends DurableObject {
       const latency = Date.now() - started;
       this.ctx.storage.sql.exec(
         `UPDATE worker_registry
-         SET status = ?, active_connections = ?, rooms_count = ?, queue_length = ?, latency_ms = ?, quota_warning = ?, consecutive_errors = 0, last_error = NULL, last_checked_at = ?, last_heartbeat_at = ?, updated_at = ?
+         SET status = ?, active_connections = ?, rooms_count = ?, public_room_count = ?, queue_length = ?,
+             lobby_count = ?, random_session_count = ?, custom_client_count = ?, custom_public_clients = ?,
+             custom_private_clients = ?, public_custom_rooms_count = ?, private_rooms_count = ?, voice_joined_count = ?,
+             latency_ms = ?, quota_warning = ?, consecutive_errors = 0, last_error = NULL, last_checked_at = ?, last_heartbeat_at = ?, updated_at = ?
          WHERE id = 'local-primary'`,
         data.storageQuotaExceeded ? 'degraded' : 'online',
         Number(data.connections || 0),
         Number(data.rooms || 0),
+        Number(data.publicRoomLocalCount || 0),
         Number(data.queueLength || 0),
+        Number(data.lobbyCount || 0),
+        Number(data.randomSessionCount || 0),
+        Number(data.customClientCount || 0),
+        Number(data.customPublicClients || 0),
+        Number(data.customPrivateClients || 0),
+        Number(data.publicCustomRoomsCount || 0),
+        Number(data.privateRoomsCount || 0),
+        Number(data.voiceJoinedCount || 0),
         latency,
         data.storageQuotaExceeded ? 1 : 0,
         now,
@@ -4377,16 +4694,30 @@ export class DiscussionHub extends DurableObject {
         coordinatorUrl: coordUrl
       });
       if (vRes.ok) {
+        const h = vRes.health || {};
         this.ctx.storage.sql.exec(
           `UPDATE worker_registry
-           SET status = ?, active_connections = ?, rooms_count = ?, queue_length = ?, latency_ms = ?, quota_warning = ?, consecutive_errors = 0, recent_errors = 0, cooldown_until = NULL, last_error = NULL, last_checked_at = ?, last_heartbeat_at = ?, verified_at = ?, updated_at = ?
+           SET status = ?, active_connections = ?, rooms_count = ?, public_room_count = ?, queue_length = ?,
+               lobby_count = ?, random_session_count = ?, custom_client_count = ?, custom_public_clients = ?,
+               custom_private_clients = ?, public_custom_rooms_count = ?, private_rooms_count = ?, voice_joined_count = ?,
+               latency_ms = ?, quota_warning = ?, consecutive_errors = 0, recent_errors = 0, cooldown_until = NULL, last_error = NULL,
+               last_checked_at = ?, last_heartbeat_at = ?, verified_at = ?, updated_at = ?
            WHERE id = ?`,
-          vRes.health.storageQuotaExceeded ? 'degraded' : 'online',
-          Number(vRes.health.connections || 0),
-          Number(vRes.health.rooms || 0),
-          Number(vRes.health.queueLength || 0),
+          h.storageQuotaExceeded ? 'degraded' : 'online',
+          Number(h.connections || 0),
+          Number(h.rooms || 0),
+          Number(h.publicRoomLocalCount || 0),
+          Number(h.queueLength || 0),
+          Number(h.lobbyCount || 0),
+          Number(h.randomSessionCount || 0),
+          Number(h.customClientCount || 0),
+          Number(h.customPublicClients || 0),
+          Number(h.customPrivateClients || 0),
+          Number(h.publicCustomRoomsCount || 0),
+          Number(h.privateRoomsCount || 0),
+          Number(h.voiceJoinedCount || 0),
           vRes.latencyMs || 0,
-          vRes.health.storageQuotaExceeded ? 1 : 0,
+          h.storageQuotaExceeded ? 1 : 0,
           now,
           now,
           now,
@@ -4426,12 +4757,25 @@ export class DiscussionHub extends DurableObject {
         const status = data.storageQuotaExceeded ? 'degraded' : 'online';
         this.ctx.storage.sql.exec(
           `UPDATE worker_registry
-           SET status = ?, active_connections = ?, rooms_count = ?, queue_length = ?, latency_ms = ?, quota_warning = ?, consecutive_errors = 0, recent_errors = MAX(0, recent_errors - 1), cooldown_until = NULL, last_error = NULL, last_checked_at = ?, last_heartbeat_at = ?, updated_at = ?
+           SET status = ?, active_connections = ?, rooms_count = ?, public_room_count = ?, queue_length = ?,
+               lobby_count = ?, random_session_count = ?, custom_client_count = ?, custom_public_clients = ?,
+               custom_private_clients = ?, public_custom_rooms_count = ?, private_rooms_count = ?, voice_joined_count = ?,
+               latency_ms = ?, quota_warning = ?, consecutive_errors = 0, recent_errors = MAX(0, recent_errors - 1),
+               cooldown_until = NULL, last_error = NULL, last_checked_at = ?, last_heartbeat_at = ?, updated_at = ?
            WHERE id = ?`,
           status,
           Number(data.connections || 0),
           Number(data.rooms || 0),
+          Number(data.publicRoomLocalCount || 0),
           Number(data.queueLength || 0),
+          Number(data.lobbyCount || 0),
+          Number(data.randomSessionCount || 0),
+          Number(data.customClientCount || 0),
+          Number(data.customPublicClients || 0),
+          Number(data.customPrivateClients || 0),
+          Number(data.publicCustomRoomsCount || 0),
+          Number(data.privateRoomsCount || 0),
+          Number(data.voiceJoinedCount || 0),
           latency,
           data.storageQuotaExceeded ? 1 : 0,
           now,
@@ -4539,16 +4883,80 @@ export class DiscussionHub extends DurableObject {
     return { ok: true, session: verified };
   }
 
-  buildNetworkSummaryResponse() {
+  async callRegistryInternalDo(doName, role, path, method = 'GET', body = null) {
+    const stub = this.env.DISCUSSION_HUB.get(this.env.DISCUSSION_HUB.idFromName(doName));
+    const clusterAuth = await this.ensureRegistryClusterAuth();
+    const secret = clusterAuth.clusterTransportSecret;
+    const bodyText = body !== null && body !== undefined && method !== 'GET' ? JSON.stringify(body) : '';
+    const headers = {
+      'X-Afri-DO-Role': role,
+      'X-Afri-Process-Cap': getRuntimeProcessCap(),
+      'X-Afri-Sender': 'coord:registry'
+    };
+    if (bodyText) {
+      headers['Content-Type'] = 'application/json; charset=utf-8';
+    }
+    if (secret) {
+      Object.assign(
+        headers,
+        await buildSignedHeaders({ secret, senderId: 'coord:registry', method, pathAndQuery: path, bodyText })
+      );
+    }
+    const res = await stub.fetch(new Request(`https://${role}.internal${path}`, {
+      method,
+      headers,
+      body: bodyText && method !== 'GET' ? bodyText : undefined
+    }));
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  }
+
+  async buildLiveAdminSnapshot() {
     const rows = this.getRegisteredWorkerRows().map((r) => this.mapWorkerRowForLogic(r));
+    const clusterActive = rows.some((w) => w.id !== 'local-primary' && w.enabled);
+
+    let matchStats = null;
+    let pubStats = null;
+    if (clusterActive) {
+      const [mRes, pRes] = await Promise.allSettled([
+        this.callRegistryInternalDo('coord:matchmaker', 'matchmaker', '/internal/coord/match/stats', 'GET'),
+        this.callRegistryInternalDo('coord:room:public-lounge', 'public-room', '/internal/coord/public-room/stats', 'GET')
+      ]);
+      if (mRes.status === 'fulfilled' && mRes.value && mRes.value.ok) {
+        matchStats = mRes.value.data;
+      }
+      if (pRes.status === 'fulfilled' && pRes.value && pRes.value.ok) {
+        pubStats = pRes.value.data;
+      }
+    }
+
     let totalOnlineUsers = 0;
     let totalCapacity = 0;
     let onlineWorkers = 0;
     let degradedWorkers = 0;
     let offlineWorkers = 0;
     let errorWorkers = 0;
+    let lobbyUsersCount = 0;
+    let queuedUsersCount = 0;
+    let randomSessionUsersCount = 0;
+    let publicRoomCount = 0;
+    let customPublicRoomsCount = 0;
+    let customPublicUsersCount = 0;
+    let customPrivateRoomsCount = 0;
+    let customPrivateUsersCount = 0;
+    let voiceJoinedCount = 0;
 
+    const workerLabelMap = new Map();
     for (const w of rows) {
+      workerLabelMap.set(w.id, w.label || w.id);
+      if (clusterActive && matchStats && matchStats.byWorker) {
+        w.queueLength = Number(matchStats.byWorker[w.id] || 0);
+      }
+      if (clusterActive && pubStats && pubStats.byWorker) {
+        const pw = pubStats.byWorker[w.id];
+        w.publicRoomCount = pw ? Number(pw.count || 0) : 0;
+      }
+
       if (w.enabled) {
         if (w.status === 'online') onlineWorkers += 1;
         else if (w.status === 'degraded') degradedWorkers += 1;
@@ -4557,6 +4965,15 @@ export class DiscussionHub extends DurableObject {
         if (w.status !== 'offline') {
           totalOnlineUsers += w.activeConnections;
           totalCapacity += w.maxConnections;
+          lobbyUsersCount += w.lobbyCount;
+          queuedUsersCount += w.queueLength;
+          randomSessionUsersCount += w.randomSessionCount;
+          publicRoomCount += w.publicRoomCount;
+          customPublicRoomsCount += w.publicCustomRoomsCount;
+          customPublicUsersCount += w.customPublicClients;
+          customPrivateRoomsCount += w.privateRoomsCount;
+          customPrivateUsersCount += w.customPrivateClients;
+          voiceJoinedCount += w.voiceJoinedCount;
         }
         if (w.lastError || w.consecutiveErrors > 0) {
           errorWorkers += 1;
@@ -4564,7 +4981,29 @@ export class DiscussionHub extends DurableObject {
       }
     }
 
-    const lobby = this.buildGlobalLobbyState();
+    if (clusterActive && matchStats && typeof matchStats.totalQueued === 'number') {
+      queuedUsersCount = Number(matchStats.totalQueued || 0);
+    }
+    if (clusterActive && pubStats && typeof pubStats.totalCount === 'number') {
+      publicRoomCount = Number(pubStats.totalCount || 0);
+    }
+
+    // Strictly query ONLY public custom rooms for admin public-space overview.
+    // Private custom rooms, Random Connect pairs, host identities, and conversations are NEVER returned.
+    const publicCustomRoomRows = this.ctx.storage.sql
+      .exec("SELECT room_id, name, topic, participant_count, worker_id, created_at FROM room_directory WHERE mode = 'custom' AND access = 'public' AND participant_count > 0 ORDER BY participant_count DESC, created_at DESC")
+      .toArray();
+
+    const activePublicRooms = publicCustomRoomRows.map((r) => ({
+      id: r.room_id,
+      name: r.name,
+      topic: r.topic || '',
+      participantCount: Number(r.participant_count || 0),
+      workerId: r.worker_id,
+      workerLabel: workerLabelMap.get(r.worker_id) || r.worker_id,
+      createdAt: Number(r.created_at || 0)
+    }));
+
     return {
       summary: {
         totalWorkers: rows.length,
@@ -4572,16 +5011,268 @@ export class DiscussionHub extends DurableObject {
         degradedWorkers,
         offlineWorkers,
         errorWorkers,
-        totalOnlineUsers: Math.max(totalOnlineUsers, lobby.onlineCount),
+        totalOnlineUsers,
         totalCapacity,
         utilizationPct: totalCapacity > 0 ? Math.round((totalOnlineUsers / totalCapacity) * 100) : 0,
-        publicRoomCount: lobby.publicRoomCount,
-        customPublicRoomsCount: lobby.publicRooms.length,
-        clusterActive: rows.some((w) => w.id !== 'local-primary' && w.enabled),
+        lobbyUsersCount,
+        queuedUsersCount,
+        randomSessionUsersCount,
+        publicRoomCount,
+        customPublicRoomsCount: Math.max(customPublicRoomsCount, activePublicRooms.length),
+        customPublicUsersCount,
+        customPrivateRoomsCount,
+        customPrivateUsersCount,
+        voiceJoinedCount,
+        clusterActive,
         lastHealthScanAt: Number(this.getMeta('last_health_scan_at') || 0) || null
       },
-      workers: rows
+      workers: rows,
+      activePublicRooms
     };
+  }
+
+  async activateAdminWatchOnCluster(durationMs = 120000) {
+    const until = Date.now() + durationMs;
+    this.setAdminWatchUntil(until);
+
+    const tasks = [
+      this.callRegistryInternalDo('global', 'edge', '/internal/admin-watch', 'POST', { until }),
+      this.callRegistryInternalDo('coord:matchmaker', 'matchmaker', '/internal/coord/match/admin-watch', 'POST', { until }),
+      this.callRegistryInternalDo('coord:room:public-lounge', 'public-room', '/internal/coord/public-room/admin-watch', 'POST', { until })
+    ];
+
+    const clusterAuth = await this.ensureRegistryClusterAuth();
+    const secret = clusterAuth.clusterTransportSecret;
+    const extWorkers = this.getRegisteredWorkerRows().filter(
+      (w) => w.id !== 'local-primary' && w.enabled && w.status !== 'offline' && w.url && w.url.startsWith('http')
+    );
+    for (const w of extWorkers) {
+      tasks.push(
+        signedWorkerFetch(w.url, '/internal/admin-watch', {
+          method: 'POST',
+          body: { until },
+          secret,
+          senderId: 'coord:registry',
+          timeoutMs: 3500
+        }).catch(() => {})
+      );
+    }
+
+    await Promise.allSettled(tasks);
+  }
+
+  hasAuthenticatedAdminSockets() {
+    const now = Date.now();
+    for (const entry of this.adminSockets.values()) {
+      if (entry.authenticated && (!entry.expiresAt || now <= entry.expiresAt)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  scheduleAdminTelemetryBroadcast(immediate = false) {
+    if (!this.hasAuthenticatedAdminSockets()) return;
+    if (immediate) {
+      if (this.adminTelemetryTimer) {
+        clearTimeout(this.adminTelemetryTimer);
+        this.adminTelemetryTimer = null;
+      }
+      this.ctx.waitUntil(this.broadcastAdminTelemetry());
+      return;
+    }
+    if (this.adminTelemetryTimer) return;
+    this.adminTelemetryTimer = setTimeout(() => {
+      this.adminTelemetryTimer = null;
+      this.ctx.waitUntil(this.broadcastAdminTelemetry());
+    }, 200);
+  }
+
+  async broadcastAdminTelemetry() {
+    if (!this.hasAuthenticatedAdminSockets()) return;
+    const snapshot = await this.buildLiveAdminSnapshot();
+    const payload = JSON.stringify({
+      type: 'admin:telemetry',
+      ...snapshot,
+      ts: Date.now()
+    });
+    const now = Date.now();
+    for (const [id, entry] of Array.from(this.adminSockets.entries())) {
+      if (!entry.authenticated) continue;
+      if (entry.expiresAt && now > entry.expiresAt) {
+        this.adminSockets.delete(id);
+        try {
+          entry.ws.send(JSON.stringify({ type: 'auth:error', code: 'SESSION_EXPIRED', error: 'Admin session expired.' }));
+          entry.ws.close(1008, 'Admin session expired');
+        } catch {
+          // ignore
+        }
+        continue;
+      }
+      try {
+        entry.ws.send(payload);
+      } catch {
+        this.adminSockets.delete(id);
+      }
+    }
+  }
+
+  handleAdminWsUpgrade(request) {
+    const upgradeHeader = request.headers.get('Upgrade');
+    if (!upgradeHeader || upgradeHeader.toLowerCase() !== 'websocket') {
+      return jsonErrorResponse(426, 'UPGRADE_REQUIRED', 'Expected Upgrade: websocket', {
+        Upgrade: 'websocket'
+      });
+    }
+    if (this.adminSockets.size >= 20) {
+      return jsonErrorResponse(429, 'ADMIN_WS_LIMIT', 'Too many open admin telemetry connections.');
+    }
+    const pair = new WebSocketPair();
+    const [clientWs, serverWs] = Object.values(pair);
+    const adminId = `adm_${randomHex(12)}`;
+    const now = Date.now();
+    this.ctx.acceptWebSocket(serverWs);
+    try {
+      serverWs.serializeAttachment({
+        kind: 'admin',
+        id: adminId,
+        authenticated: false,
+        expiresAt: 0,
+        connectedAt: now
+      });
+    } catch {
+      // ignore attachment serialization failure
+    }
+    this.adminSockets.set(adminId, {
+      id: adminId,
+      ws: serverWs,
+      authenticated: false,
+      expiresAt: 0,
+      connectedAt: now
+    });
+    return new Response(null, { status: 101, webSocket: clientWs });
+  }
+
+  async handleAdminWebSocketMessage(ws, meta, rawData) {
+    const adminId = meta && meta.id;
+    let entry = adminId ? this.adminSockets.get(adminId) : null;
+    if (!entry && adminId) {
+      entry = {
+        id: adminId,
+        ws,
+        authenticated: Boolean(meta.authenticated),
+        expiresAt: Number(meta.expiresAt || 0),
+        connectedAt: Number(meta.connectedAt || Date.now())
+      };
+      this.adminSockets.set(adminId, entry);
+    }
+    if (!entry) {
+      try {
+        ws.close(1011, 'Admin session not found');
+      } catch {
+        // ignore
+      }
+      return;
+    }
+    entry.ws = ws;
+
+    let rawText = '';
+    if (typeof rawData === 'string') {
+      rawText = rawData;
+    } else if (rawData instanceof ArrayBuffer) {
+      rawText = new TextDecoder().decode(rawData);
+    }
+    if (!rawText || rawText.length > 4096) return;
+
+    let msg = null;
+    try {
+      msg = JSON.parse(rawText);
+    } catch {
+      return;
+    }
+    if (!msg || typeof msg.type !== 'string') return;
+
+    if (msg.type === 'auth') {
+      const token = typeof msg.token === 'string' ? msg.token.trim() : '';
+      const verified = token ? await verifyAdminToken(token, await this.getAdminSigningKey()) : null;
+      if (!verified) {
+        this.adminSockets.delete(entry.id);
+        try {
+          ws.send(JSON.stringify({ type: 'auth:error', code: 'SESSION_EXPIRED', error: 'Invalid or expired admin session.' }));
+          ws.close(1008, 'Unauthorized');
+        } catch {
+          // ignore
+        }
+        return;
+      }
+
+      entry.authenticated = true;
+      entry.expiresAt = Number(verified.exp || 0) * 1000;
+      try {
+        ws.serializeAttachment({
+          kind: 'admin',
+          id: entry.id,
+          authenticated: true,
+          expiresAt: entry.expiresAt,
+          connectedAt: entry.connectedAt
+        });
+      } catch {
+        // ignore
+      }
+
+      await this.activateAdminWatchOnCluster(120000);
+      const lpRow = this.ctx.storage.sql.exec("SELECT * FROM worker_registry WHERE id = 'local-primary'").toArray()[0];
+      if (lpRow) await this.probeWorkerRow(lpRow);
+      const snapshot = await this.buildLiveAdminSnapshot();
+      try {
+        ws.send(JSON.stringify({ type: 'auth:ok', expiresAt: entry.expiresAt }));
+        ws.send(JSON.stringify({ type: 'admin:telemetry', ...snapshot, ts: Date.now() }));
+      } catch {
+        this.adminSockets.delete(entry.id);
+      }
+      return;
+    }
+
+    if (!entry.authenticated || (entry.expiresAt && Date.now() > entry.expiresAt)) {
+      this.adminSockets.delete(entry.id);
+      try {
+        ws.send(JSON.stringify({ type: 'auth:error', code: 'SESSION_EXPIRED', error: 'Admin session expired.' }));
+        ws.close(1008, 'Unauthorized');
+      } catch {
+        // ignore
+      }
+      return;
+    }
+
+    if (msg.type === 'watch:keepalive' || msg.type === 'ping') {
+      const prevWatch = Number(this.adminWatchUntil || 0);
+      if (prevWatch - Date.now() < 80000) {
+        this.ctx.waitUntil(this.activateAdminWatchOnCluster(120000));
+      } else {
+        this.setAdminWatchUntil(Date.now() + 120000);
+      }
+      if (msg.refresh === true) {
+        const snapshot = await this.buildLiveAdminSnapshot();
+        ws.send(JSON.stringify({ type: 'admin:telemetry', ...snapshot, ts: Date.now() }));
+      } else {
+        ws.send(JSON.stringify({ type: 'pong', ts: Date.now() }));
+      }
+    }
+  }
+
+  cleanupAdminSocket(ws) {
+    let meta = null;
+    try {
+      meta = ws.deserializeAttachment();
+    } catch {
+      meta = null;
+    }
+    if (meta && meta.id) {
+      this.adminSockets.delete(meta.id);
+    }
+    if (!this.hasAuthenticatedAdminSockets()) {
+      this.setAdminWatchUntil(0);
+    }
   }
 
   async handleRegistryRequest(request, url) {
@@ -4776,15 +5467,17 @@ export class DiscussionHub extends DurableObject {
           { allowInsecureLocalDev: false }
         );
         await this.syncEnvWorkersIfNeeded(pagesOrigin, w1Origin, forwardedEnvWorkers);
+        await this.activateAdminWatchOnCluster(120000);
         // Probe local-primary fresh stats quickly
         const lpRow = this.ctx.storage.sql.exec("SELECT * FROM worker_registry WHERE id = 'local-primary'").toArray()[0];
         if (lpRow) await this.probeWorkerRow(lpRow);
-        return jsonResponse(this.buildNetworkSummaryResponse());
+        return jsonResponse(await this.buildLiveAdminSnapshot());
       }
 
       if (url.pathname === '/internal/admin/workers/health-check' && request.method === 'POST') {
         await this.runHealthCheckAll(true);
-        return jsonResponse({ ok: true, ...this.buildNetworkSummaryResponse() });
+        this.scheduleAdminTelemetryBroadcast();
+        return jsonResponse({ ok: true, ...(await this.buildLiveAdminSnapshot()) });
       }
 
       if (url.pathname === '/internal/admin/workers' && request.method === 'POST') {
@@ -4824,21 +5517,34 @@ export class DiscussionHub extends DurableObject {
         }
 
         const now = Date.now();
+        const vh = verifyRes.health || {};
         this.ctx.storage.sql.exec(
           `INSERT INTO worker_registry
-           (id, url, ws_url, label, source, secret_override, worker_public_key_jwk, enabled, status, active_connections, max_connections, rooms_count, queue_length, latency_ms, consecutive_errors, recent_errors, quota_warning, last_heartbeat_at, last_checked_at, verified_at, created_at, updated_at)
-           VALUES (?, ?, ?, ?, 'runtime', NULL, ?, 1, 'online', ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?)`,
+           (id, url, ws_url, label, source, secret_override, worker_public_key_jwk, enabled, status, active_connections, max_connections,
+            rooms_count, public_room_count, queue_length, lobby_count, random_session_count, custom_client_count,
+            custom_public_clients, custom_private_clients, public_custom_rooms_count, private_rooms_count, voice_joined_count,
+            latency_ms, consecutive_errors, recent_errors, quota_warning, last_heartbeat_at, last_checked_at, verified_at, created_at, updated_at)
+           VALUES (?, ?, ?, ?, 'runtime', NULL, ?, 1, 'online', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?)`,
           workerId,
           norm.httpOrigin,
           norm.wsUrl,
           label,
           verifyRes.workerPublicKeyJwk ? JSON.stringify(verifyRes.workerPublicKeyJwk) : null,
-          Number(verifyRes.health.connections || 0),
+          Number(vh.connections || 0),
           maxConnections,
-          Number(verifyRes.health.rooms || 0),
-          Number(verifyRes.health.queueLength || 0),
+          Number(vh.rooms || 0),
+          Number(vh.publicRoomLocalCount || 0),
+          Number(vh.queueLength || 0),
+          Number(vh.lobbyCount || 0),
+          Number(vh.randomSessionCount || 0),
+          Number(vh.customClientCount || 0),
+          Number(vh.customPublicClients || 0),
+          Number(vh.customPrivateClients || 0),
+          Number(vh.publicCustomRoomsCount || 0),
+          Number(vh.privateRoomsCount || 0),
+          Number(vh.voiceJoinedCount || 0),
           verifyRes.latencyMs || 0,
-          verifyRes.health.storageQuotaExceeded ? 1 : 0,
+          vh.storageQuotaExceeded ? 1 : 0,
           now,
           now,
           now,
@@ -4849,12 +5555,16 @@ export class DiscussionHub extends DurableObject {
         await this.notifyPrimaryOfClusterState(pagesOrigin, w1Origin);
         await this.scheduleAdaptiveHealthAlarm();
         await this.pushClusterLobbyToWorkers();
+        if (this.isAdminWatchActive()) {
+          await this.activateAdminWatchOnCluster(120000);
+          this.scheduleAdminTelemetryBroadcast();
+        }
 
         const addedRow = this.ctx.storage.sql.exec('SELECT * FROM worker_registry WHERE id = ?', workerId).toArray()[0];
         return jsonResponse({
           ok: true,
           worker: this.mapWorkerRowForLogic(addedRow),
-          ...this.buildNetworkSummaryResponse()
+          ...(await this.buildLiveAdminSnapshot())
         }, 201);
       }
 
@@ -4887,8 +5597,9 @@ export class DiscussionHub extends DurableObject {
         await this.notifyPrimaryOfClusterState(pagesOrigin, w1Origin);
         await this.scheduleAdaptiveHealthAlarm();
         await this.pushClusterLobbyToWorkers();
+        this.scheduleAdminTelemetryBroadcast();
 
-        return jsonResponse({ ok: true, ...this.buildNetworkSummaryResponse() });
+        return jsonResponse({ ok: true, ...(await this.buildLiveAdminSnapshot()) });
       }
 
       return jsonErrorResponse(404, 'NOT_FOUND', 'Unknown admin endpoint.');
@@ -4909,6 +5620,14 @@ export class DiscussionHub extends DurableObject {
         roomsCount = 0,
         publicRoomLocalCount = 0,
         queueLength = 0,
+        lobbyCount = 0,
+        randomSessionCount = 0,
+        customClientCount = 0,
+        customPublicClients = 0,
+        customPrivateClients = 0,
+        publicCustomRoomsCount = 0,
+        privateRoomsCount = 0,
+        voiceJoinedCount = 0,
         quotaWarning = false,
         customRooms = []
       } = body || {};
@@ -4923,7 +5642,12 @@ export class DiscussionHub extends DurableObject {
       const status = quotaWarning ? 'degraded' : 'online';
       this.ctx.storage.sql.exec(
         `UPDATE worker_registry
-         SET status = ?, active_connections = ?, max_connections = COALESCE(?, max_connections), rooms_count = ?, public_room_count = ?, queue_length = ?, quota_warning = ?, consecutive_errors = 0, last_error = NULL, last_heartbeat_at = ?, updated_at = ?
+         SET status = ?, active_connections = ?, max_connections = COALESCE(?, max_connections),
+             rooms_count = ?, public_room_count = ?, queue_length = ?,
+             lobby_count = ?, random_session_count = ?, custom_client_count = ?,
+             custom_public_clients = ?, custom_private_clients = ?, public_custom_rooms_count = ?,
+             private_rooms_count = ?, voice_joined_count = ?,
+             quota_warning = ?, consecutive_errors = 0, last_error = NULL, last_heartbeat_at = ?, updated_at = ?
          WHERE id = ?`,
         status,
         Math.max(0, Number(activeConnections || 0)),
@@ -4931,6 +5655,14 @@ export class DiscussionHub extends DurableObject {
         Math.max(0, Number(roomsCount || 0)),
         Math.max(0, Number(publicRoomLocalCount || 0)),
         Math.max(0, Number(queueLength || 0)),
+        Math.max(0, Number(lobbyCount || 0)),
+        Math.max(0, Number(randomSessionCount || 0)),
+        Math.max(0, Number(customClientCount || 0)),
+        Math.max(0, Number(customPublicClients || 0)),
+        Math.max(0, Number(customPrivateClients || 0)),
+        Math.max(0, Number(publicCustomRoomsCount || 0)),
+        Math.max(0, Number(privateRoomsCount || 0)),
+        Math.max(0, Number(voiceJoinedCount || 0)),
         quotaWarning ? 1 : 0,
         now,
         now,
@@ -4964,14 +5696,25 @@ export class DiscussionHub extends DurableObject {
         await this.scheduleAdaptiveHealthAlarm();
         await this.pushClusterLobbyToWorkers(workerId);
       })());
+      this.scheduleAdminTelemetryBroadcast();
 
-      return jsonResponse({ ok: true, lobby: this.buildGlobalLobbyState() });
+      return jsonResponse({
+        ok: true,
+        lobby: this.buildGlobalLobbyState(),
+        adminWatchUntil: this.isAdminWatchActive() ? Number(this.adminWatchUntil || 0) : 0
+      });
+    }
+
+    if (url.pathname === '/internal/coord/telemetry-ping') {
+      this.scheduleAdminTelemetryBroadcast();
+      return jsonResponse({ ok: true });
     }
 
     if (url.pathname === '/internal/coord/public-count') {
       const cnt = Math.max(0, Number((body && body.publicRoomCount) || 0));
       this.setMeta('public_room_count', String(cnt));
       this.ctx.waitUntil(this.pushClusterLobbyToWorkers());
+      this.scheduleAdminTelemetryBroadcast();
       return jsonResponse({ ok: true });
     }
 
@@ -5000,6 +5743,7 @@ export class DiscussionHub extends DurableObject {
       if (rm.access === 'public') {
         this.ctx.waitUntil(this.pushClusterLobbyToWorkers());
       }
+      this.scheduleAdminTelemetryBroadcast();
       return jsonResponse({ ok: true });
     }
 
@@ -5008,6 +5752,7 @@ export class DiscussionHub extends DurableObject {
       if (roomId) {
         this.ctx.storage.sql.exec('DELETE FROM room_directory WHERE room_id = ?', roomId);
         this.ctx.waitUntil(this.pushClusterLobbyToWorkers());
+        this.scheduleAdminTelemetryBroadcast();
       }
       return jsonResponse({ ok: true });
     }
@@ -5035,6 +5780,19 @@ export class DiscussionHub extends DurableObject {
   async fetch(request) {
     const url = new URL(request.url);
     const headerRole = request.headers.get('x-afri-do-role');
+
+    if (url.pathname === '/ws/discussion-admin' || headerRole === 'admin-ws') {
+      this.ensureRole('registry');
+      const pagesOrigin = request.headers.get('x-afri-pages-origin') || '';
+      const w1Origin = this.resolveWorker1Origin(request);
+      this.ensureLocalPrimaryRow(pagesOrigin, w1Origin);
+      const forwardedEnvWorkers = parseEnvWorkersHeader(
+        request.headers.get('x-afri-env-workers'),
+        { allowInsecureLocalDev: false }
+      );
+      await this.syncEnvWorkersIfNeeded(pagesOrigin, w1Origin, forwardedEnvWorkers);
+      return this.handleAdminWsUpgrade(request);
+    }
 
     if (headerRole === 'registry' || url.pathname.startsWith('/internal/admin/') || (url.pathname.startsWith('/internal/coord/') && !url.pathname.startsWith('/internal/coord/match/') && !url.pathname.startsWith('/internal/coord/public-room/'))) {
       this.ensureRole('registry');
@@ -5172,6 +5930,16 @@ export class DiscussionHub extends DurableObject {
       meta = null;
     }
 
+    if (this.role === 'registry' || (meta && meta.kind === 'admin')) {
+      this.ensureRole('registry');
+      try {
+        await this.handleAdminWebSocketMessage(ws, meta, rawData);
+      } catch (err) {
+        console.error('DiscussionHub admin webSocketMessage error:', err);
+      }
+      return;
+    }
+
     const client = meta && meta.id ? this.clients.get(meta.id) : null;
     if (!client) {
       try {
@@ -5202,6 +5970,16 @@ export class DiscussionHub extends DurableObject {
 
   async webSocketClose(ws) {
     try {
+      let meta = null;
+      try {
+        meta = ws.deserializeAttachment();
+      } catch {
+        meta = null;
+      }
+      if (this.role === 'registry' || (meta && meta.kind === 'admin')) {
+        this.cleanupAdminSocket(ws);
+        return;
+      }
       this.cleanupSocket(ws);
     } catch (err) {
       console.error('DiscussionHub webSocketClose error:', err);
@@ -5210,6 +5988,16 @@ export class DiscussionHub extends DurableObject {
 
   async webSocketError(ws) {
     try {
+      let meta = null;
+      try {
+        meta = ws.deserializeAttachment();
+      } catch {
+        meta = null;
+      }
+      if (this.role === 'registry' || (meta && meta.kind === 'admin')) {
+        this.cleanupAdminSocket(ws);
+        return;
+      }
       this.cleanupSocket(ws);
     } catch (err) {
       console.error('DiscussionHub webSocketError error:', err);
@@ -5279,6 +6067,37 @@ export default {
           isQuota ? 429 : 503,
           isQuota ? 'QUOTA_EXCEEDED' : 'WORKER_UNAVAILABLE',
           isQuota ? 'Free-tier quota reached.' : 'Internal Worker handler unavailable.',
+          { 'Retry-After': '30' }
+        );
+      }
+    }
+
+    if (url.pathname === '/ws/discussion-admin') {
+      const upgradeHeader = request.headers.get('Upgrade');
+      if (!upgradeHeader || upgradeHeader.toLowerCase() !== 'websocket') {
+        return jsonErrorResponse(426, 'UPGRADE_REQUIRED', 'Expected WebSocket upgrade on /ws/discussion-admin.', {
+          Upgrade: 'websocket'
+        });
+      }
+      const isInternalBinding = url.hostname.toLowerCase() === SERVICE_BINDING_HOST && request.headers.get('x-afri-internal-binding') === '1';
+      if (!isInternalBinding) {
+        return jsonErrorResponse(403, 'FORBIDDEN', 'Admin WebSocket must be accessed via AfriWidget Pages.');
+      }
+      try {
+        const sanitizedHeaders = new Headers(request.headers);
+        sanitizedHeaders.delete('x-afri-process-cap');
+        sanitizedHeaders.set('x-afri-do-role', 'admin-ws');
+        const id = env.DISCUSSION_HUB.idFromName('coord:registry');
+        const stub = env.DISCUSSION_HUB.get(id);
+        return await stub.fetch(new Request(request, { headers: sanitizedHeaders }));
+      } catch (err) {
+        const isQuota = isQuotaOrLimitError(err);
+        return jsonErrorResponse(
+          isQuota ? 429 : 503,
+          isQuota ? 'QUOTA_EXCEEDED' : 'WORKER_UNAVAILABLE',
+          isQuota
+            ? 'Cloudflare Workers/Durable Objects free-tier quota reached. Please try again later.'
+            : 'Admin telemetry stream temporarily unavailable.',
           { 'Retry-After': '30' }
         );
       }

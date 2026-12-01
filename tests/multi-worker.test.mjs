@@ -788,6 +788,288 @@ async function runTests() {
       ]);
     }
 
+    console.log('9. Testing real-time Admin Telemetry WebSocket (/ws/discussion-admin), placement counts & strict privacy isolation...');
+    const adminWsUrl = `ws://127.0.0.1:${coordNode.port}/ws/discussion-admin`;
+
+    function openAdminTelemetryWs(wsEndpoint, token) {
+      return new Promise((resolve, reject) => {
+        const ws = new WebSocket(wsEndpoint);
+        const queue = [];
+        const waiters = [];
+
+        ws.on('message', (raw) => {
+          const msg = JSON.parse(raw.toString('utf8'));
+          const idx = waiters.findIndex((w) => w.predicate(msg));
+          if (idx !== -1) {
+            const w = waiters.splice(idx, 1)[0];
+            clearTimeout(w.timer);
+            w.resolve(msg);
+          } else {
+            queue.push(msg);
+          }
+        });
+
+        function nextMessage(predicate, timeoutMs = 5000) {
+          const qIdx = queue.findIndex(predicate);
+          if (qIdx !== -1) {
+            return Promise.resolve(queue.splice(qIdx, 1)[0]);
+          }
+          return new Promise((res, rej) => {
+            const timer = setTimeout(() => {
+              const i = waiters.findIndex((w) => w.resolve === res);
+              if (i !== -1) waiters.splice(i, 1);
+              rej(new Error(`Timed out waiting for Admin WS message (${timeoutMs}ms). Buffered: ${JSON.stringify(queue)}`));
+            }, timeoutMs);
+            waiters.push({ predicate, resolve: res, reject: rej, timer });
+          });
+        }
+
+        ws.once('error', reject);
+        ws.once('open', () => {
+          ws.send(JSON.stringify({ type: 'auth', token }));
+          resolve({
+            ws,
+            nextMessage,
+            send: (payload) => ws.send(JSON.stringify(payload)),
+            close: () => new Promise((res) => {
+              if (ws.readyState === WebSocket.CLOSED) return res();
+              ws.once('close', () => res());
+              ws.close();
+            })
+          });
+        });
+      });
+    }
+
+    // 9a: Invalid token must be rejected via auth:error and closed
+    const badAdminWs = await openAdminTelemetryWs(adminWsUrl, 'invalid.admin.jwt.token');
+    const badAuthMsg = await badAdminWs.nextMessage((m) => m.type === 'auth:error');
+    assert.equal(badAuthMsg.type, 'auth:error');
+    await badAdminWs.close();
+
+    // 9b: Valid admin token authenticates, activates cluster watch, and sends initial admin:telemetry
+    const adminWs = await openAdminTelemetryWs(adminWsUrl, bootData.token);
+    const okAuth = await adminWs.nextMessage((m) => m.type === 'auth:ok');
+    assert.equal(okAuth.type, 'auth:ok');
+    const initialTelemetry = await adminWs.nextMessage((m) => m.type === 'admin:telemetry');
+    assert.equal(initialTelemetry.summary.totalOnlineUsers, 0);
+
+    adminWs.send({ type: 'watch:keepalive', refresh: false });
+    const pongMsg = await adminWs.nextMessage((m) => m.type === 'pong');
+    assert.equal(pongMsg.type, 'pong');
+
+    // 9c: Populate all user states across Coord, W2, and W3 simultaneously
+    const tLobby = await connectClient(coordNode.wsUrl, { headers: { 'CF-IPCountry': 'GH' } });
+    tLobby.send({ type: 'set-username', username: 'AliceLobby' });
+    await tLobby.nextMessage((m) => m.type === 'username:accepted');
+
+    // Match two Random Connect users (one on W2, one on W3) with voice active + SDP traffic
+    const tMatch1 = await connectClient(w2Node.wsUrl, { headers: { 'CF-IPCountry': 'KE' } });
+    tMatch1.send({ type: 'set-username', username: 'CarolMatch' });
+    await tMatch1.nextMessage((m) => m.type === 'username:accepted');
+    tMatch1.send({ type: 'random:join' });
+    await tMatch1.nextMessage((m) => m.type === 'random:queued');
+
+    const tMatch2 = await connectClient(w3Node.wsUrl, { headers: { 'CF-IPCountry': 'ZA' } });
+    tMatch2.send({ type: 'set-username', username: 'DaveMatch' });
+    await tMatch2.nextMessage((m) => m.type === 'username:accepted');
+    tMatch2.send({ type: 'random:join' });
+
+    const matchedM1 = await tMatch1.nextMessage((m) => m.type === 'random:matched');
+    const matchedM2 = await tMatch2.nextMessage((m) => m.type === 'random:matched');
+    assert.equal(matchedM1.room.id, matchedM2.room.id);
+    const randRoomId = matchedM1.room.id;
+    const randPeerA = tMatch1;
+    const randPeerB = tMatch2;
+
+    // Enqueue a waiting user on W2 (stays in Random Queue)
+    const tQueue = await connectClient(w2Node.wsUrl, { headers: { 'CF-IPCountry': 'NG' } });
+    tQueue.send({ type: 'set-username', username: 'BobQueue' });
+    await tQueue.nextMessage((m) => m.type === 'username:accepted');
+    tQueue.send({ type: 'random:join' });
+    await tQueue.nextMessage((m) => m.type === 'random:queued');
+
+    // Exchange an SDP offer with secret token & toggle voiceJoined on one matched peer
+    randPeerA.send({
+      type: 'rtc:offer',
+      toId: randPeerB.clientId,
+      sdp: { type: 'offer', sdp: 'v=0\r\no=- 999 2 IN IP4 127.0.0.1\r\ns=SECRET_SDP_TOKEN_XYZ\r\n' }
+    });
+    await randPeerB.nextMessage((m) => m.type === 'rtc:offer');
+    randPeerA.send({ type: 'voice:state', voiceJoined: true, micActive: true, muted: false });
+
+    // Join Public Lounge on W3
+    const tLounge = await connectClient(w3Node.wsUrl);
+    tLounge.send({ type: 'set-username', username: 'EveLounge' });
+    await tLounge.nextMessage((m) => m.type === 'username:accepted');
+    tLounge.send({ type: 'room:join', roomId: 'public-lounge' });
+    await tLounge.nextMessage((m) => m.type === 'room:joined');
+
+    // Create a Public Custom Room on Coord
+    const tPubHost = await connectClient(coordNode.wsUrl);
+    tPubHost.send({ type: 'set-username', username: 'FrankPublic' });
+    await tPubHost.nextMessage((m) => m.type === 'username:accepted');
+    tPubHost.send({ type: 'room:create', name: 'Tech Creators Hub', access: 'public', topic: 'Open Source' });
+    const pubCreated = await tPubHost.nextMessage((m) => m.type === 'room:joined');
+    const pubRoomId = pubCreated.room.id;
+
+    // Create & join a Private Custom Room on W2 + W3 with voice active (must stay strictly hidden from Admin!)
+    const tPrivHost = await connectClient(w2Node.wsUrl);
+    tPrivHost.send({ type: 'set-username', username: 'AlicePriv' });
+    await tPrivHost.nextMessage((m) => m.type === 'username:accepted');
+    tPrivHost.send({ type: 'room:create', name: 'SecretPrivateBoard', access: 'private', topic: 'ConfidentialSalaryTopic' });
+    const privCreated = await tPrivHost.nextMessage((m) => m.type === 'room:joined');
+    const privRoomId = privCreated.room.id;
+
+    const tPrivGuest = await connectClient(w3Node.wsUrl);
+    tPrivGuest.send({ type: 'set-username', username: 'BobPrivGuest' });
+    await tPrivGuest.nextMessage((m) => m.type === 'username:accepted');
+    tPrivGuest.send({ type: 'room:join', roomId: privRoomId });
+    await tPrivGuest.nextMessage((m) => m.type === 'room:joined');
+    tPrivGuest.send({ type: 'voice:state', voiceJoined: true, micActive: true, muted: false });
+
+    // Wait for live pushed admin:telemetry frame reflecting full multi-worker state
+    const liveTelemetry = await adminWs.nextMessage(
+      (m) =>
+        m.type === 'admin:telemetry' &&
+        m.summary &&
+        m.summary.totalOnlineUsers === 8 &&
+        m.summary.lobbyUsersCount >= 1 &&
+        m.summary.queuedUsersCount >= 1 &&
+        m.summary.randomSessionUsersCount >= 2 &&
+        m.summary.publicRoomCount >= 1 &&
+        m.summary.customPublicRoomsCount >= 1 &&
+        m.summary.customPublicUsersCount >= 1 &&
+        m.summary.customPrivateRoomsCount >= 1 &&
+        m.summary.customPrivateUsersCount >= 2 &&
+        m.summary.voiceJoinedCount >= 2 &&
+        Array.isArray(m.activePublicRooms) &&
+        m.activePublicRooms.some((r) => r.id === pubRoomId),
+      7000
+    );
+
+    assert.equal(liveTelemetry.summary.totalOnlineUsers, 8);
+    assert.equal(liveTelemetry.summary.lobbyUsersCount, 1);
+    assert.equal(liveTelemetry.summary.queuedUsersCount, 1);
+    assert.equal(liveTelemetry.summary.randomSessionUsersCount, 2);
+    assert.equal(liveTelemetry.summary.publicRoomCount, 1);
+    assert.equal(liveTelemetry.summary.customPublicRoomsCount, 1);
+    assert.equal(liveTelemetry.summary.customPublicUsersCount, 1);
+    assert.equal(liveTelemetry.summary.customPrivateRoomsCount, 1);
+    assert.equal(liveTelemetry.summary.customPrivateUsersCount, 2);
+    assert.equal(liveTelemetry.summary.voiceJoinedCount, 2);
+
+    const publicEntry = liveTelemetry.activePublicRooms.find((r) => r.id === pubRoomId);
+    assert.ok(publicEntry, 'Public custom room must appear in activePublicRooms');
+    assert.equal(publicEntry.name, 'Tech Creators Hub');
+    assert.equal(publicEntry.topic, 'Open Source');
+    assert.equal(publicEntry.participantCount, 1);
+    assert.equal('hostName' in publicEntry, false, 'Public room listing must not expose hostName');
+    assert.equal('workerUrl' in publicEntry, false, 'Public room listing must not expose internal workerUrl');
+
+    // Also verify HTTP polling endpoint matches live telemetry & respects privacy
+    const httpWorkers = await fetch(`${coordNode.baseUrl}/api/discussion/workers`, { headers: adminHeaders }).then((r) => r.json());
+    assert.equal(httpWorkers.summary.totalOnlineUsers, 8);
+    assert.equal(httpWorkers.summary.customPrivateUsersCount, 2);
+
+    const serializedChecks = [JSON.stringify(liveTelemetry), JSON.stringify(httpWorkers)];
+    const forbiddenTerms = [
+      'SecretPrivateBoard',
+      'ConfidentialSalaryTopic',
+      privRoomId,
+      randRoomId,
+      'SECRET_SDP_TOKEN_XYZ',
+      'AliceLobby',
+      'BobQueue',
+      'CarolMatch',
+      'DaveMatch',
+      'EveLounge',
+      'FrankPublic',
+      'AlicePriv',
+      'BobPrivGuest',
+      tLobby.participantKey,
+      tPrivHost.participantKey,
+      tMatch1.participantKey,
+      tLobby.clientId,
+      tPrivHost.clientId,
+      tPrivGuest.clientId,
+      'Ghana',
+      'Nigeria'
+    ];
+    for (const payloadStr of serializedChecks) {
+      for (const term of forbiddenTerms) {
+        assert.equal(payloadStr.includes(term), false, `Admin telemetry must NEVER expose private term "${term}"`);
+      }
+    }
+
+    await adminWs.close();
+    await Promise.all([
+      tLobby.close(),
+      tQueue.close(),
+      tMatch1.close(),
+      tMatch2.close(),
+      tLounge.close(),
+      tPubHost.close(),
+      tPrivHost.close(),
+      tPrivGuest.close()
+    ]);
+
+    // 9d: Single-worker standalone telemetry (no external Workers configured)
+    const soloNode = await startNodeClusterMember({
+      workerId: 'local-primary',
+      isCoordinator: true,
+      allowInsecureLocalDev: true
+    });
+    try {
+      const soloBoot = await fetch(`${soloNode.baseUrl}/api/discussion/admin/bootstrap`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: 'SoloAdminPassword!123' })
+      }).then((r) => r.json());
+      const soloAdminWs = await openAdminTelemetryWs(`ws://127.0.0.1:${soloNode.port}/ws/discussion-admin`, soloBoot.token);
+      await soloAdminWs.nextMessage((m) => m.type === 'auth:ok');
+      const soloInit = await soloAdminWs.nextMessage((m) => m.type === 'admin:telemetry');
+      assert.equal(soloInit.summary.clusterActive, false);
+      assert.equal(soloInit.summary.totalWorkers, 1);
+
+      const s1 = await connectClient(soloNode.wsUrl);
+      s1.send({ type: 'set-username', username: 'SoloPublicUser' });
+      await s1.nextMessage((m) => m.type === 'username:accepted');
+      s1.send({ type: 'room:create', name: 'Solo Public Cafe', access: 'public', topic: 'Books' });
+      await s1.nextMessage((m) => m.type === 'room:joined');
+      s1.send({ type: 'voice:state', voiceJoined: true, micActive: true, muted: false });
+
+      const s2 = await connectClient(soloNode.wsUrl);
+      s2.send({ type: 'set-username', username: 'SoloPrivateUser' });
+      await s2.nextMessage((m) => m.type === 'username:accepted');
+      s2.send({ type: 'room:create', name: 'SoloHiddenRoom', access: 'private', topic: 'SecretSolo' });
+      await s2.nextMessage((m) => m.type === 'room:joined');
+
+      const soloLive = await soloAdminWs.nextMessage(
+        (m) =>
+          m.type === 'admin:telemetry' &&
+          m.summary &&
+          m.summary.totalOnlineUsers === 2 &&
+          m.summary.customPublicRoomsCount === 1 &&
+          m.summary.customPrivateRoomsCount === 1 &&
+          m.summary.voiceJoinedCount === 1,
+        5000
+      );
+      assert.equal(soloLive.activePublicRooms.length, 1);
+      assert.equal(soloLive.activePublicRooms[0].name, 'Solo Public Cafe');
+      const soloJson = JSON.stringify(soloLive);
+      assert.equal(soloJson.includes('SoloHiddenRoom'), false);
+      assert.equal(soloJson.includes('SecretSolo'), false);
+      assert.equal(soloJson.includes('SoloPublicUser'), false);
+      assert.equal(soloJson.includes('SoloPrivateUser'), false);
+
+      await soloAdminWs.close();
+      await s1.close();
+      await s2.close();
+    } finally {
+      await new Promise((r) => { soloNode.cluster.shutdown(); soloNode.server.closeAllConnections?.(); soloNode.server.close(r); });
+    }
+
     console.log('ALL MULTI-WORKER CLUSTER INTEGRATION TESTS PASSED!');
   } finally {
     await Promise.allSettled([

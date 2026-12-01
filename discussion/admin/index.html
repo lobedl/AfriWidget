@@ -96,6 +96,31 @@ button,input{font-family:inherit}
 .worker-error-box{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:0.5rem;padding:0.55rem 0.75rem;font-size:0.8125rem;font-weight:600}
 .empty-state{background:#ffffff;border:1px dashed #cbd5e1;border-radius:0.875rem;padding:2rem;text-align:center;color:#64748b}
 .help-note{font-size:0.78rem;color:#64748b;margin-top:0.5rem;line-height:1.45}
+
+.privacy-note{background:#ffffff;border:1px solid #cbd5e1;border-left:4px solid #000000;border-radius:0.75rem;padding:0.75rem 1rem;font-size:0.8125rem;color:#334155;margin-bottom:1.25rem}
+.privacy-note strong{color:#000000}
+.stream-pill{display:inline-flex;align-items:center;gap:0.4rem;font-size:0.75rem;font-weight:800;padding:0.25rem 0.65rem;border-radius:9999px;border:1px solid #cbd5e1;background:#ffffff;color:#334155}
+.stream-dot{width:8px;height:8px;border-radius:9999px;background:#94a3b8;display:inline-block}
+.stream-pill.live{background:#dcfce7;border-color:#86efac;color:#166534}
+.stream-pill.live .stream-dot{background:#16a34a}
+.stream-pill.connecting{background:#fefce8;border-color:#fde047;color:#713f12}
+.stream-pill.connecting .stream-dot{background:#eab308}
+.stream-pill.polling{background:#fffbeb;border-color:#fcd34d;color:#92400e}
+.stream-pill.polling .stream-dot{background:#d97706}
+
+.activity-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:0.75rem;margin-bottom:1.5rem}
+.activity-box{background:#ffffff;border:1px solid #e2e8f0;border-radius:0.75rem;padding:0.75rem 0.9rem}
+.activity-label{font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#64748b}
+.activity-value{font-size:1.25rem;font-weight:800;color:#000000;margin-top:0.15rem;font-variant-numeric:tabular-nums}
+.activity-sub{font-size:0.72rem;color:#64748b;margin-top:0.1rem}
+
+.public-spaces-card{margin-top:1.5rem}
+.public-rooms-list{display:flex;flex-direction:column;gap:0.625rem}
+.public-room-row{display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;background:#f8fafc;border:1px solid #e2e8f0;border-radius:0.625rem;padding:0.7rem 0.9rem}
+.public-room-main{min-width:0;flex:1}
+.public-room-name{font-size:0.9rem;font-weight:800;color:#000000}
+.public-room-topic{font-size:0.78rem;color:#475569;margin-top:0.1rem}
+.public-room-meta{display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -154,12 +179,20 @@ button,input{font-family:inherit}
   <section id="dashboardSection" style="display:none">
     <div id="secretWarningBanner" class="secret-warning" role="status" style="display:none"></div>
 
+    <div class="privacy-note" role="note">
+      <strong>Privacy Notice:</strong> Live telemetry displays aggregated connection counts, session states, and active public spaces only. Private conversations, chat messages, WebRTC voice audio, Random Connect pairings, private room details, usernames, and user IP addresses are never sent to Admin.
+    </div>
+
     <div class="toolbar">
       <div class="toolbar-left">
+        <span id="liveStreamBadge" class="stream-pill connecting">
+          <span class="stream-dot" aria-hidden="true"></span>
+          <span id="liveStreamText">Connecting Live Stream...</span>
+        </span>
         <span id="lastScanText">Checking cluster status...</span>
         <label class="auto-toggle">
           <input id="autoRefreshToggle" type="checkbox" checked />
-          Auto-refresh (10s)
+          Live telemetry stream
         </label>
       </div>
       <div class="toolbar-actions">
@@ -185,6 +218,44 @@ button,input{font-family:inherit}
       <div class="stat-card">
         <div class="stat-label">Active Public Spaces</div>
         <div id="statRooms" class="stat-value">0</div>
+      </div>
+    </div>
+
+    <div class="activity-strip" aria-label="Live user placement summary">
+      <div class="activity-box">
+        <div class="activity-label">In Lobby</div>
+        <div id="statLobbyUsers" class="activity-value">0</div>
+        <div class="activity-sub">Browsing / idle</div>
+      </div>
+      <div class="activity-box">
+        <div class="activity-label">Random Queue</div>
+        <div id="statQueuedUsers" class="activity-value">0</div>
+        <div class="activity-sub">Waiting to match</div>
+      </div>
+      <div class="activity-box">
+        <div class="activity-label">1-on-1 Sessions</div>
+        <div id="statRandomUsers" class="activity-value">0</div>
+        <div class="activity-sub">Random Connect calls</div>
+      </div>
+      <div class="activity-box">
+        <div class="activity-label">Public Lounge</div>
+        <div id="statPublicLoungeUsers" class="activity-value">0</div>
+        <div class="activity-sub">Open lounge users</div>
+      </div>
+      <div class="activity-box">
+        <div class="activity-label">Public Rooms</div>
+        <div id="statPublicCustomSummary" class="activity-value">0</div>
+        <div class="activity-sub">Open custom rooms</div>
+      </div>
+      <div class="activity-box">
+        <div class="activity-label">Private Rooms</div>
+        <div id="statPrivateRoomsSummary" class="activity-value">0</div>
+        <div class="activity-sub">Details hidden</div>
+      </div>
+      <div class="activity-box">
+        <div class="activity-label">Voice Active</div>
+        <div id="statVoiceUsers" class="activity-value">0</div>
+        <div class="activity-sub">Connected to audio</div>
       </div>
     </div>
 
@@ -214,14 +285,24 @@ button,input{font-family:inherit}
         </p>
       </section>
 
-      <section>
-        <div class="section-heading">
-          <h2>Registered Workers</h2>
-          <span id="workersCountBadge" class="count-pill">0 nodes</span>
-        </div>
-        <div id="actionFeedback" class="feedback-banner error" style="margin-bottom:0.875rem;margin-top:0" role="alert"></div>
-        <div id="workersListContainer" class="workers-list"></div>
-      </section>
+      <div>
+        <section>
+          <div class="section-heading">
+            <h2>Registered Workers</h2>
+            <span id="workersCountBadge" class="count-pill">0 nodes</span>
+          </div>
+          <div id="actionFeedback" class="feedback-banner error" style="margin-bottom:0.875rem;margin-top:0" role="alert"></div>
+          <div id="workersListContainer" class="workers-list"></div>
+        </section>
+
+        <section class="card public-spaces-card">
+          <div class="section-heading">
+            <h2>Active Public Spaces</h2>
+            <span id="publicSpacesBadge" class="count-pill">0 open</span>
+          </div>
+          <div id="publicRoomsListContainer" class="public-rooms-list"></div>
+        </section>
+      </div>
     </div>
   </section>
 </main>
