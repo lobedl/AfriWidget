@@ -1,0 +1,497 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import express from 'express';
+import WebSocket from 'ws';
+import {
+  buildSignedHeaders,
+  deriveSessionKeyFromSecret,
+  extractEnvWorkerConfigs,
+  getWorker1UrlConfig,
+  normalizeWorkerBaseUrl,
+  resolveCountryNameFromCode,
+  selectWorkerCandidates
+} from '../lib/multi-worker-shared.js';
+import { attachDiscussionServer } from '../lib/discussion-server.js';
+
+function startNodeClusterMember(options) {
+  return new Promise((resolve) => {
+    const app = express();
+    app.use(express.json());
+    const server = http.createServer(app);
+    const cluster = attachDiscussionServer(server, { env: {}, ...options });
+
+    app.get('/api/discussion/ice-config', async (req, res) => {
+      const cfg = await cluster.dispatchIceConfigForRequest(req);
+      res.json(cfg);
+    });
+    cluster.attachRoutes(app);
+
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      resolve({
+        port: addr.port,
+        baseUrl: `http://127.0.0.1:${addr.port}`,
+        wsUrl: `ws://127.0.0.1:${addr.port}/ws/discussion`,
+        app,
+        server,
+        cluster
+      });
+    });
+  });
+}
+
+function connectClient(wsUrl, options = {}) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(wsUrl, options.headers ? { headers: options.headers } : undefined);
+    const queue = [];
+    const waiters = [];
+
+    ws.on('message', (raw) => {
+      const msg = JSON.parse(raw.toString('utf8'));
+      const idx = waiters.findIndex((w) => w.predicate(msg));
+      if (idx !== -1) {
+        const w = waiters.splice(idx, 1)[0];
+        clearTimeout(w.timer);
+        w.resolve(msg);
+      } else {
+        queue.push(msg);
+      }
+    });
+
+    function nextMessage(predicate, timeoutMs = 5000) {
+      const qIdx = queue.findIndex(predicate);
+      if (qIdx !== -1) {
+        return Promise.resolve(queue.splice(qIdx, 1)[0]);
+      }
+      return new Promise((res, rej) => {
+        const timer = setTimeout(() => {
+          const i = waiters.findIndex((w) => w.resolve === res);
+          if (i !== -1) waiters.splice(i, 1);
+          rej(new Error(`Timed out waiting for WS message (${timeoutMs}ms). Buffered: ${JSON.stringify(queue)}`));
+        }, timeoutMs);
+        waiters.push({ predicate, resolve: res, reject: rej, timer });
+      });
+    }
+
+    function send(payload) {
+      ws.send(JSON.stringify(payload));
+    }
+
+    function close() {
+      return new Promise((res) => {
+        if (ws.readyState === WebSocket.CLOSED) return res();
+        ws.once('close', () => res());
+        ws.close();
+      });
+    }
+
+    ws.once('error', reject);
+    ws.once('open', async () => {
+      try {
+        const init = await nextMessage((m) => m.type === 'session:init');
+        resolve({ ws, clientId: init.clientId, workerId: init.workerId, initLobby: init.lobby, initMsg: init, nextMessage, send, close });
+      } catch (e) {
+        reject(e);
+      }
+    });
+  });
+}
+
+async function runTests() {
+  const SHARED_SECRET = 'test-cluster-secret-key-0123456789abcdef';
+  const WRONG_SECRET = 'attacker-wrong-secret-0123456789abcdef';
+
+  console.log('1. Testing SSRF URL validation & unlimited dynamic env worker discovery...');
+  assert.equal(normalizeWorkerBaseUrl('http://169.254.169.254/latest/meta-data').ok, false);
+  assert.equal(normalizeWorkerBaseUrl('https://10.0.0.5/').ok, false);
+  assert.equal(normalizeWorkerBaseUrl('https://user:pass@example.workers.dev').ok, false);
+  assert.equal(normalizeWorkerBaseUrl('http://127.0.0.1:8787', { allowInsecureLocalDev: false }).ok, false);
+
+  const validHttps = normalizeWorkerBaseUrl('https://afriwidget-w2.acct.workers.dev/ws/discussion');
+  assert.equal(validHttps.ok, true);
+  assert.equal(validHttps.httpOrigin, 'https://afriwidget-w2.acct.workers.dev');
+  assert.equal(validHttps.wsUrl, 'wss://afriwidget-w2.acct.workers.dev/ws/discussion');
+
+  const dynamicEnv = {
+    WORKER_1_URL: 'https://w1.acct1.workers.dev',
+    WORKER_1_LABEL: 'Legacy Label Ignored',
+    WORKER_2_URL: 'https://w2.acct2.workers.dev',
+    WORKER_2_SECRET: 'legacy-secret-ignored',
+    WORKER_9_URL: 'https://w9.acct9.workers.dev',
+    WORKER_15_URL: 'https://w15.acct15.workers.dev',
+    DISCUSSION_WORKER_URLS: 'https://w20.acct20.workers.dev, https://w21.acct21.workers.dev',
+    PRIMARY_WORKER_URL: 'https://legacy-primary.workers.dev',
+    COORDINATOR_URL: 'https://legacy-coord.workers.dev'
+  };
+  const discovered = extractEnvWorkerConfigs(dynamicEnv);
+  assert.equal(discovered.length, 4, 'Should discover only numbered WORKER_1_URL..WORKER_N_URL and ignore legacy env vars');
+  assert.deepEqual(
+    discovered.map((w) => w.workerNumber),
+    [1, 2, 9, 15],
+    'Should sort numbered workers numerically'
+  );
+  assert.equal(discovered[0].label, 'Worker 1 (Coordinator)');
+  assert.equal(discovered.find((w) => w.envKey === 'WORKER_15_URL')?.httpOrigin, 'https://w15.acct15.workers.dev');
+
+  const w1Cfg = getWorker1UrlConfig(dynamicEnv);
+  assert.equal(w1Cfg.ok, true);
+  assert.equal(w1Cfg.httpOrigin, 'https://w1.acct1.workers.dev');
+  const derivedSessionKey = await deriveSessionKeyFromSecret(SHARED_SECRET);
+  assert.equal(typeof derivedSessionKey, 'string');
+  assert.equal(derivedSessionKey.length, 64);
+
+  assert.equal(resolveCountryNameFromCode('GH'), 'Ghana');
+  assert.equal(resolveCountryNameFromCode('ng'), 'Nigeria');
+  assert.equal(resolveCountryNameFromCode('XX'), 'Unknown country');
+  assert.equal(resolveCountryNameFromCode('T1'), 'Unknown country');
+  assert.equal(resolveCountryNameFromCode(''), 'Unknown country');
+
+  // Test load balancer spread & offline exclusion
+  const lbList = [
+    { id: 'w1', wsUrl: 'wss://w1/ws/discussion', enabled: true, status: 'online', activeConnections: 180, maxConnections: 250 },
+    { id: 'w2', wsUrl: 'wss://w2/ws/discussion', enabled: true, status: 'online', activeConnections: 10, maxConnections: 250 },
+    { id: 'w3', wsUrl: 'wss://w3/ws/discussion', enabled: true, status: 'offline', activeConnections: 0, maxConnections: 250 }
+  ];
+  const picks = selectWorkerCandidates(lbList);
+  assert.equal(picks[0].id, 'w2', 'Least loaded healthy worker should be chosen first');
+  assert.equal(picks.some((p) => p.id === 'w3'), false, 'Offline worker must be excluded');
+
+  console.log('2. Starting 4-node multi-Worker cluster (Coordinator/Primary + Workers 2, 3, 4)...');
+  const coordNode = await startNodeClusterMember({
+    workerId: 'local-primary',
+    isCoordinator: true,
+    clusterSecret: SHARED_SECRET,
+    allowInsecureLocalDev: true
+  });
+  coordNode.cluster.attachRoutes; // already attached
+
+  const w2Node = await startNodeClusterMember({
+    workerId: 'w2_temp',
+    isCoordinator: false,
+    clusterSecret: SHARED_SECRET,
+    allowInsecureLocalDev: true
+  });
+  const w3Node = await startNodeClusterMember({
+    workerId: 'w3_temp',
+    isCoordinator: false,
+    clusterSecret: SHARED_SECRET,
+    allowInsecureLocalDev: true
+  });
+  const rogueNode = await startNodeClusterMember({
+    workerId: 'rogue',
+    isCoordinator: false,
+    clusterSecret: WRONG_SECRET,
+    allowInsecureLocalDev: true
+  });
+
+  try {
+    console.log('3. Testing admin auth gate, bootstrap lock, login, & cryptographic Worker verification...');
+    const statusBefore = await fetch(`${coordNode.baseUrl}/api/discussion/admin/status`).then((r) => r.json());
+    assert.equal(statusBefore.adminConfigured, false);
+
+    // Unauthenticated access rejected
+    const unauthRes = await fetch(`${coordNode.baseUrl}/api/discussion/workers`);
+    assert.equal(unauthRes.status, 401);
+
+    // Bootstrap once
+    const bootRes = await fetch(`${coordNode.baseUrl}/api/discussion/admin/bootstrap`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: 'SuperSecureClusterPassword123!' })
+    });
+    assert.equal(bootRes.status, 200);
+    const bootData = await bootRes.json();
+    assert.ok(bootData.token);
+
+    // Second bootstrap attempt blocked
+    const bootAgain = await fetch(`${coordNode.baseUrl}/api/discussion/admin/bootstrap`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: 'AnotherPassword123!' })
+    });
+    assert.equal(bootAgain.status, 409);
+
+    // Wrong password login rejected
+    const badLogin = await fetch(`${coordNode.baseUrl}/api/discussion/admin/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: 'wrong-password' })
+    });
+    assert.equal(badLogin.status, 401);
+
+    const adminHeaders = {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${bootData.token}`
+    };
+
+    // Unauthenticated /internal/* rejection & replay attack rejection
+    const unsignedVerify = await fetch(`${w2Node.baseUrl}/internal/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ challenge: 'abc' })
+    });
+    assert.equal(unsignedVerify.status, 401, 'Unsigned /internal/verify must be rejected');
+
+    const replayBody = JSON.stringify({ challenge: 'replay-test', workerId: 't', coordinatorUrl: '', selfWorkerUrl: w2Node.baseUrl });
+    const signedOnce = await buildSignedHeaders({
+      secret: SHARED_SECRET,
+      senderId: 'test',
+      method: 'POST',
+      pathAndQuery: '/internal/health',
+      bodyText: replayBody
+    });
+    const health1 = await fetch(`${w2Node.baseUrl}/internal/health`, { method: 'POST', headers: { ...signedOnce, 'Content-Type': 'application/json' }, body: replayBody });
+    assert.equal(health1.status, 200);
+    const healthReplay = await fetch(`${w2Node.baseUrl}/internal/health`, { method: 'POST', headers: { ...signedOnce, 'Content-Type': 'application/json' }, body: replayBody });
+    assert.equal(healthReplay.status, 401, 'Replayed HMAC nonce must be rejected');
+
+    // Registering rogue worker with wrong secret fails verification and stays unactivated
+    const rogueAdd = await fetch(`${coordNode.baseUrl}/api/discussion/workers`, {
+      method: 'POST',
+      headers: adminHeaders,
+      body: JSON.stringify({ url: rogueNode.baseUrl, label: 'Rogue Worker' })
+    });
+    assert.equal(rogueAdd.status, 422, 'Rogue Worker with wrong secret must fail ownership verification');
+
+    // Register Workers 2 and 3 legitimately
+    const addW2 = await fetch(`${coordNode.baseUrl}/api/discussion/workers`, {
+      method: 'POST',
+      headers: adminHeaders,
+      body: JSON.stringify({ url: w2Node.baseUrl, label: 'Account 2 EU', maxConnections: 250 })
+    });
+    assert.equal(addW2.status, 201);
+    const w2Reg = (await addW2.json()).worker;
+    assert.equal(w2Reg.status, 'online');
+
+    const addW3 = await fetch(`${coordNode.baseUrl}/api/discussion/workers`, {
+      method: 'POST',
+      headers: adminHeaders,
+      body: JSON.stringify({ url: w3Node.baseUrl, label: 'Account 3 US', maxConnections: 250 })
+    });
+    assert.equal(addW3.status, 201);
+    const w3Reg = (await addW3.json()).worker;
+    assert.equal(w3Reg.status, 'online');
+
+    // ice-config dispatches across multiple workers & never leaks secrets
+    const iceCfg = await fetch(`${coordNode.baseUrl}/api/discussion/ice-config`).then((r) => r.json());
+    assert.equal(iceCfg.wsMode, 'multi-worker');
+    assert.ok(iceCfg.wsCandidates.length >= 2);
+    assert.equal(JSON.stringify(iceCfg).includes(SHARED_SECRET), false);
+
+    console.log('4. Testing optional Anonymous Random Connect, partner-only country visibility & cross-Worker signaling...');
+    console.log('  4a: connecting Anonymous Random Connect clients with Cloudflare country headers...');
+    const anonGH = await connectClient(w2Node.wsUrl, { headers: { 'CF-IPCountry': 'GH' } });
+    const namedNG = await connectClient(w3Node.wsUrl, { headers: { 'CF-IPCountry': 'NG' } });
+    const anonUnknown = await connectClient(coordNode.wsUrl, { headers: { 'CF-IPCountry': 'XX' } });
+
+    // Privacy check: session:init must never expose the user's own country
+    assert.equal('country' in anonGH.initMsg, false);
+    assert.equal(JSON.stringify(anonGH.initMsg).includes('Ghana'), false);
+
+    // anonGH joins Random Connect immediately WITHOUT setting any username
+    anonGH.send({ type: 'random:join' });
+    await anonGH.nextMessage((m) => m.type === 'random:queued');
+
+    // anonUnknown joins Random Connect immediately WITHOUT setting any username -> matches anonGH across Workers
+    anonUnknown.send({ type: 'random:join' });
+    const matchAnonGH = await anonGH.nextMessage((m) => m.type === 'random:matched');
+    const matchAnonUnknown = await anonUnknown.nextMessage((m) => m.type === 'random:matched');
+
+    assert.equal(matchAnonGH.room.id, matchAnonUnknown.room.id);
+    const selfAtGH = matchAnonGH.room.participants.find((p) => p.id === anonGH.clientId);
+    const partnerAtGH = matchAnonGH.room.participants.find((p) => p.id === anonUnknown.clientId);
+    assert.equal(selfAtGH.username, 'Anonymous', 'User with no name defaults to Anonymous');
+    assert.equal('country' in selfAtGH, false, 'User must NEVER see their own country');
+    assert.equal(partnerAtGH.username, 'Anonymous');
+    assert.equal(partnerAtGH.country, 'Unknown country', 'Unresolvable country code XX must fall back to Unknown country');
+
+    const selfAtUnknown = matchAnonUnknown.room.participants.find((p) => p.id === anonUnknown.clientId);
+    const partnerAtUnknown = matchAnonUnknown.room.participants.find((p) => p.id === anonGH.clientId);
+    assert.equal('country' in selfAtUnknown, false, 'Second user must NEVER see their own country');
+    assert.equal(partnerAtUnknown.country, 'Ghana', 'Second user sees partner country Ghana');
+
+    // Leave & match anonGH (anonymous) with namedNG (Nigeria + custom username)
+    anonGH.send({ type: 'room:leave' });
+    await anonGH.nextMessage((m) => m.type === 'room:left');
+    await anonUnknown.nextMessage((m) => m.type === 'random:partner-left');
+    anonUnknown.send({ type: 'room:leave' });
+    await anonUnknown.nextMessage((m) => m.type === 'room:left');
+
+    anonGH.send({ type: 'random:join' });
+    await anonGH.nextMessage((m) => m.type === 'random:queued');
+    namedNG.send({ type: 'random:join', username: 'AdaezeNG', hasExplicitUsernameInput: true });
+    await namedNG.nextMessage((m) => m.type === 'username:accepted');
+    const matchAnonVsNamed1 = await anonGH.nextMessage((m) => m.type === 'random:matched');
+    const matchAnonVsNamed2 = await namedNG.nextMessage((m) => m.type === 'random:matched');
+    assert.equal(matchAnonVsNamed1.room.participants.find((p) => p.id === namedNG.clientId).username, 'AdaezeNG');
+    assert.equal(matchAnonVsNamed1.room.participants.find((p) => p.id === namedNG.clientId).country, 'Nigeria');
+    assert.equal('country' in matchAnonVsNamed1.room.participants.find((p) => p.id === anonGH.clientId), false);
+    assert.equal(matchAnonVsNamed2.room.participants.find((p) => p.id === anonGH.clientId).username, 'Anonymous');
+    assert.equal(matchAnonVsNamed2.room.participants.find((p) => p.id === anonGH.clientId).country, 'Ghana');
+    assert.equal('country' in matchAnonVsNamed2.room.participants.find((p) => p.id === namedNG.clientId), false);
+
+    anonGH.send({ type: 'room:leave' });
+    await anonGH.nextMessage((m) => m.type === 'room:left');
+    await namedNG.nextMessage((m) => m.type === 'random:partner-left');
+    namedNG.send({ type: 'room:leave' });
+    await namedNG.nextMessage((m) => m.type === 'room:left');
+    await Promise.all([anonGH.close(), namedNG.close(), anonUnknown.close()]);
+
+    console.log('  4b: connecting named WS clients across cluster...');
+    const userA = await connectClient(w2Node.wsUrl);
+    const userB = await connectClient(w3Node.wsUrl);
+    const observerC = await connectClient(coordNode.wsUrl);
+
+    console.log('  4c: setting usernames...');
+    userA.send({ type: 'set-username', username: 'AliceW2' });
+    await userA.nextMessage((m) => m.type === 'username:accepted');
+    userB.send({ type: 'set-username', username: 'BobW3' });
+    await userB.nextMessage((m) => m.type === 'username:accepted');
+    observerC.send({ type: 'set-username', username: 'CarolW1' });
+    await observerC.nextMessage((m) => m.type === 'username:accepted');
+
+    console.log('  4d: checking aggregated online user count...');
+    await new Promise((r) => setTimeout(r, 150));
+    const statsRes = await fetch(`${coordNode.baseUrl}/api/discussion/workers`, { headers: adminHeaders }).then((r) => r.json());
+    assert.equal(statsRes.summary.totalOnlineUsers, 3, 'Total online users across all Workers should equal 3');
+
+    console.log('  4e: matching A (W2) and B (W3)...');
+    userA.send({ type: 'random:join' });
+    await userA.nextMessage((m) => m.type === 'random:queued');
+    userB.send({ type: 'random:join' });
+
+    const matchA = await userA.nextMessage((m) => m.type === 'random:matched');
+    const matchB = await userB.nextMessage((m) => m.type === 'random:matched');
+    assert.equal(matchA.room.id, matchB.room.id);
+    assert.equal(matchA.room.participantCount, 2);
+    // Ensure internal worker URLs NEVER leak to browser clients
+    assert.equal(JSON.stringify(matchA.room).includes('127.0.0.1'), false);
+
+    console.log('  4f: relaying P2P WebRTC offer/answer...');
+    userA.send({
+      type: 'rtc:offer',
+      toId: userB.clientId,
+      sdp: { type: 'offer', sdp: 'v=0\r\no=- 12345 2 IN IP4 127.0.0.1\r\ns=-\r\n' }
+    });
+    const offerAtB = await userB.nextMessage((m) => m.type === 'rtc:offer');
+    assert.equal(offerAtB.fromId, userA.clientId);
+
+    userB.send({
+      type: 'rtc:answer',
+      toId: userA.clientId,
+      sdp: { type: 'answer', sdp: 'v=0\r\no=- 67890 2 IN IP4 127.0.0.1\r\ns=-\r\n' }
+    });
+    const answerAtA = await userA.nextMessage((m) => m.type === 'rtc:answer');
+    assert.equal(answerAtA.fromId, userB.clientId);
+
+    console.log('  4g: leaving Random Connect...');
+    userA.send({ type: 'room:leave' });
+    await userA.nextMessage((m) => m.type === 'room:left');
+    const partnerLeftAtB = await userB.nextMessage((m) => m.type === 'random:partner-left');
+    assert.equal(partnerLeftAtB.peerId, userA.clientId);
+    userB.send({ type: 'room:leave' });
+    await userB.nextMessage((m) => m.type === 'room:left');
+
+    console.log('5. Testing cross-Worker Public Lounge & Custom Room creation, moderation & host transfer...');
+    // Public Lounge: User A (W2) and User B (W3) join shared public-lounge
+    userA.send({ type: 'room:join', roomId: 'public-lounge' });
+    const pubA = await userA.nextMessage((m) => m.type === 'room:joined');
+    assert.equal(pubA.room.id, 'public-lounge');
+
+    userB.send({ type: 'room:join', roomId: 'public-lounge' });
+    const pubB = await userB.nextMessage((m) => m.type === 'room:joined');
+    assert.equal(pubB.room.participantCount, 2);
+
+    const peerJoinedAtA = await userA.nextMessage((m) => m.type === 'peer:joined');
+    assert.equal(peerJoinedAtA.participant.username, 'BobW3');
+
+    userA.send({ type: 'room:leave' });
+    await userA.nextMessage((m) => m.type === 'room:left');
+    userB.send({ type: 'room:leave' });
+    await userB.nextMessage((m) => m.type === 'room:left');
+
+    // Custom public room created on W2, discovered & joined from W3 (Bob) and Primary (Carol)
+    userA.send({ type: 'room:create', name: 'Global Study Group', access: 'public', topic: 'Math' });
+    const createdA = await userA.nextMessage((m) => m.type === 'room:joined');
+    const customRoomId = createdA.room.id;
+
+    const lobbyForB = await userB.nextMessage((m) => m.type === 'lobby:update' && Array.isArray(m.publicRooms) && m.publicRooms.some((r) => r.id === customRoomId));
+    assert.ok(lobbyForB.publicRooms.some((r) => r.id === customRoomId));
+
+    userB.send({ type: 'room:join', roomId: customRoomId });
+    const joinedB = await userB.nextMessage((m) => m.type === 'room:joined');
+    assert.equal(joinedB.room.participantCount, 2);
+
+    observerC.send({ type: 'room:join', roomId: customRoomId });
+    const joinedC = await observerC.nextMessage((m) => m.type === 'room:joined');
+    assert.equal(joinedC.room.participantCount, 3);
+
+    // Host on W2 mutes Bob on W3
+    userA.send({ type: 'host:mute', targetId: userB.clientId, muted: true });
+    const mutedAtB = await userB.nextMessage((m) => m.type === 'moderation:muted');
+    assert.equal(mutedAtB.muted, true);
+
+    // Host on W2 kicks Bob on W3
+    userA.send({ type: 'host:kick', targetId: userB.clientId });
+    const kickedAtB = await userB.nextMessage((m) => m.type === 'moderation:kicked');
+    assert.equal(kickedAtB.roomId, customRoomId);
+
+    // Host A leaves -> Carol (on Primary) is auto-promoted to host -> Carol closes room
+    userA.send({ type: 'room:leave' });
+    await userA.nextMessage((m) => m.type === 'room:left');
+    const hostTransferAtC = await observerC.nextMessage((m) => m.type === 'room:host-changed');
+    assert.equal(hostTransferAtC.creatorId, observerC.clientId);
+
+    observerC.send({ type: 'host:close' });
+    await observerC.nextMessage((m) => m.type === 'room:closed');
+
+    console.log('6. Testing Worker failure detection & automatic recovery + clean removal...');
+    // Take W3 offline cleanly
+    await userB.close();
+    await new Promise((res) => { w3Node.server.closeAllConnections?.(); w3Node.server.close(res); });
+
+    // Trigger 2 consecutive health checks -> W3 transitions to offline and removed from dispatch
+    await coordNode.cluster.runHealthCheckAllCoordinator(true);
+    await coordNode.cluster.runHealthCheckAllCoordinator(true);
+    const afterDown = await fetch(`${coordNode.baseUrl}/api/discussion/workers`, { headers: adminHeaders }).then((r) => r.json());
+    const downW3 = afterDown.workers.find((w) => w.id === w3Reg.id);
+    assert.equal(downW3.status, 'offline');
+    assert.ok(downW3.lastError);
+
+    // Verify dead worker isn't dispatched in ice-config
+    const iceAfterDown = await fetch(`${coordNode.baseUrl}/api/discussion/ice-config`).then((r) => r.json());
+    assert.equal(iceAfterDown.wsCandidates.some((c) => c.workerId === w3Reg.id), false);
+
+    // Recover W3 on the same port -> health check automatically restores it!
+    await new Promise((res) => w3Node.server.listen(w3Node.port, '127.0.0.1', res));
+    await coordNode.cluster.runHealthCheckAllCoordinator(true);
+    const afterRecover = await fetch(`${coordNode.baseUrl}/api/discussion/workers`, { headers: adminHeaders }).then((r) => r.json());
+    const recoveredW3 = afterRecover.workers.find((w) => w.id === w3Reg.id);
+    assert.equal(recoveredW3.status, 'online');
+
+    // Remove W2 via Admin API
+    const delRes = await fetch(`${coordNode.baseUrl}/api/discussion/workers/${w2Reg.id}`, {
+      method: 'DELETE',
+      headers: adminHeaders
+    });
+    assert.equal(delRes.status, 200);
+    const delData = await delRes.json();
+    assert.equal(delData.workers.some((w) => w.id === w2Reg.id), false);
+
+    await userA.close();
+    await observerC.close();
+    console.log('ALL MULTI-WORKER CLUSTER INTEGRATION TESTS PASSED!');
+  } finally {
+    await Promise.allSettled([
+      new Promise((r) => { coordNode.cluster.shutdown(); coordNode.server.closeAllConnections?.(); coordNode.server.close(r); }),
+      new Promise((r) => { w2Node.cluster.shutdown(); w2Node.server.closeAllConnections?.(); w2Node.server.close(r); }),
+      new Promise((r) => { w3Node.cluster.shutdown(); w3Node.server.closeAllConnections?.(); w3Node.server.close(r); }),
+      new Promise((r) => { rogueNode.cluster.shutdown(); rogueNode.server.closeAllConnections?.(); rogueNode.server.close(r); })
+    ]);
+  }
+}
+
+runTests().catch((err) => {
+  console.error('TEST FAILED:', err);
+  process.exit(1);
+});

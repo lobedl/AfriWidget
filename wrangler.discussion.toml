@@ -14,7 +14,3 @@ bindings = [
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["DiscussionHub"]
-
-# Optional STUN override (comma-separated stun: URLs). Leave empty for Google STUN defaults.
-[vars]
-STUN_URLS = ""

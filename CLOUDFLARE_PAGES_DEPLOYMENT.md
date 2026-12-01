@@ -91,9 +91,6 @@ bindings = [
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["DiscussionHub"]
-
-[vars]
-STUN_URLS = ""
 ```
 
 ### 2. Cloudflare Pages (`wrangler.toml`)
@@ -117,19 +114,25 @@ If configuring bindings manually in the Cloudflare Pages Dashboard (**Settings**
 ### 4. Environment Variables & Secrets
 In **Cloudflare Pages** → **Settings** → **Environment Variables**:
 
-#### AI Assistant & Writing Tools
-- `GROQ_API_KEY`: Primary Groq API key for realtime AI responses.
-- `GROQ_KEY_1` .. `GROQ_KEY_5`: (Optional) Fallback Groq API keys for automatic failover.
-- `GEMINI_API_KEY`: (Optional) Secondary fallback if Groq keys are exhausted.
+#### AI Insight
+- `GROQ_API_KEY`: Groq API key for realtime AI responses.
 
 #### Contact Form
 - `RESEND_API_KEY`: Resend API key for contact form submission.
-- `CONTACT_EMAIL`: (Optional) Primary destination email address (defaults to `hello@afriwidget.com`).
-- `RESEND_FROM_EMAIL`: (Optional) Verified sender email (defaults to `AfriWidget Contact <contact@afriwidget.com>`).
 
-#### Live Discussion (Optional Overrides)
-- `STUN_URLS`: (Optional) Comma-separated `stun:`/`stuns:` URLs override for STUN-only peer-to-peer WebRTC (defaults to Google public STUN servers).
-- `DISCUSSION_WS_URL`: (Optional) Only needed if you intentionally want browsers to connect directly to `wss://afriwidget-discussion-ws.<your-subdomain>.workers.dev/ws/discussion` instead of the default same-origin `wss://afriwidget.com/ws/discussion` service binding.
+#### Live Discussion & Random Connect (Required)
+- `WORKER_CLUSTER_SECRET`: One shared authentication secret set on Cloudflare Pages and every participating Discussion Worker (across one or more Cloudflare accounts).
+- `DISCUSSION_ADMIN_PASSWORD`: Password for `/discussion/admin/`.
+- `WORKER_1_URL`: URL of the first Discussion Worker, which acts as the cluster coordinator.
+
+#### Additional Optional Workers
+- `WORKER_2_URL`, `WORKER_3_URL`, `WORKER_4_URL`, ...: Optional URLs for additional Workers (or register them dynamically inside `/discussion/admin/` using the same `WORKER_CLUSTER_SECRET`).
+
+### 5. Scaling Across Multiple Cloudflare Accounts
+1. Deploy the exact same Worker code (`wrangler.discussion.toml` + `workers/discussion-worker.js`) onto any new Cloudflare account.
+2. Add the same `WORKER_CLUSTER_SECRET` to that Worker's Settings → Variables and Secrets.
+3. Open `https://<your-site>/discussion/admin/`, sign in with `DISCUSSION_ADMIN_PASSWORD`, and enter the new Worker URL (`https://<worker>.<subdomain>.workers.dev`) — or set `WORKER_2_URL`, `WORKER_3_URL`, ... in environment settings.
+4. AfriWidget automatically verifies cryptographic ownership and health, adds the Worker to the central registry, and distributes incoming Random Connect, Public Lounge, and custom room users across all online Workers without touching frontend code or redeploying Pages.
 
 ---
 

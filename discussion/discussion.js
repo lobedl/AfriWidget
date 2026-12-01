@@ -21,6 +21,8 @@
   const state = {
     ws: null,
     wsUrl: null,
+    wsCandidates: [],
+    wsCandidateIndex: 0,
     wsConfigured: false,
     wsMode: 'same-origin',
     wsDiagnostic: null,
@@ -28,8 +30,10 @@
     wsTrySameOriginFallback: false,
     wsHandshakeTimer: null,
     wsOpenedOnce: false,
+    wsConsecutiveFailures: 0,
     wsLastTarget: '',
     wsLastError: '',
+    isUnloading: false,
     iceServers: DEFAULT_ICE_SERVERS,
     iceServersLoadedAt: 0,
     stunSource: 'default-google-stun',
@@ -342,6 +346,8 @@
     // iPhone Call UI elements
     callTimer: document.getElementById('callTimer'),
     callPartnerName: document.getElementById('callPartnerName'),
+    callPartnerCountry: document.getElementById('callPartnerCountry'),
+    callPartnerCountryText: document.getElementById('callPartnerCountryText'),
     callPartnerInitials: document.getElementById('callPartnerInitials'),
     callPartnerStatus: document.getElementById('callPartnerStatus'),
     callAvatarRing: document.getElementById('callAvatarRing'),
@@ -444,7 +450,9 @@
     if (state.connected) {
       els.connStatusDot.className = 'status-dot online';
       els.connStatusText.textContent = state.wsPrimaryFailed && state.wsTrySameOriginFallback
-        ? 'Connected via local server (configured DISCUSSION_WS_URL failed)'
+        ? (state.wsMode === 'multi-worker'
+          ? 'Connected to live server via automatic failover'
+          : 'Connected via local fallback server')
         : 'Connected to live server';
     } else if (state.wsLastError) {
       els.connStatusDot.className = 'status-dot offline';
@@ -523,7 +531,7 @@
         els.activeUserBadge.appendChild(strong);
         els.activeUserBadge.classList.add('active');
       } else {
-        els.activeUserBadge.textContent = 'Pick a temporary name to start matching.';
+        els.activeUserBadge.textContent = 'Optional — enter a name below or match right away as Anonymous.';
         els.activeUserBadge.classList.remove('active');
       }
       syncRandomNameButtonLabel();
@@ -852,6 +860,10 @@
       if (els.callPartnerInitials && !partner) {
         els.callPartnerInitials.textContent = '--';
       }
+      if (els.callPartnerCountry && !partner) {
+        els.callPartnerCountry.style.display = 'none';
+        if (els.callPartnerCountryText) els.callPartnerCountryText.textContent = '';
+      }
       if (els.callPartnerStatus) {
         els.callPartnerStatus.textContent = 'Partner disconnected · Tap Next Match or End Call';
       }
@@ -865,14 +877,24 @@
       return;
     }
 
+    const partnerName = partner.username || 'Anonymous';
+    const partnerCountry = (typeof partner.country === 'string' && partner.country.trim())
+      ? partner.country.trim()
+      : 'Unknown country';
+
     if (els.callAvatarRing) {
       els.callAvatarRing.classList.remove('is-ended');
     }
     if (els.callPartnerName) {
-      els.callPartnerName.textContent = partner.username;
+      els.callPartnerName.textContent = partnerName;
+    }
+    if (els.callPartnerCountry && els.callPartnerCountryText) {
+      els.callPartnerCountryText.textContent = partnerCountry;
+      els.callPartnerCountry.setAttribute('aria-label', 'Partner country: ' + partnerCountry);
+      els.callPartnerCountry.style.display = 'inline-flex';
     }
     if (els.callPartnerInitials) {
-      els.callPartnerInitials.textContent = getInitials(partner.username);
+      els.callPartnerInitials.textContent = getInitials(partnerName);
     }
 
     const voiceState = getAggregateVoiceStatus();
@@ -882,7 +904,7 @@
     } else if (voiceState.phase === 'error' || voiceState.phase === 'failed') {
       statusLine = 'Connection interrupted';
     } else if (partner.speaking) {
-      statusLine = partner.username + ' is speaking...';
+      statusLine = partnerName + ' is speaking...';
     } else if (voiceState.phase === 'connecting' && !partner.micActive && !state.micActive) {
       statusLine = 'Establishing peer-to-peer connection...';
     } else if (partner.micActive && !partner.muted) {
@@ -2529,7 +2551,7 @@
       els.chatMessages.textContent = '';
       if (roomSnapshot.mode === 'random') {
         const partner = (roomSnapshot.participants || []).find((p) => p.id !== state.clientId);
-        const partnerLabel = partner ? partner.username : 'your partner';
+        const partnerLabel = (partner && partner.username) ? partner.username : 'Anonymous';
         appendLocalSystemMessage('Connected 1-on-1 with ' + partnerLabel + '. Voice and messages are sent directly peer-to-peer.');
       } else {
         appendLocalSystemMessage('Joined "' + roomSnapshot.name + '". Voice and messages are sent directly peer-to-peer.');
@@ -2586,6 +2608,10 @@
     state.unreadMessages = 0;
     updateUnreadBadges();
     state.participants.clear();
+    if (els.callPartnerCountry) {
+      els.callPartnerCountry.style.display = 'none';
+      if (els.callPartnerCountryText) els.callPartnerCountryText.textContent = '';
+    }
     const basePath = getPageBasePath();
     try {
       if (window.location.search || window.location.pathname.indexOf('/discussion/room/') === 0) {
@@ -2623,10 +2649,14 @@
       }
 
       case 'username:accepted': {
-        state.username = msg.username;
-        if (els.usernameInput) els.usernameInput.value = msg.username;
+        state.username = msg.username || '';
+        if (els.usernameInput) els.usernameInput.value = state.username;
         try {
-          sessionStorage.setItem(STORAGE_USERNAME_KEY, msg.username);
+          if (state.username) {
+            sessionStorage.setItem(STORAGE_USERNAME_KEY, state.username);
+          } else {
+            sessionStorage.removeItem(STORAGE_USERNAME_KEY);
+          }
         } catch {
           // ignore storage quota errors
         }
@@ -2689,7 +2719,10 @@
 
       case 'peer:joined': {
         if (!state.room || msg.roomId !== state.room.id || !msg.participant) return;
-        state.participants.set(msg.participant.id, msg.participant);
+        const incoming = msg.participant.id === state.clientId && msg.participant.country
+          ? { ...msg.participant, country: undefined }
+          : msg.participant;
+        state.participants.set(msg.participant.id, incoming);
         renderParticipants();
         renderChatAvailability();
         if (msg.participant.id !== state.clientId) {
@@ -2724,7 +2757,14 @@
 
       case 'participant:updated': {
         if (!state.room || msg.roomId !== state.room.id || !msg.participant) return;
-        state.participants.set(msg.participant.id, msg.participant);
+        const existing = state.participants.get(msg.participant.id);
+        const merged = { ...msg.participant };
+        if (msg.participant.id === state.clientId) {
+          delete merged.country;
+        } else if (!merged.country && existing && existing.country) {
+          merged.country = existing.country;
+        }
+        state.participants.set(msg.participant.id, merged);
         if (msg.previousUsername && msg.previousUsername !== msg.participant.username) {
           appendLocalSystemMessage(msg.previousUsername + ' changed their display name to ' + msg.participant.username + '.');
         }
@@ -2848,7 +2888,7 @@
       } catch {
         // keep default
       }
-      return 'Live server handshake blocked by preview auth on ' + configuredHost + ' (and same-origin /ws/discussion on ' + targetHost + ' is unavailable). Set DISCUSSION_WS_URL to your public wss://<host>/ws/discussion URL.';
+      return 'Live server handshake blocked by preview auth on ' + configuredHost + ' (and same-origin /ws/discussion on ' + targetHost + ' is unavailable). Configure WORKER_1_URL with your public Worker URL.';
     }
     if (code === 1013) {
       return 'Live discussion signaling at ' + targetHost + ' is temporarily busy or reached its free-tier limit (code 1013). Retrying shortly...';
@@ -2857,7 +2897,7 @@
       return 'Live signaling message exceeded size limit on ' + targetHost + ' (code 1009). Reconnecting...';
     }
     if (!state.wsConfigured) {
-      return 'Live WebSocket signaling unreachable at ' + targetHost + '/ws/discussion (code ' + (code || 'error') + '). Ensure Cloudflare DISCUSSION_WORKER service binding or DISCUSSION_WS_URL is configured.';
+      return 'Live WebSocket signaling unreachable at ' + targetHost + '/ws/discussion (code ' + (code || 'error') + '). Ensure WORKER_1_URL or Cloudflare DISCUSSION_WORKER service binding is configured.';
     }
     if (state.wsPrimaryFailed && state.wsUrl && targetUrl !== state.wsUrl) {
       return 'Cannot reach live server at ' + state.wsUrl + ' or fallback ' + targetHost + ' (WebSocket ' + (code ? 'code ' + code : 'handshake error') + '). Retrying...';
@@ -2865,38 +2905,86 @@
     return 'Cannot reach live server at ' + targetHost + ' (WebSocket ' + (code ? 'code ' + code : 'handshake error') + (reason ? ': ' + reason : '') + (wasClean === false ? ', connection dropped' : '') + '). Retrying...';
   }
 
+  function getWsTargetCandidates() {
+    const wsProtocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+    const sameOriginUrl = wsProtocol + window.location.host + '/ws/discussion';
+    const targets = [];
+    const seen = new Set();
+
+    function pushTarget(u) {
+      const resolved = u || sameOriginUrl;
+      if (!seen.has(resolved)) {
+        seen.add(resolved);
+        targets.push(resolved);
+      }
+    }
+
+    if (Array.isArray(state.wsCandidates) && state.wsCandidates.length > 0) {
+      for (let i = 0; i < state.wsCandidates.length; i++) {
+        const entry = state.wsCandidates[i];
+        if (entry && typeof entry === 'object') {
+          pushTarget(entry.wsUrl || sameOriginUrl);
+        } else if (typeof entry === 'string') {
+          pushTarget(entry);
+        }
+      }
+    } else if (state.wsUrl) {
+      pushTarget(state.wsUrl);
+    }
+
+    pushTarget(sameOriginUrl);
+    return { sameOriginUrl, targets };
+  }
+
   function connectWebSocket() {
+    if (state.isUnloading) {
+      return;
+    }
     if (state.ws && (state.ws.readyState === WebSocket.OPEN || state.ws.readyState === WebSocket.CONNECTING)) {
       return;
     }
 
-    const wsProtocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
-    const sameOriginUrl = wsProtocol + window.location.host + '/ws/discussion';
-    const targetUrl = (state.wsTrySameOriginFallback || !state.wsUrl) ? sameOriginUrl : state.wsUrl;
+    const { sameOriginUrl, targets } = getWsTargetCandidates();
+    if (state.wsCandidateIndex >= targets.length) {
+      state.wsCandidateIndex = 0;
+    }
+    const targetUrl = state.wsTrySameOriginFallback
+      ? sameOriginUrl
+      : (targets[state.wsCandidateIndex] || state.wsUrl || sameOriginUrl);
     state.wsLastTarget = targetUrl;
     let openedThisAttempt = false;
     let errorSeenThisAttempt = false;
 
-    rtcLog('ws', { event: 'connecting', targetUrl, sameOriginFallback: state.wsTrySameOriginFallback });
+    rtcLog('ws', { event: 'connecting', targetUrl, candidateIndex: state.wsCandidateIndex, totalCandidates: targets.length });
 
     try {
       const ws = new WebSocket(targetUrl);
       state.ws = ws;
       clearWsHandshakeTimer();
       state.wsHandshakeTimer = setTimeout(() => {
+        if (state.isUnloading) return;
         if (!openedThisAttempt && state.ws === ws && ws.readyState === WebSocket.CONNECTING) {
+          const hasFallbackCandidate = targets.length > 1 && state.wsCandidateIndex + 1 < targets.length;
+          const isPersistentFailure = !hasFallbackCandidate && state.wsConsecutiveFailures >= 1;
           const timeoutMsg = 'Live server connection timed out after ' + (WS_HANDSHAKE_TIMEOUT_MS / 1000) + 's connecting to ' + targetUrl + '.';
           state.wsLastError = timeoutMsg;
-          rtcLog('ws', { event: 'handshake_timeout', targetUrl }, 'error');
+          rtcLog('ws', { event: 'handshake_timeout', targetUrl }, isPersistentFailure ? 'error' : 'warn');
           updateConnectionUI();
-          showNotice(timeoutMsg, 'error');
+          if (isPersistentFailure) {
+            showNotice(timeoutMsg, 'error');
+          }
           try { ws.close(); } catch {}
         }
       }, WS_HANDSHAKE_TIMEOUT_MS);
 
       ws.addEventListener('open', () => {
+        if (state.isUnloading || state.ws !== ws) {
+          try { ws.close(1000, 'Stale socket'); } catch {}
+          return;
+        }
         openedThisAttempt = true;
         state.wsOpenedOnce = true;
+        state.wsConsecutiveFailures = 0;
         clearWsHandshakeTimer();
         state.connected = true;
         state.wsLastError = '';
@@ -2913,6 +3001,7 @@
       });
 
       ws.addEventListener('message', (event) => {
+        if (state.isUnloading || state.ws !== ws) return;
         try {
           const parsed = JSON.parse(event.data);
           handleWsEvent(parsed);
@@ -2922,12 +3011,18 @@
       });
 
       ws.addEventListener('error', () => {
+        if (state.isUnloading || state.ws !== ws) return;
         errorSeenThisAttempt = true;
-        rtcLog('ws', { event: 'error', targetUrl, openedThisAttempt }, 'error');
+        const hasFallbackCandidate = !openedThisAttempt && targets.length > 1 && state.wsCandidateIndex + 1 < targets.length;
+        const logLevel = (openedThisAttempt || hasFallbackCandidate || state.wsConsecutiveFailures < 1) ? 'warn' : 'error';
+        rtcLog('ws', { event: 'error', targetUrl, openedThisAttempt }, logLevel);
       });
 
       ws.addEventListener('close', (event) => {
         clearWsHandshakeTimer();
+        if (state.ws === ws) {
+          state.ws = null;
+        }
         state.connected = false;
         if (state.heartbeatTimer) {
           clearInterval(state.heartbeatTimer);
@@ -2935,19 +3030,31 @@
         }
         stopQueueTimer();
 
+        if (state.isUnloading) {
+          return;
+        }
+
         const code = event && typeof event.code === 'number' ? event.code : 0;
         const reason = event && event.reason ? String(event.reason) : '';
         const wasClean = Boolean(event && event.wasClean);
+        const isGracefulRestart = code === 1000 || code === 1001 || code === 1012;
 
-        rtcLog('ws', { event: 'close', targetUrl, code, reason, wasClean, openedThisAttempt, errorSeenThisAttempt }, openedThisAttempt ? 'warn' : 'error');
+        if (!openedThisAttempt && !isGracefulRestart) {
+          state.wsConsecutiveFailures += 1;
+        }
 
-        const hadPrimaryUrl = Boolean(state.wsUrl && state.wsUrl !== sameOriginUrl);
-        if (!openedThisAttempt && hadPrimaryUrl && !state.wsTrySameOriginFallback) {
+        const canRotateCandidate = !openedThisAttempt && targets.length > 1 && state.wsCandidateIndex + 1 < targets.length;
+        const closeLogLevel = (isGracefulRestart || openedThisAttempt || canRotateCandidate || state.wsConsecutiveFailures < 2) ? 'warn' : 'error';
+        rtcLog('ws', { event: 'close', targetUrl, code, reason, wasClean, openedThisAttempt, errorSeenThisAttempt }, closeLogLevel);
+
+        if (canRotateCandidate) {
+          state.wsCandidateIndex += 1;
           state.wsPrimaryFailed = true;
-          state.wsTrySameOriginFallback = true;
+          const nextUrl = targets[state.wsCandidateIndex];
+          state.wsTrySameOriginFallback = nextUrl === sameOriginUrl;
           const diagMsg = formatWsFailureMessage(targetUrl, code, reason, wasClean);
           state.wsLastError = diagMsg;
-          rtcLog('ws', { event: 'trying_same_origin_fallback', fallbackUrl: sameOriginUrl }, 'warn');
+          rtcLog('ws', { event: 'failover_next_candidate', nextUrl, candidateIndex: state.wsCandidateIndex }, 'warn');
           updateConnectionUI();
           if (!state.reconnectTimer) {
             state.reconnectTimer = setTimeout(() => {
@@ -2958,25 +3065,34 @@
           return;
         }
 
-        if (!openedThisAttempt || errorSeenThisAttempt || state.room) {
-          const diagMsg = formatWsFailureMessage(targetUrl, code, reason, wasClean);
+        const shouldAlertUser = Boolean(state.room) || (!openedThisAttempt && !isGracefulRestart && state.wsConsecutiveFailures >= 2);
+        if (shouldAlertUser) {
+          const diagMsg = isGracefulRestart && state.room
+            ? 'Live server restarted during your session. Reconnecting...'
+            : formatWsFailureMessage(targetUrl, code, reason, wasClean);
           state.wsLastError = diagMsg;
           if (state.room) {
             resetActiveRoomState(false);
           }
-          showNotice(diagMsg, 'error');
+          showNotice(diagMsg, isGracefulRestart ? 'warn' : 'error');
+        } else if (openedThisAttempt || isGracefulRestart) {
+          state.wsLastError = '';
         }
         updateConnectionUI();
 
         if (!state.reconnectTimer) {
           const isBusyOrQuota = code === 1013 || code === 1008;
           const maxBackoff = isBusyOrQuota ? 30000 : RECONNECT_MAX_MS;
-          const waitMs = isBusyOrQuota ? Math.max(state.reconnectDelay, 5000) : state.reconnectDelay;
-          state.reconnectTimer = setTimeout(() => {
+          const waitMs = isGracefulRestart ? 350 : (isBusyOrQuota ? Math.max(state.reconnectDelay, 5000) : state.reconnectDelay);
+          state.reconnectTimer = setTimeout(async () => {
             state.reconnectTimer = null;
-            state.reconnectDelay = Math.min(waitMs * 1.5, maxBackoff);
-            if (state.wsPrimaryFailed && state.wsTrySameOriginFallback && !state.wsOpenedOnce) {
-              state.wsTrySameOriginFallback = false;
+            state.reconnectDelay = isGracefulRestart ? 1000 : Math.min(waitMs * 1.5, maxBackoff);
+            state.wsCandidateIndex = 0;
+            state.wsTrySameOriginFallback = false;
+            try {
+              await loadIceConfig(true);
+            } catch {
+              // keep previous candidates on network error
             }
             connectWebSocket();
           }, waitMs);
@@ -2984,6 +3100,7 @@
       });
     } catch (err) {
       clearWsHandshakeTimer();
+      state.wsConsecutiveFailures += 1;
       const errMsg = 'WebSocket initialization failed: ' + (err && err.message ? err.message : String(err));
       state.wsLastError = errMsg;
       rtcLog('ws', { event: 'constructor_error', targetUrl, error: errMsg }, 'error');
@@ -3020,9 +3137,9 @@
         state.wsConfigured = Boolean(cfg.wsConfigured);
         state.wsMode = cfg.wsMode || (cfg.wsUrl ? 'external' : 'same-origin');
         state.wsDiagnostic = cfg.wsDiagnostic || null;
-        if (cfg.wsUrl) {
-          state.wsUrl = cfg.wsUrl;
-        }
+        state.wsUrl = cfg.wsUrl || null;
+        state.wsCandidates = Array.isArray(cfg.wsCandidates) ? cfg.wsCandidates : [];
+        state.wsCandidateIndex = 0;
         rtcLog('ice-config', {
           iceMode: 'stun-only',
           stunSource: state.stunSource,
@@ -3030,6 +3147,7 @@
           wsMode: state.wsMode,
           wsDiagnostic: state.wsDiagnostic,
           wsUrl: state.wsUrl || 'same-origin /ws/discussion',
+          wsCandidatesCount: state.wsCandidates.length,
           iceServers: sanitizeIceServersForLog(state.iceServers)
         }, 'info');
         updateConnectionUI();
@@ -3122,6 +3240,12 @@
           if (labelEl) labelEl.textContent = 'Save';
           return;
         }
+        if (getPageMode() === 'random' && !val) {
+          if (!sendWs({ type: 'set-username', username: '' })) {
+            showNotice('Connecting to live server, please try again in a moment.', 'warn');
+          }
+          return;
+        }
         if (val.length < 2) {
           showNotice('Display name must be at least 2 characters.', 'warn');
           els.usernameInput.focus();
@@ -3152,8 +3276,12 @@
           showNotice(state.wsLastError || 'Connecting to live server, please try again in a moment.', state.wsLastError ? 'error' : 'warn');
           return;
         }
-        const action = () => sendWs({ type: 'random:join' });
-        if (ensureUsername(action)) action();
+        const candidate = String(els.usernameInput ? els.usernameInput.value : '').trim();
+        sendWs({
+          type: 'random:join',
+          username: candidate,
+          hasExplicitUsernameInput: Boolean(els.usernameInput)
+        });
       });
     }
 
@@ -3436,16 +3564,35 @@
       });
     }
 
-    window.addEventListener('beforeunload', () => {
+    function teardownConnectionForUnload() {
+      state.isUnloading = true;
+      clearWsHandshakeTimer();
+      if (state.reconnectTimer) {
+        clearTimeout(state.reconnectTimer);
+        state.reconnectTimer = null;
+      }
+      if (state.heartbeatTimer) {
+        clearInterval(state.heartbeatTimer);
+        state.heartbeatTimer = null;
+      }
       try {
         if (state.localStream) {
           state.localStream.getTracks().forEach((t) => t.stop());
         }
-        if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+        if (state.ws && (state.ws.readyState === WebSocket.OPEN || state.ws.readyState === WebSocket.CONNECTING)) {
           state.ws.close(1000, 'Page unload');
         }
       } catch {
         // ignore unload errors
+      }
+    }
+
+    window.addEventListener('beforeunload', teardownConnectionForUnload);
+    window.addEventListener('pagehide', teardownConnectionForUnload);
+    window.addEventListener('pageshow', (event) => {
+      if (event && event.persisted && state.isUnloading) {
+        state.isUnloading = false;
+        connectWebSocket();
       }
     });
   }

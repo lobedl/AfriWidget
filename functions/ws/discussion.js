@@ -38,7 +38,14 @@ export async function onRequest(context) {
   }
 
   try {
-    return await env.DISCUSSION_WORKER.fetch(request);
+    let forwardRequest = request;
+    const cfCountry = request.cf && typeof request.cf.country === 'string' ? request.cf.country.trim() : '';
+    if (cfCountry && !request.headers.get('cf-ipcountry')) {
+      const headers = new Headers(request.headers);
+      headers.set('CF-IPCountry', cfCountry);
+      forwardRequest = new Request(request, { headers });
+    }
+    return await env.DISCUSSION_WORKER.fetch(forwardRequest);
   } catch (err) {
     const msg = String(err && err.message ? err.message : err || '');
     const isQuota = /quota|exceeded|limit|overload|1102|429/i.test(msg);

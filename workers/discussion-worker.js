@@ -1,4 +1,29 @@
 import { DurableObject } from 'cloudflare:workers';
+import {
+  DEFAULT_RANDOM_USERNAME,
+  DEFAULT_WORKER_MAX_CONNECTIONS,
+  UNKNOWN_COUNTRY_LABEL,
+  buildSignedHeaders,
+  clampMaxConnections,
+  constantTimeEqualStrings,
+  deriveSessionKeyFromSecret,
+  deriveWorkerIdFromUrl,
+  detectCountryFromRequest,
+  extractEnvWorkerConfigs,
+  getEnvValue,
+  getWorker1UrlConfig,
+  hashPasswordPbkdf2,
+  hmacSha256Hex,
+  mintAdminToken,
+  normalizeWorkerBaseUrl,
+  randomHex,
+  sanitizeWorkerLabel,
+  selectWorkerCandidates,
+  signedWorkerFetch,
+  verifyAdminToken,
+  verifyPasswordPbkdf2,
+  verifySignedRequest
+} from '../lib/multi-worker-shared.js';
 
 const PUBLIC_ROOM_ID = 'public-lounge';
 const MAX_ROOM_PARTICIPANTS = 30;
@@ -16,7 +41,12 @@ const DEFAULT_STUN_URLS = [
   'stun:stun.l.google.com:19302',
   'stun:stun1.l.google.com:19302'
 ];
-const STUN_URL_PATTERN = /^stuns?:[^\s]+$/i;
+const HEARTBEAT_STALE_MS = 40000;
+const HEALTH_ALARM_ONLINE_MS = 35000;
+const HEALTH_ALARM_OFFLINE_MS = 30000;
+const HEALTH_ALARM_MAX_MS = 120000;
+const RUNTIME_PROCESS_CAP = randomHex(24);
+const SERVICE_BINDING_HOST = 'pages-binding.afri-internal';
 
 function isAllowedWorkerOrigin(origin) {
   if (!origin) return false;
@@ -34,7 +64,7 @@ function isAllowedWorkerOrigin(origin) {
   }
 }
 
-function buildWorkerIceConfigResponse(request, env, isOptions = false) {
+function buildWorkerIceConfigResponse(request, isOptions = false) {
   const headers = {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store, no-cache, must-revalidate',
@@ -50,23 +80,19 @@ function buildWorkerIceConfigResponse(request, env, isOptions = false) {
   if (isOptions) {
     return new Response(null, { status: 204, headers });
   }
-  const rawStun = String((env && env.STUN_URLS) || '').trim();
-  const customStun = rawStun
-    ? rawStun.split(',').map((u) => u.trim()).filter((u) => STUN_URL_PATTERN.test(u))
-    : [];
-  const stunUrls = customStun.length > 0 ? customStun : DEFAULT_STUN_URLS;
   return new Response(
     JSON.stringify({
-      iceServers: [{ urls: stunUrls }],
+      iceServers: [{ urls: DEFAULT_STUN_URLS }],
       iceMode: 'stun-only',
-      stunSource: customStun.length > 0 ? 'custom-env' : 'default-google-stun',
+      stunSource: 'default-google-stun',
       wsConfigured: true,
       wsMode: 'worker',
       wsDiagnostic: {
         status: 'ok',
         message: 'Cloudflare Worker STUN-only WebRTC signaling ready.'
       },
-      wsUrl: null
+      wsUrl: null,
+      wsCandidates: []
     }),
     { status: 200, headers }
   );
@@ -136,37 +162,60 @@ function isQuotaOrLimitError(err) {
   return /quota|exceeded|limit|overload|storage|sqlite|too many|1102|429/i.test(msg);
 }
 
-function randomHex(byteLength) {
-  const bytes = new Uint8Array(byteLength);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+function jsonResponse(data, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store, no-cache, must-revalidate',
+      'X-Robots-Tag': 'noindex, nofollow',
+      ...extraHeaders
+    }
+  });
 }
 
 function jsonErrorResponse(status, code, error, extraHeaders = {}) {
-  return new Response(
-    JSON.stringify({ error, code }),
-    {
-      status,
-      headers: {
-        'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': 'no-store, no-cache, must-revalidate',
-        'X-Robots-Tag': 'noindex, nofollow',
-        ...extraHeaders
-      }
-    }
-  );
+  return jsonResponse({ error, code }, status, extraHeaders);
+}
+
+async function readJsonBody(request) {
+  const text = await request.text();
+  if (!text) return { text: '', json: {} };
+  try {
+    return { text, json: JSON.parse(text) };
+  } catch {
+    return { text, json: null };
+  }
 }
 
 export class DiscussionHub extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
+    this.role = null;
+    this.instanceId = randomHex(6);
+    this.storageQuotaExceeded = false;
+
+    // Edge Hub state
     this.clients = new Map();
     this.ipConnectionCounts = new Map();
     this.rooms = new Map();
+    this.remoteRooms = new Map();
     this.randomQueue = [];
-    this.storageQuotaExceeded = false;
+    this.clusterLobby = null;
+    const w1Cfg = getWorker1UrlConfig(env, { allowInsecureLocalDev: false });
+    this.nodeConfig = {
+      workerId: 'local-primary',
+      coordinatorUrl: '',
+      selfWorkerUrl: w1Cfg.ok ? w1Cfg.httpOrigin : '',
+      clusterActive: false
+    };
+    this.lastHeartbeatSentAt = 0;
+    this.heartbeatDebounceTimer = null;
 
-    // Answer heartbeats at the edge without waking the Durable Object from hibernation
+    // Registry DO state
+    this.recentDispatches = new Map();
+
+    // Auto-respond ping/pong at the WebSocket Hibernation edge without waking DO
     this.ctx.setWebSocketAutoResponse(
       new WebSocketRequestResponsePair(PING_MESSAGE, PONG_MESSAGE)
     );
@@ -176,137 +225,161 @@ export class DiscussionHub extends DurableObject {
     });
   }
 
+  getClusterSecrets() {
+    const secrets = [];
+    const primary = getEnvValue(this.env, 'WORKER_CLUSTER_SECRET');
+    if (primary) secrets.push(primary);
+    const metaSecret = this.getMeta('registered_worker_secret');
+    if (metaSecret && !secrets.includes(metaSecret)) {
+      secrets.push(metaSecret);
+    }
+    return secrets;
+  }
+
+  getPrimaryClusterSecret() {
+    return (
+      getEnvValue(this.env, 'WORKER_CLUSTER_SECRET') ||
+      this.getMeta('registered_worker_secret') ||
+      ''
+    );
+  }
+
+  async getAdminSigningKey() {
+    const cluster = getEnvValue(this.env, 'WORKER_CLUSTER_SECRET');
+    if (cluster) {
+      return deriveSessionKeyFromSecret(cluster);
+    }
+    let persisted = this.getMeta('session_signing_key');
+    if (!persisted) {
+      persisted = randomHex(32);
+      this.setMeta('session_signing_key', persisted);
+    }
+    return persisted;
+  }
+
+  resolveWorker1Origin(request = null) {
+    const headerW1 = request && request.headers ? request.headers.get('x-afri-worker1-url') : '';
+    if (headerW1) {
+      const norm = normalizeWorkerBaseUrl(headerW1, { allowInsecureLocalDev: false });
+      if (norm.ok) {
+        if (this.getMeta('worker_1_url') !== norm.httpOrigin) {
+          this.setMeta('worker_1_url', norm.httpOrigin);
+        }
+        return norm.httpOrigin;
+      }
+    }
+    const envW1 = getWorker1UrlConfig(this.env, { allowInsecureLocalDev: false });
+    if (envW1.ok) return envW1.httpOrigin;
+    return this.getMeta('worker_1_url') || '';
+  }
+
+  getMeta(key) {
+    try {
+      const row = this.ctx.storage.sql.exec('SELECT value FROM meta WHERE key = ?', key).toArray()[0];
+      return row ? row.value : '';
+    } catch {
+      return '';
+    }
+  }
+
+  setMeta(key, value) {
+    this.ctx.storage.sql.exec(
+      'INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)',
+      key,
+      String(value ?? '')
+    );
+  }
+
+  async checkReplayNonce(nonce, ts) {
+    const now = Date.now();
+    this.ctx.storage.sql.exec('DELETE FROM nonce_cache WHERE expires_at < ?', now);
+    const existing = this.ctx.storage.sql
+      .exec('SELECT nonce FROM nonce_cache WHERE nonce = ?', nonce)
+      .toArray();
+    if (existing.length > 0) {
+      return false;
+    }
+    this.ctx.storage.sql.exec(
+      'INSERT INTO nonce_cache (nonce, expires_at) VALUES (?, ?)',
+      nonce,
+      Number(ts || now) + 120000
+    );
+    return true;
+  }
+
+  async verifyInternalCaller(request, bodyText, allowServiceBindingHost = false) {
+    const procCap = request.headers.get('x-afri-process-cap');
+    if (procCap && constantTimeEqualStrings(procCap, RUNTIME_PROCESS_CAP)) {
+      return { ok: true, sender: request.headers.get('x-afri-sender') || 'do-internal' };
+    }
+    let reqHost = '';
+    try {
+      reqHost = new URL(request.url).hostname.toLowerCase();
+    } catch {
+      reqHost = '';
+    }
+    const envClusterSecret = getEnvValue(this.env, 'WORKER_CLUSTER_SECRET');
+    const secrets = this.getClusterSecrets();
+    if (
+      allowServiceBindingHost &&
+      reqHost === SERVICE_BINDING_HOST &&
+      request.headers.get('x-afri-internal-binding') === '1'
+    ) {
+      // Allow Pages Service Binding for initial dispatch/admin setup when WORKER_CLUSTER_SECRET is not yet set,
+      // and strictly enforce HMAC signature when WORKER_CLUSTER_SECRET is configured on the Worker.
+      if (!envClusterSecret) {
+        return { ok: true, sender: request.headers.get('x-afri-sender') || 'pages-binding' };
+      }
+    }
+    if (secrets.length === 0) {
+      return {
+        ok: false,
+        status: 503,
+        code: 'CLUSTER_SECRET_UNCONFIGURED',
+        error: 'WORKER_CLUSTER_SECRET is required on all Workers for authenticated multi-Worker traffic.'
+      };
+    }
+    return verifySignedRequest(request, bodyText, secrets, (nonce, ts) => this.checkReplayNonce(nonce, ts));
+  }
+
   rehydrateFromStorage() {
     try {
       this.ctx.storage.sql.exec(`
-        CREATE TABLE IF NOT EXISTS rooms (
-          id TEXT PRIMARY KEY,
-          name TEXT NOT NULL,
-          topic TEXT NOT NULL,
-          mode TEXT NOT NULL,
-          access TEXT NOT NULL,
-          permanent INTEGER NOT NULL DEFAULT 0,
-          creator_id TEXT,
-          created_at INTEGER NOT NULL,
-          partner_disconnected INTEGER NOT NULL DEFAULT 0,
-          kicked_ids TEXT NOT NULL DEFAULT '[]'
+        CREATE TABLE IF NOT EXISTS meta (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL
         );
-        CREATE TABLE IF NOT EXISTS random_queue (
-          client_id TEXT PRIMARY KEY,
-          queued_at INTEGER NOT NULL
+        CREATE TABLE IF NOT EXISTS nonce_cache (
+          nonce TEXT PRIMARY KEY,
+          expires_at INTEGER NOT NULL
         );
       `);
 
-      this.ctx.storage.sql.exec(
-        `INSERT OR IGNORE INTO rooms
-         (id, name, topic, mode, access, permanent, creator_id, created_at, partner_disconnected, kicked_ids)
-         VALUES (?, ?, ?, ?, ?, 1, NULL, ?, 0, '[]')`,
-        PUBLIC_ROOM_ID,
-        'Public Lounge',
-        'Open community voice and text discussion',
-        'public',
-        'public',
-        Date.now()
-      );
-
-      this.clients.clear();
-      this.ipConnectionCounts.clear();
-      this.rooms.clear();
-      this.randomQueue = [];
-
-      const activeSockets = this.ctx.getWebSockets();
-      for (const ws of activeSockets) {
-        let meta = null;
-        try {
-          meta = ws.deserializeAttachment();
-        } catch {
-          meta = null;
-        }
-        if (!meta || typeof meta.id !== 'string') {
-          try {
-            ws.close(1011, 'Session expired');
-          } catch {
-            // ignore close error
-          }
-          continue;
-        }
-        const client = {
-          id: meta.id,
-          ip: meta.ip || 'unknown',
-          ws,
-          username: meta.username || null,
-          roomId: meta.roomId || null,
-          inRandomQueue: Boolean(meta.inRandomQueue),
-          voiceJoined: Boolean(meta.voiceJoined),
-          micActive: Boolean(meta.micActive),
-          muted: meta.muted !== false,
-          hostMuted: Boolean(meta.hostMuted),
-          speaking: false,
-          joinedAt: meta.joinedAt || Date.now(),
-          createRoomTimestamps: [],
-          signalTimestamps: []
-        };
-        this.clients.set(client.id, client);
-        this.ipConnectionCounts.set(client.ip, (this.ipConnectionCounts.get(client.ip) || 0) + 1);
+      const savedRole = this.getMeta('role');
+      const existingSockets = this.ctx.getWebSockets();
+      if (savedRole) {
+        this.role = savedRole;
+      } else if (existingSockets.length > 0) {
+        this.role = 'edge';
+        this.setMeta('role', 'edge');
       }
 
-      const roomRows = this.ctx.storage.sql.exec('SELECT * FROM rooms').toArray();
-      for (const row of roomRows) {
-        let kickedArr = [];
-        try {
-          const parsed = JSON.parse(row.kicked_ids || '[]');
-          if (Array.isArray(parsed)) kickedArr = parsed;
-        } catch {
-          kickedArr = [];
-        }
-        const room = {
-          id: row.id,
-          name: row.name,
-          topic: row.topic,
-          mode: row.mode,
-          access: row.access,
-          permanent: Boolean(row.permanent),
-          creatorId: row.creator_id || null,
-          createdAt: Number(row.created_at) || Date.now(),
-          partnerDisconnected: Boolean(row.partner_disconnected),
-          participants: new Map(),
-          kickedIds: new Set(kickedArr)
-        };
-        this.rooms.set(room.id, room);
+      if (this.role === 'registry') {
+        this.initRegistryTables();
+        return;
+      }
+      if (this.role === 'matchmaker') {
+        this.initMatchmakerTables();
+        return;
+      }
+      if (this.role === 'public-room') {
+        this.initPublicRoomTables();
+        return;
       }
 
-      for (const client of this.clients.values()) {
-        if (client.roomId) {
-          const room = this.rooms.get(client.roomId);
-          if (room) {
-            room.participants.set(client.id, this.buildParticipantFromClient(client));
-          } else {
-            client.roomId = null;
-            this.saveClientAttachment(client);
-          }
-        }
-      }
-
-      for (const [roomId, room] of this.rooms.entries()) {
-        if (!room.permanent && room.participants.size === 0) {
-          this.rooms.delete(roomId);
-          this.ctx.storage.sql.exec('DELETE FROM rooms WHERE id = ?', roomId);
-        }
-      }
-
-      const queueRows = this.ctx.storage.sql
-        .exec('SELECT client_id FROM random_queue ORDER BY queued_at ASC')
-        .toArray();
-      for (const row of queueRows) {
-        const client = this.clients.get(row.client_id);
-        if (client && client.username && !client.roomId) {
-          this.randomQueue.push(client.id);
-          client.inRandomQueue = true;
-        } else {
-          this.ctx.storage.sql.exec('DELETE FROM random_queue WHERE client_id = ?', row.client_id);
-        }
-      }
-
+      // Default / edge tables
+      this.initEdgeTables();
+      this.rehydrateEdgeState(existingSockets);
       this.storageQuotaExceeded = false;
     } catch (err) {
       if (isQuotaOrLimitError(err)) {
@@ -316,16 +389,539 @@ export class DiscussionHub extends DurableObject {
     }
   }
 
-  buildParticipantFromClient(client) {
+  initRegistryTables() {
+    this.ctx.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS worker_registry (
+        id TEXT PRIMARY KEY,
+        url TEXT UNIQUE NOT NULL,
+        ws_url TEXT,
+        label TEXT NOT NULL,
+        source TEXT NOT NULL DEFAULT 'runtime',
+        env_key TEXT,
+        secret_override TEXT,
+        enabled INTEGER NOT NULL DEFAULT 1,
+        status TEXT NOT NULL DEFAULT 'online',
+        active_connections INTEGER NOT NULL DEFAULT 0,
+        max_connections INTEGER NOT NULL DEFAULT 250,
+        rooms_count INTEGER NOT NULL DEFAULT 0,
+        public_room_count INTEGER NOT NULL DEFAULT 0,
+        queue_length INTEGER NOT NULL DEFAULT 0,
+        latency_ms INTEGER NOT NULL DEFAULT 0,
+        consecutive_errors INTEGER NOT NULL DEFAULT 0,
+        recent_errors INTEGER NOT NULL DEFAULT 0,
+        last_error TEXT,
+        last_error_at INTEGER,
+        cooldown_until INTEGER,
+        quota_warning INTEGER NOT NULL DEFAULT 0,
+        last_heartbeat_at INTEGER NOT NULL DEFAULT 0,
+        last_checked_at INTEGER,
+        verified_at INTEGER,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS room_directory (
+        room_id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        topic TEXT NOT NULL,
+        mode TEXT NOT NULL,
+        access TEXT NOT NULL,
+        host_name TEXT,
+        participant_count INTEGER NOT NULL DEFAULT 0,
+        worker_id TEXT NOT NULL,
+        worker_url TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+    `);
+  }
+
+  initMatchmakerTables() {
+    this.ctx.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS random_queue_global (
+        client_id TEXT PRIMARY KEY,
+        username TEXT NOT NULL,
+        country TEXT NOT NULL DEFAULT 'Unknown country',
+        worker_id TEXT NOT NULL,
+        worker_url TEXT NOT NULL,
+        queued_at INTEGER NOT NULL
+      );
+    `);
+    try {
+      this.ctx.storage.sql.exec("ALTER TABLE random_queue_global ADD COLUMN country TEXT NOT NULL DEFAULT 'Unknown country'");
+    } catch {
+      // Column already exists
+    }
+  }
+
+  initPublicRoomTables() {
+    this.ctx.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS public_participants (
+        client_id TEXT PRIMARY KEY,
+        username TEXT NOT NULL,
+        worker_id TEXT NOT NULL,
+        worker_url TEXT NOT NULL,
+        muted INTEGER NOT NULL DEFAULT 1,
+        host_muted INTEGER NOT NULL DEFAULT 0,
+        voice_joined INTEGER NOT NULL DEFAULT 0,
+        mic_active INTEGER NOT NULL DEFAULT 0,
+        speaking INTEGER NOT NULL DEFAULT 0,
+        joined_at INTEGER NOT NULL
+      );
+    `);
+  }
+
+  initEdgeTables() {
+    this.ctx.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS rooms (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        topic TEXT NOT NULL,
+        mode TEXT NOT NULL,
+        access TEXT NOT NULL,
+        permanent INTEGER NOT NULL DEFAULT 0,
+        creator_id TEXT,
+        created_at INTEGER NOT NULL,
+        partner_disconnected INTEGER NOT NULL DEFAULT 0,
+        kicked_ids TEXT NOT NULL DEFAULT '[]',
+        remote_participants TEXT NOT NULL DEFAULT '[]'
+      );
+      CREATE TABLE IF NOT EXISTS random_queue (
+        client_id TEXT PRIMARY KEY,
+        queued_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS remote_rooms (
+        room_id TEXT PRIMARY KEY,
+        mode TEXT NOT NULL,
+        home_worker_id TEXT NOT NULL,
+        home_worker_url TEXT NOT NULL,
+        snapshot_json TEXT NOT NULL,
+        peer_routes_json TEXT NOT NULL DEFAULT '{}',
+        updated_at INTEGER NOT NULL
+      );
+    `);
+
+    // Add remote_participants column cleanly if upgrading an existing v1 DO table
+    try {
+      this.ctx.storage.sql.exec("ALTER TABLE rooms ADD COLUMN remote_participants TEXT NOT NULL DEFAULT '[]'");
+    } catch {
+      // Column already exists
+    }
+
+    this.ctx.storage.sql.exec(
+      `INSERT OR IGNORE INTO rooms
+       (id, name, topic, mode, access, permanent, creator_id, created_at, partner_disconnected, kicked_ids, remote_participants)
+       VALUES (?, ?, ?, ?, ?, 1, NULL, ?, 0, '[]', '[]')`,
+      PUBLIC_ROOM_ID,
+      'Public Lounge',
+      'Open community voice and text discussion',
+      'public',
+      'public',
+      Date.now()
+    );
+  }
+
+  ensureRole(targetRole) {
+    if (this.role === targetRole) return;
+    this.role = targetRole;
+    this.setMeta('role', targetRole);
+    if (targetRole === 'registry') {
+      this.initRegistryTables();
+    } else if (targetRole === 'matchmaker') {
+      this.initMatchmakerTables();
+    } else if (targetRole === 'public-room') {
+      this.initPublicRoomTables();
+    } else {
+      this.initEdgeTables();
+    }
+  }
+
+  rehydrateEdgeState(activeSockets) {
+    const savedWorkerId = this.getMeta('worker_id');
+    const savedCoordUrl = this.getMeta('coordinator_url');
+    const savedSelfUrl = this.getMeta('self_worker_url');
+    const savedClusterActive = this.getMeta('cluster_active') === '1';
+    const envW1 = getWorker1UrlConfig(this.env, { allowInsecureLocalDev: false });
+
+    this.nodeConfig = {
+      workerId: savedWorkerId || 'local-primary',
+      coordinatorUrl: savedCoordUrl || '',
+      selfWorkerUrl: savedSelfUrl || (envW1.ok ? envW1.httpOrigin : ''),
+      clusterActive: savedClusterActive || Boolean(savedCoordUrl)
+    };
+
+    const cachedLobbyRaw = this.getMeta('cluster_lobby');
+    if (cachedLobbyRaw) {
+      try {
+        this.clusterLobby = JSON.parse(cachedLobbyRaw);
+      } catch {
+        this.clusterLobby = null;
+      }
+    }
+
+    this.clients.clear();
+    this.ipConnectionCounts.clear();
+    this.rooms.clear();
+    this.remoteRooms.clear();
+    this.randomQueue = [];
+
+    for (const ws of activeSockets) {
+      let meta = null;
+      try {
+        meta = ws.deserializeAttachment();
+      } catch {
+        meta = null;
+      }
+      if (!meta || typeof meta.id !== 'string') {
+        try {
+          ws.close(1011, 'Session expired');
+        } catch {
+          // ignore
+        }
+        continue;
+      }
+      const client = {
+        id: meta.id,
+        ip: meta.ip || 'unknown',
+        country: meta.country || UNKNOWN_COUNTRY_LABEL,
+        ws,
+        username: meta.username || null,
+        roomId: meta.roomId || null,
+        remoteMode: meta.remoteMode || null,
+        homeWorkerId: meta.homeWorkerId || null,
+        homeWorkerUrl: meta.homeWorkerUrl || null,
+        inRandomQueue: Boolean(meta.inRandomQueue),
+        voiceJoined: Boolean(meta.voiceJoined),
+        micActive: Boolean(meta.micActive),
+        muted: meta.muted !== false,
+        hostMuted: Boolean(meta.hostMuted),
+        speaking: false,
+        joinedAt: meta.joinedAt || Date.now(),
+        createRoomTimestamps: [],
+        signalTimestamps: []
+      };
+      this.clients.set(client.id, client);
+      this.ipConnectionCounts.set(client.ip, (this.ipConnectionCounts.get(client.ip) || 0) + 1);
+    }
+
+    const remoteRows = this.ctx.storage.sql.exec('SELECT * FROM remote_rooms').toArray();
+    for (const row of remoteRows) {
+      try {
+        const snapshot = JSON.parse(row.snapshot_json || '{}');
+        const peerRoutes = JSON.parse(row.peer_routes_json || '{}');
+        this.remoteRooms.set(row.room_id, {
+          roomId: row.room_id,
+          mode: row.mode,
+          homeWorkerId: row.home_worker_id,
+          homeWorkerUrl: row.home_worker_url,
+          snapshot,
+          peerRoutes
+        });
+      } catch {
+        // ignore invalid cached remote room
+      }
+    }
+
+    const roomRows = this.ctx.storage.sql.exec('SELECT * FROM rooms').toArray();
+    for (const row of roomRows) {
+      let kickedArr = [];
+      let remoteParts = [];
+      try {
+        const parsed = JSON.parse(row.kicked_ids || '[]');
+        if (Array.isArray(parsed)) kickedArr = parsed;
+      } catch {
+        kickedArr = [];
+      }
+      try {
+        const parsedRemote = JSON.parse(row.remote_participants || '[]');
+        if (Array.isArray(parsedRemote)) remoteParts = parsedRemote;
+      } catch {
+        remoteParts = [];
+      }
+      const room = {
+        id: row.id,
+        name: row.name,
+        topic: row.topic,
+        mode: row.mode,
+        access: row.access,
+        permanent: Boolean(row.permanent),
+        creatorId: row.creator_id || null,
+        createdAt: Number(row.created_at) || Date.now(),
+        partnerDisconnected: Boolean(row.partner_disconnected),
+        participants: new Map(),
+        kickedIds: new Set(kickedArr)
+      };
+      for (const rp of remoteParts) {
+        if (rp && rp.id && rp.workerUrl) {
+          room.participants.set(rp.id, rp);
+        }
+      }
+      this.rooms.set(room.id, room);
+    }
+
+    for (const client of this.clients.values()) {
+      if (client.roomId && !client.remoteMode) {
+        const room = this.rooms.get(client.roomId);
+        if (room) {
+          room.participants.set(client.id, this.buildParticipantFromClient(client));
+        } else {
+          client.roomId = null;
+          this.saveClientAttachment(client);
+        }
+      }
+    }
+
+    for (const [roomId, room] of this.rooms.entries()) {
+      if (!room.permanent && room.participants.size === 0) {
+        this.rooms.delete(roomId);
+        this.ctx.storage.sql.exec('DELETE FROM rooms WHERE id = ?', roomId);
+      }
+    }
+
+    const queueRows = this.ctx.storage.sql
+      .exec('SELECT client_id FROM random_queue ORDER BY queued_at ASC')
+      .toArray();
+    for (const row of queueRows) {
+      const client = this.clients.get(row.client_id);
+      if (client && !client.roomId) {
+        this.randomQueue.push(client.id);
+        client.inRandomQueue = true;
+      } else {
+        this.ctx.storage.sql.exec('DELETE FROM random_queue WHERE client_id = ?', row.client_id);
+      }
+    }
+  }
+
+  isCoordinatedMode() {
+    return Boolean(this.nodeConfig.clusterActive && (this.nodeConfig.coordinatorUrl || this.isPrimaryNode()));
+  }
+
+  isPrimaryNode() {
+    return this.nodeConfig.workerId === 'local-primary' && !this.nodeConfig.coordinatorUrl;
+  }
+
+  async callCoordinatorDo(doName, path, method = 'POST', body = null, senderWorkerId = null) {
+    const sender = senderWorkerId || this.nodeConfig.workerId || 'local-primary';
+    const bodyText = body !== null && body !== undefined && method !== 'GET' ? JSON.stringify(body) : '';
+    const coordUrl = this.nodeConfig.coordinatorUrl;
+
+    // External Workers talk to Coordinator via HTTPS; local-primary can invoke Coordinator DO directly in-process
+    if (coordUrl && !this.isPrimaryNode()) {
+      const secret = this.getPrimaryClusterSecret();
+      const response = await signedWorkerFetch(coordUrl, path, {
+        method,
+        body: bodyText || undefined,
+        secret,
+        senderId: sender,
+        timeoutMs: 6500
+      });
+      const data = await response.json().catch(() => ({}));
+      return { ok: response.ok, status: response.status, data };
+    }
+
+    const roleHeader =
+      doName === 'coord:matchmaker' ? 'matchmaker' :
+      doName === 'coord:room:public-lounge' ? 'public-room' : 'registry';
+
+    const id = this.env.DISCUSSION_HUB.idFromName(doName);
+    const stub = this.env.DISCUSSION_HUB.get(id);
+    const secret = this.getPrimaryClusterSecret();
+    const headers = {
+      'X-Afri-DO-Role': roleHeader,
+      'X-Afri-Process-Cap': RUNTIME_PROCESS_CAP,
+      'X-Afri-Sender': sender
+    };
+    if (bodyText) {
+      headers['Content-Type'] = 'application/json; charset=utf-8';
+    }
+    if (secret) {
+      const signed = await buildSignedHeaders({
+        secret,
+        senderId: sender,
+        method,
+        pathAndQuery: path,
+        bodyText
+      });
+      Object.assign(headers, signed);
+    }
+
+    const req = new Request(`https://coordinator.internal${path}`, {
+      method,
+      headers,
+      body: bodyText && method !== 'GET' ? bodyText : undefined
+    });
+    const res = await stub.fetch(req);
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  }
+
+  async callPeerWorker(targetWorkerId, targetWorkerUrl, path, method = 'POST', body = null) {
+    // Same Worker instance
+    if (!targetWorkerUrl || targetWorkerId === this.nodeConfig.workerId || targetWorkerUrl === this.nodeConfig.selfWorkerUrl) {
+      const req = new Request(`https://self.internal${path}`, {
+        method,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'X-Afri-DO-Role': 'edge',
+          'X-Afri-Process-Cap': RUNTIME_PROCESS_CAP,
+          'X-Afri-Sender': this.nodeConfig.workerId
+        },
+        body: body !== null && body !== undefined && method !== 'GET' ? JSON.stringify(body) : undefined
+      });
+      const res = await this.handleEdgeInternalRequest(req, new URL(req.url));
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok, status: res.status, data };
+    }
+
+    // If local node IS primary coordinator and target is 'local-primary' edge inside same binding
+    if (targetWorkerId === 'local-primary' && this.isPrimaryNode()) {
+      const stub = this.env.DISCUSSION_HUB.get(this.env.DISCUSSION_HUB.idFromName('global'));
+      const secret = this.getPrimaryClusterSecret();
+      const bodyText = body !== null && body !== undefined && method !== 'GET' ? JSON.stringify(body) : '';
+      const headers = {
+        'X-Afri-DO-Role': 'edge',
+        'X-Afri-Process-Cap': RUNTIME_PROCESS_CAP,
+        'X-Afri-Sender': this.nodeConfig.workerId
+      };
+      if (bodyText) headers['Content-Type'] = 'application/json; charset=utf-8';
+      if (secret) {
+        Object.assign(headers, await buildSignedHeaders({ secret, senderId: this.nodeConfig.workerId, method, pathAndQuery: path, bodyText }));
+      }
+      const res = await stub.fetch(new Request(`https://primary-edge.internal${path}`, {
+        method,
+        headers,
+        body: bodyText && method !== 'GET' ? bodyText : undefined
+      }));
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok, status: res.status, data };
+    }
+
+    const secret = this.getPrimaryClusterSecret();
+    const res = await signedWorkerFetch(targetWorkerUrl, path, {
+      method,
+      body,
+      secret,
+      senderId: this.nodeConfig.workerId,
+      timeoutMs: 6000
+    });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  }
+
+  scheduleHeartbeat(immediate = false) {
+    if (!this.isCoordinatedMode()) return;
+    if (immediate) {
+      if (this.heartbeatDebounceTimer) {
+        clearTimeout(this.heartbeatDebounceTimer);
+        this.heartbeatDebounceTimer = null;
+      }
+      this.ctx.waitUntil(this.sendHeartbeatNow());
+      return;
+    }
+    if (this.heartbeatDebounceTimer) return;
+    this.heartbeatDebounceTimer = setTimeout(() => {
+      this.heartbeatDebounceTimer = null;
+      this.ctx.waitUntil(this.sendHeartbeatNow());
+    }, 900);
+  }
+
+  async sendHeartbeatNow() {
+    if (!this.isCoordinatedMode()) return;
+    try {
+      this.lastHeartbeatSentAt = Date.now();
+      const publicLocalCount = Array.from(this.clients.values()).filter((c) => c.roomId === PUBLIC_ROOM_ID).length;
+      const localCustomRooms = [];
+      for (const room of this.rooms.values()) {
+        if (room.mode === 'custom' && room.participants.size > 0) {
+          const creator = room.creatorId ? room.participants.get(room.creatorId) : null;
+          localCustomRooms.push({
+            roomId: room.id,
+            name: room.name,
+            topic: room.topic,
+            mode: room.mode,
+            access: room.access,
+            hostName: creator ? creator.username : 'Member',
+            participantCount: room.participants.size,
+            createdAt: room.createdAt
+          });
+        }
+      }
+      const res = await this.callCoordinatorDo('coord:registry', '/internal/coord/heartbeat', 'POST', {
+        workerId: this.nodeConfig.workerId,
+        workerUrl: this.nodeConfig.selfWorkerUrl,
+        activeConnections: this.clients.size,
+        maxConnections: MAX_CONNECTIONS,
+        roomsCount: localCustomRooms.length,
+        publicRoomLocalCount: publicLocalCount,
+        queueLength: this.randomQueue.length,
+        quotaWarning: this.storageQuotaExceeded,
+        customRooms: localCustomRooms
+      });
+      if (res.ok && res.data && res.data.lobby) {
+        this.applyClusterLobby(res.data.lobby);
+      }
+    } catch {
+      // non-fatal heartbeat failure; coordinator adaptive alarm will probe
+    }
+  }
+
+  applyClusterLobby(lobby) {
+    if (!lobby || typeof lobby !== 'object') return;
+    this.clusterLobby = {
+      type: 'lobby:update',
+      publicRoomCount: Number(lobby.publicRoomCount || 0),
+      onlineCount: Number(lobby.onlineCount || 0),
+      publicRooms: Array.isArray(lobby.publicRooms) ? lobby.publicRooms : []
+    };
+    try {
+      this.setMeta('cluster_lobby', JSON.stringify(this.clusterLobby));
+    } catch {
+      // ignore cache write failure
+    }
+  }
+
+  saveRemoteRoomCache(remoteRoom) {
+    if (!remoteRoom) return;
+    this.remoteRooms.set(remoteRoom.roomId, remoteRoom);
+    try {
+      this.ctx.storage.sql.exec(
+        `INSERT OR REPLACE INTO remote_rooms
+         (room_id, mode, home_worker_id, home_worker_url, snapshot_json, peer_routes_json, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        remoteRoom.roomId,
+        remoteRoom.mode,
+        remoteRoom.homeWorkerId,
+        remoteRoom.homeWorkerUrl,
+        JSON.stringify(remoteRoom.snapshot || {}),
+        JSON.stringify(remoteRoom.peerRoutes || {}),
+        Date.now()
+      );
+    } catch {
+      // ignore cache write error
+    }
+  }
+
+  deleteRemoteRoomCache(roomId) {
+    this.remoteRooms.delete(roomId);
+    try {
+      this.ctx.storage.sql.exec('DELETE FROM remote_rooms WHERE room_id = ?', roomId);
+    } catch {
+      // ignore
+    }
+  }
+
+  buildParticipantFromClient(client, fallbackUsername = null) {
     return {
       id: client.id,
-      username: client.username,
+      username: client.username || fallbackUsername || null,
+      country: client.country || UNKNOWN_COUNTRY_LABEL,
       muted: Boolean(client.muted || client.hostMuted),
       hostMuted: Boolean(client.hostMuted),
       speaking: Boolean(client.speaking && !client.muted && !client.hostMuted),
       voiceJoined: Boolean(client.voiceJoined),
       micActive: Boolean(client.micActive),
-      joinedAt: client.joinedAt
+      joinedAt: client.joinedAt,
+      workerId: this.nodeConfig.workerId,
+      workerUrl: this.nodeConfig.selfWorkerUrl
     };
   }
 
@@ -334,8 +930,12 @@ export class DiscussionHub extends DurableObject {
       client.ws.serializeAttachment({
         id: client.id,
         ip: client.ip,
+        country: client.country || UNKNOWN_COUNTRY_LABEL,
         username: client.username,
         roomId: client.roomId,
+        remoteMode: client.remoteMode || null,
+        homeWorkerId: client.homeWorkerId || null,
+        homeWorkerUrl: client.homeWorkerUrl || null,
         inRandomQueue: Boolean(client.inRandomQueue),
         voiceJoined: Boolean(client.voiceJoined),
         micActive: Boolean(client.micActive),
@@ -350,10 +950,16 @@ export class DiscussionHub extends DurableObject {
 
   persistRoom(room) {
     if (!room) return;
+    const remoteParts = [];
+    for (const p of room.participants.values()) {
+      if (p.workerId && p.workerId !== this.nodeConfig.workerId) {
+        remoteParts.push(p);
+      }
+    }
     this.ctx.storage.sql.exec(
       `INSERT OR REPLACE INTO rooms
-       (id, name, topic, mode, access, permanent, creator_id, created_at, partner_disconnected, kicked_ids)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (id, name, topic, mode, access, permanent, creator_id, created_at, partner_disconnected, kicked_ids, remote_participants)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       room.id,
       room.name,
       room.topic,
@@ -363,7 +969,8 @@ export class DiscussionHub extends DurableObject {
       room.creatorId || null,
       room.createdAt,
       room.partnerDisconnected ? 1 : 0,
-      JSON.stringify(Array.from(room.kickedIds))
+      JSON.stringify(Array.from(room.kickedIds)),
+      JSON.stringify(remoteParts)
     );
   }
 
@@ -402,8 +1009,8 @@ export class DiscussionHub extends DurableObject {
     });
   }
 
-  serializeParticipant(p) {
-    return {
+  serializeParticipant(p, options = {}) {
+    const serialized = {
       id: p.id,
       username: p.username,
       muted: Boolean(p.muted || p.hostMuted),
@@ -413,10 +1020,49 @@ export class DiscussionHub extends DurableObject {
       micActive: Boolean(p.micActive),
       joinedAt: p.joinedAt
     };
+    if (options.includeCountry) {
+      serialized.country = (typeof p.country === 'string' && p.country.trim()) ? p.country.trim() : UNKNOWN_COUNTRY_LABEL;
+    }
+    return serialized;
   }
 
-  serializeRoomSnapshot(room, viewerId) {
+  extractPeerRoutesFromRoom(room) {
+    const routes = {};
+    for (const p of room.participants.values()) {
+      routes[p.id] = {
+        workerId: p.workerId || this.nodeConfig.workerId,
+        workerUrl: p.workerUrl || this.nodeConfig.selfWorkerUrl
+      };
+    }
+    return routes;
+  }
+
+  stripSnapshotForClient(snapshot, viewerId) {
+    if (!snapshot) return null;
+    const isRandom = snapshot.mode === 'random';
+    const cleanParticipants = Array.isArray(snapshot.participants)
+      ? snapshot.participants.map((p) => this.serializeParticipant(p, {
+          includeCountry: Boolean(isRandom && viewerId && p.id !== viewerId)
+        }))
+      : [];
     return {
+      id: snapshot.id,
+      name: snapshot.name,
+      topic: snapshot.topic,
+      mode: snapshot.mode,
+      access: snapshot.access,
+      permanent: Boolean(snapshot.permanent),
+      creatorId: snapshot.creatorId || null,
+      isCreator: Boolean(snapshot.creatorId && snapshot.creatorId === viewerId),
+      participantCount: cleanParticipants.length || Number(snapshot.participantCount || 0),
+      participants: cleanParticipants,
+      partnerDisconnected: Boolean(snapshot.partnerDisconnected)
+    };
+  }
+
+  serializeRoomSnapshot(room, viewerId, includePeerRoutes = false) {
+    const isRandom = room.mode === 'random';
+    const base = {
       id: room.id,
       name: room.name,
       topic: room.topic,
@@ -426,12 +1072,27 @@ export class DiscussionHub extends DurableObject {
       creatorId: room.creatorId,
       isCreator: Boolean(room.creatorId && room.creatorId === viewerId),
       participantCount: room.participants.size,
-      participants: Array.from(room.participants.values()).map((p) => this.serializeParticipant(p)),
+      participants: Array.from(room.participants.values()).map((p) => this.serializeParticipant(p, {
+        includeCountry: isRandom ? (includePeerRoutes ? true : Boolean(viewerId && p.id !== viewerId)) : false
+      })),
       partnerDisconnected: Boolean(room.partnerDisconnected)
     };
+    if (includePeerRoutes) {
+      base.peerRoutes = this.extractPeerRoutesFromRoom(room);
+    }
+    return base;
   }
 
   getLobbyState() {
+    if (this.isCoordinatedMode() && this.clusterLobby) {
+      return {
+        type: 'lobby:update',
+        publicRoomCount: this.clusterLobby.publicRoomCount,
+        onlineCount: Math.max(this.clusterLobby.onlineCount, this.clients.size),
+        publicRooms: this.clusterLobby.publicRooms
+      };
+    }
+
     const publicRoom = this.rooms.get(PUBLIC_ROOM_ID);
     const customPublicRooms = [];
 
@@ -463,7 +1124,6 @@ export class DiscussionHub extends DurableObject {
     const payload = JSON.stringify(this.getLobbyState());
     for (const client of this.clients.values()) {
       if (excludeClientId && client.id === excludeClientId) continue;
-      // Only send lobby updates to clients not currently inside a room to save free-tier messages
       if (!client.roomId && client.ws.readyState === WebSocket.OPEN) {
         try {
           client.ws.send(payload);
@@ -474,7 +1134,21 @@ export class DiscussionHub extends DurableObject {
     }
   }
 
-  broadcastToRoom(room, payload, excludeClientId = null) {
+  getDistinctRemoteWorkersInRoom(room, excludeWorkerId = null) {
+    const workers = new Map();
+    for (const p of room.participants.values()) {
+      const wId = p.workerId || this.nodeConfig.workerId;
+      const wUrl = p.workerUrl || this.nodeConfig.selfWorkerUrl;
+      if (wId === this.nodeConfig.workerId) continue;
+      if (excludeWorkerId && wId === excludeWorkerId) continue;
+      if (wUrl && !workers.has(wId)) {
+        workers.set(wId, wUrl);
+      }
+    }
+    return workers;
+  }
+
+  broadcastToRoom(room, payload, excludeClientId = null, extraPeerRoute = null) {
     const serialized = JSON.stringify(payload);
     for (const participant of room.participants.values()) {
       if (excludeClientId && participant.id === excludeClientId) continue;
@@ -487,6 +1161,43 @@ export class DiscussionHub extends DurableObject {
         }
       }
     }
+
+    // Deliver cleanly to any remote Workers hosting participants of this room
+    const remoteWorkers = this.getDistinctRemoteWorkersInRoom(room);
+    if (remoteWorkers.size > 0) {
+      const eventEnvelope = {
+        roomId: room.id,
+        event: payload,
+        excludeClientId,
+        peerRoutes: extraPeerRoute || this.extractPeerRoutesFromRoom(room)
+      };
+      this.ctx.waitUntil(
+        Promise.allSettled(
+          Array.from(remoteWorkers.entries()).map(([wId, wUrl]) =>
+            this.callPeerWorker(wId, wUrl, '/internal/room/event', 'POST', eventEnvelope)
+          )
+        )
+      );
+    }
+  }
+
+  syncRoomToDirectory(room, deleted = false) {
+    if (!this.isCoordinatedMode() || !room || room.mode !== 'custom') return;
+    const creator = room.creatorId ? room.participants.get(room.creatorId) : null;
+    this.ctx.waitUntil(
+      this.callCoordinatorDo('coord:registry', deleted ? '/internal/coord/rooms/delete' : '/internal/coord/rooms/upsert', 'POST', {
+        roomId: room.id,
+        name: room.name,
+        topic: room.topic,
+        mode: room.mode,
+        access: room.access,
+        hostName: creator ? creator.username : 'Member',
+        participantCount: room.participants.size,
+        workerId: this.nodeConfig.workerId,
+        workerUrl: this.nodeConfig.selfWorkerUrl,
+        createdAt: room.createdAt
+      })
+    );
   }
 
   removeFromRandomQueue(clientId, notify = false) {
@@ -500,22 +1211,39 @@ export class DiscussionHub extends DurableObject {
       removed = true;
     }
 
+    const wasCoordinatedQueued = Boolean(client && client.inRandomQueue && this.isCoordinatedMode());
+
     if (client) {
       if (client.inRandomQueue) {
         client.inRandomQueue = false;
         this.saveClientAttachment(client);
+        removed = true;
       }
       if (notify && removed) {
         this.send(client.ws, { type: 'random:cancelled' });
       }
     }
+
+    if (wasCoordinatedQueued) {
+      this.ctx.waitUntil(
+        this.callCoordinatorDo('coord:matchmaker', '/internal/coord/match/remove', 'POST', { clientId })
+      );
+    }
+
     return removed;
   }
 
-  leaveCurrentRoom(client, reason = 'left') {
+  async leaveCurrentRoom(client, reason = 'left') {
     if (!client.roomId) return false;
-    const room = this.rooms.get(client.roomId);
+    const roomId = client.roomId;
+    const remoteMode = client.remoteMode;
+    const homeWorkerId = client.homeWorkerId;
+    const homeWorkerUrl = client.homeWorkerUrl;
+
     client.roomId = null;
+    client.remoteMode = null;
+    client.homeWorkerId = null;
+    client.homeWorkerUrl = null;
     client.voiceJoined = false;
     client.micActive = false;
     client.muted = true;
@@ -523,6 +1251,75 @@ export class DiscussionHub extends DurableObject {
     client.speaking = false;
     this.saveClientAttachment(client);
 
+    // Handle remote room leave cleanly
+    if (remoteMode === 'public-lounge') {
+      const rr = this.remoteRooms.get(roomId);
+      if (rr && rr.snapshot && Array.isArray(rr.snapshot.participants)) {
+        rr.snapshot.participants = rr.snapshot.participants.filter((p) => p.id !== client.id);
+      }
+      if (!this.hasOtherLocalClientsInRoom(roomId, client.id)) {
+        this.deleteRemoteRoomCache(roomId);
+      } else if (rr) {
+        this.saveRemoteRoomCache(rr);
+      }
+      await this.callCoordinatorDo('coord:room:public-lounge', '/internal/coord/public-room/leave', 'POST', {
+        clientId: client.id,
+        reason
+      });
+      this.scheduleHeartbeat();
+      return true;
+    }
+
+    if (remoteMode === 'custom' && homeWorkerUrl) {
+      if (!this.hasOtherLocalClientsInRoom(roomId, client.id)) {
+        this.deleteRemoteRoomCache(roomId);
+      }
+      await this.callPeerWorker(homeWorkerId, homeWorkerUrl, '/internal/room/action', 'POST', {
+        roomId,
+        actorId: client.id,
+        action: 'leave',
+        reason
+      });
+      this.scheduleHeartbeat();
+      return true;
+    }
+
+    if (remoteMode === 'random') {
+      const rr = this.remoteRooms.get(roomId);
+      this.deleteRemoteRoomCache(roomId);
+      if (rr && rr.peerRoutes) {
+        for (const [peerId, route] of Object.entries(rr.peerRoutes)) {
+          if (peerId === client.id || !route || !route.workerUrl) continue;
+          await this.callPeerWorker(route.workerId, route.workerUrl, '/internal/relay', 'POST', {
+            roomId,
+            toId: peerId,
+            fromId: client.id,
+            markPartnerDisconnected: true,
+            events: [
+              {
+                type: 'peer:left',
+                roomId,
+                peerId: client.id,
+                username: client.username || DEFAULT_RANDOM_USERNAME,
+                participantCount: 1,
+                reason
+              },
+              {
+                type: 'random:partner-left',
+                roomId,
+                peerId: client.id,
+                username: client.username || DEFAULT_RANDOM_USERNAME,
+                reason
+              }
+            ]
+          });
+        }
+      }
+      this.scheduleHeartbeat();
+      return true;
+    }
+
+    const room = this.rooms.get(roomId);
     if (!room) return false;
 
     const participant = room.participants.get(client.id);
@@ -550,7 +1347,6 @@ export class DiscussionHub extends DurableObject {
       });
     }
 
-    // If custom room creator leaves while others remain, promote longest-standing member
     if (room.mode === 'custom' && room.creatorId === client.id && room.participants.size > 0) {
       const nextHost = room.participants.values().next().value;
       if (nextHost) {
@@ -564,18 +1360,78 @@ export class DiscussionHub extends DurableObject {
       }
     }
 
-    // Auto-close temporary rooms when empty
     if (!room.permanent && room.participants.size === 0) {
       this.rooms.delete(room.id);
       this.deleteRoomRow(room.id);
+      this.syncRoomToDirectory(room, true);
     } else if (!room.permanent) {
       this.persistRoom(room);
+      this.syncRoomToDirectory(room, false);
     }
 
+    this.scheduleHeartbeat();
     return true;
   }
 
-  joinRoom(client, room) {
+  hasOtherLocalClientsInRoom(roomId, excludeClientId) {
+    for (const c of this.clients.values()) {
+      if (c.id !== excludeClientId && c.roomId === roomId) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  async joinPublicLoungeCoordinated(client) {
+    const res = await this.callCoordinatorDo('coord:room:public-lounge', '/internal/coord/public-room/join', 'POST', {
+      participant: {
+        id: client.id,
+        username: client.username,
+        workerId: this.nodeConfig.workerId,
+        workerUrl: this.nodeConfig.selfWorkerUrl,
+        joinedAt: Date.now()
+      }
+    });
+
+    if (!res.ok || !res.data || !res.data.ok) {
+      const code = (res.data && res.data.code) || 'ROOM_FULL';
+      const errMsg = (res.data && res.data.error) || 'Public Lounge is temporarily full or unavailable.';
+      this.sendError(client, errMsg, code);
+      return false;
+    }
+
+    const fullSnapshot = res.data.room;
+    client.roomId = PUBLIC_ROOM_ID;
+    client.remoteMode = 'public-lounge';
+    client.homeWorkerId = 'coord:room:public-lounge';
+    client.homeWorkerUrl = this.nodeConfig.coordinatorUrl;
+    client.voiceJoined = false;
+    client.micActive = false;
+    client.muted = true;
+    client.hostMuted = false;
+    client.speaking = false;
+    client.joinedAt = Date.now();
+    this.saveClientAttachment(client);
+
+    this.saveRemoteRoomCache({
+      roomId: PUBLIC_ROOM_ID,
+      mode: 'public',
+      homeWorkerId: 'coord:room:public-lounge',
+      homeWorkerUrl: this.nodeConfig.coordinatorUrl,
+      snapshot: this.stripSnapshotForClient(fullSnapshot, client.id),
+      peerRoutes: fullSnapshot.peerRoutes || {}
+    });
+
+    this.send(client.ws, {
+      type: 'room:joined',
+      room: this.stripSnapshotForClient(fullSnapshot, client.id)
+    });
+
+    this.scheduleHeartbeat();
+    return true;
+  }
+
+  async joinRoom(client, room) {
     if (!client.username) {
       this.sendError(client, 'Enter a username before joining a room.', 'USERNAME_REQUIRED');
       return false;
@@ -591,7 +1447,11 @@ export class DiscussionHub extends DurableObject {
 
     this.removeFromRandomQueue(client.id, false);
     if (client.roomId && client.roomId !== room.id) {
-      this.leaveCurrentRoom(client, 'switched');
+      await this.leaveCurrentRoom(client, 'switched');
+    }
+
+    if (room.id === PUBLIC_ROOM_ID && this.isCoordinatedMode()) {
+      return this.joinPublicLoungeCoordinated(client);
     }
 
     if (room.participants.has(client.id)) {
@@ -604,6 +1464,9 @@ export class DiscussionHub extends DurableObject {
 
     const now = Date.now();
     client.roomId = room.id;
+    client.remoteMode = null;
+    client.homeWorkerId = null;
+    client.homeWorkerUrl = null;
     client.voiceJoined = false;
     client.micActive = false;
     client.muted = true;
@@ -614,6 +1477,10 @@ export class DiscussionHub extends DurableObject {
 
     const participant = this.buildParticipantFromClient(client);
     room.participants.set(client.id, participant);
+    if (!room.permanent) {
+      this.persistRoom(room);
+      this.syncRoomToDirectory(room, false);
+    }
 
     this.send(client.ws, {
       type: 'room:joined',
@@ -628,14 +1495,95 @@ export class DiscussionHub extends DurableObject {
     }, client.id);
 
     this.broadcastLobbyUpdate();
+    this.scheduleHeartbeat();
     return true;
   }
 
-  tryMatchRandomPair() {
+  async joinRemoteCustomRoom(client, roomId) {
+    const resolved = await this.callCoordinatorDo(
+      'coord:registry',
+      `/internal/coord/rooms/resolve?roomId=${encodeURIComponent(roomId)}`,
+      'GET'
+    );
+    if (!resolved.ok || !resolved.data || !resolved.data.found || !resolved.data.workerUrl) {
+      this.sendError(client, 'That room does not exist or has already closed.', 'ROOM_NOT_FOUND');
+      return false;
+    }
+
+    const homeWorkerId = resolved.data.workerId;
+    const homeWorkerUrl = resolved.data.workerUrl;
+
+    // If it actually belongs to us locally
+    if (homeWorkerId === this.nodeConfig.workerId && this.rooms.has(roomId)) {
+      return this.joinRoom(client, this.rooms.get(roomId));
+    }
+
+    const participant = {
+      id: client.id,
+      username: client.username,
+      muted: true,
+      hostMuted: false,
+      speaking: false,
+      voiceJoined: false,
+      micActive: false,
+      joinedAt: Date.now(),
+      workerId: this.nodeConfig.workerId,
+      workerUrl: this.nodeConfig.selfWorkerUrl
+    };
+
+    const res = await this.callPeerWorker(homeWorkerId, homeWorkerUrl, '/internal/room/join', 'POST', {
+      roomId,
+      participant
+    });
+
+    if (!res.ok || !res.data || !res.data.ok) {
+      const code = (res.data && res.data.code) || 'ROOM_NOT_FOUND';
+      const errMsg = (res.data && res.data.error) || 'Unable to join that room right now.';
+      this.sendError(client, errMsg, code);
+      return false;
+    }
+
+    this.removeFromRandomQueue(client.id, false);
+    if (client.roomId && client.roomId !== roomId) {
+      await this.leaveCurrentRoom(client, 'switched');
+    }
+
+    const fullSnapshot = res.data.room;
+    client.roomId = roomId;
+    client.remoteMode = 'custom';
+    client.homeWorkerId = homeWorkerId;
+    client.homeWorkerUrl = homeWorkerUrl;
+    client.voiceJoined = false;
+    client.micActive = false;
+    client.muted = true;
+    client.hostMuted = false;
+    client.speaking = false;
+    client.joinedAt = participant.joinedAt;
+    this.saveClientAttachment(client);
+
+    this.saveRemoteRoomCache({
+      roomId,
+      mode: 'custom',
+      homeWorkerId,
+      homeWorkerUrl,
+      snapshot: this.stripSnapshotForClient(fullSnapshot, client.id),
+      peerRoutes: fullSnapshot.peerRoutes || {}
+    });
+
+    this.send(client.ws, {
+      type: 'room:joined',
+      room: this.stripSnapshotForClient(fullSnapshot, client.id)
+    });
+
+    this.scheduleHeartbeat();
+    return true;
+  }
+
+  tryMatchRandomPairLocal() {
     for (let i = this.randomQueue.length - 1; i >= 0; i--) {
       const id = this.randomQueue[i];
       const c = this.clients.get(id);
-      if (!c || c.ws.readyState !== WebSocket.OPEN || !c.username || c.roomId) {
+      if (!c || c.ws.readyState !== WebSocket.OPEN || c.roomId) {
         this.randomQueue.splice(i, 1);
         this.deleteQueueRow(id);
         if (c && c.inRandomQueue) {
@@ -687,6 +1635,9 @@ export class DiscussionHub extends DurableObject {
       for (const c of [clientA, clientB]) {
         c.inRandomQueue = false;
         c.roomId = roomId;
+        c.remoteMode = null;
+        c.homeWorkerId = null;
+        c.homeWorkerUrl = null;
         c.voiceJoined = false;
         c.micActive = false;
         c.muted = true;
@@ -694,7 +1645,7 @@ export class DiscussionHub extends DurableObject {
         c.speaking = false;
         c.joinedAt = now;
         this.saveClientAttachment(c);
-        room.participants.set(c.id, this.buildParticipantFromClient(c));
+        room.participants.set(c.id, this.buildParticipantFromClient(c, DEFAULT_RANDOM_USERNAME));
       }
 
       this.send(clientA.ws, {
@@ -710,14 +1661,120 @@ export class DiscussionHub extends DurableObject {
     this.broadcastLobbyUpdate();
   }
 
-  handleRandomJoin(client) {
-    if (!client.username) {
-      this.sendError(client, 'Enter a username before starting Random Connect.', 'USERNAME_REQUIRED');
-      return;
+  async handleRandomJoin(client, options = {}) {
+    if (options && options.hasExplicitUsernameInput) {
+      const rawCandidate = String(options.username ?? '').trim();
+      if (!rawCandidate) {
+        if (client.username) {
+          client.username = null;
+          this.saveClientAttachment(client);
+          this.send(client.ws, {
+            type: 'username:accepted',
+            clientId: client.id,
+            username: ''
+          });
+        }
+      } else {
+        const cleaned = sanitizeUsername(rawCandidate);
+        if (cleaned && cleaned !== client.username) {
+          client.username = cleaned;
+          this.saveClientAttachment(client);
+          this.send(client.ws, {
+            type: 'username:accepted',
+            clientId: client.id,
+            username: cleaned
+          });
+        }
+      }
     }
 
+    const effectiveUsername = client.username || DEFAULT_RANDOM_USERNAME;
+    const effectiveCountry = client.country || UNKNOWN_COUNTRY_LABEL;
+
     if (client.roomId) {
-      this.leaveCurrentRoom(client, 'requeued');
+      await this.leaveCurrentRoom(client, 'requeued');
+    }
+
+    if (this.isCoordinatedMode()) {
+      client.inRandomQueue = true;
+      this.saveClientAttachment(client);
+      this.send(client.ws, { type: 'random:queued' });
+
+      const res = await this.callCoordinatorDo('coord:matchmaker', '/internal/coord/match/enqueue', 'POST', {
+        clientId: client.id,
+        username: effectiveUsername,
+        country: effectiveCountry,
+        workerId: this.nodeConfig.workerId,
+        workerUrl: this.nodeConfig.selfWorkerUrl
+      });
+
+      if (!res.ok || !res.data) {
+        this.sendError(client, 'Random Connect matchmaker is temporarily busy; retrying.', 'MATCHMAKER_BUSY');
+        return;
+      }
+
+      if (res.data.matched && res.data.roomSnapshot) {
+        const snap = res.data.roomSnapshot;
+        // Verify client is still connected & waiting before committing
+        if (client.ws.readyState !== WebSocket.OPEN || !client.inRandomQueue) {
+          for (const [peerId, route] of Object.entries(snap.peerRoutes || {})) {
+            if (peerId !== client.id && route && route.workerUrl) {
+              await this.callPeerWorker(route.workerId, route.workerUrl, '/internal/relay', 'POST', {
+                roomId: snap.id,
+                toId: peerId,
+                fromId: client.id,
+                markPartnerDisconnected: true,
+                events: [
+                  { type: 'peer:left', roomId: snap.id, peerId: client.id, username: effectiveUsername, participantCount: 1, reason: 'disconnected' },
+                  { type: 'random:partner-left', roomId: snap.id, peerId: client.id, username: effectiveUsername, reason: 'disconnected' }
+                ]
+              });
+            }
+          }
+          return;
+        }
+
+        const peerRoutes = snap.peerRoutes || {};
+        const partnerIds = Object.keys(peerRoutes).filter((id) => id !== client.id);
+        const allSameWorker = partnerIds.every((id) => peerRoutes[id].workerId === this.nodeConfig.workerId);
+
+        client.inRandomQueue = false;
+        client.roomId = snap.id;
+        client.voiceJoined = false;
+        client.micActive = false;
+        client.muted = true;
+        client.hostMuted = false;
+        client.speaking = false;
+        client.joinedAt = Date.now();
+
+        if (allSameWorker && this.rooms.has(snap.id)) {
+          // Reserve already created local room on this same Worker
+          client.remoteMode = null;
+          client.homeWorkerId = null;
+          client.homeWorkerUrl = null;
+          this.saveClientAttachment(client);
+        } else {
+          client.remoteMode = 'random';
+          client.homeWorkerId = 'random-peer';
+          client.homeWorkerUrl = null;
+          this.saveClientAttachment(client);
+          this.saveRemoteRoomCache({
+            roomId: snap.id,
+            mode: 'random',
+            homeWorkerId: 'random-peer',
+            homeWorkerUrl: '',
+            snapshot: this.stripSnapshotForClient(snap, client.id),
+            peerRoutes
+          });
+        }
+
+        this.send(client.ws, {
+          type: 'random:matched',
+          room: this.stripSnapshotForClient(snap, client.id)
+        });
+        this.scheduleHeartbeat();
+      }
+      return;
     }
 
     if (!this.randomQueue.includes(client.id)) {
@@ -727,14 +1784,49 @@ export class DiscussionHub extends DurableObject {
     client.inRandomQueue = true;
     this.saveClientAttachment(client);
 
-    this.send(client.ws, {
-      type: 'random:queued'
-    });
-
-    this.tryMatchRandomPair();
+    this.send(client.ws, { type: 'random:queued' });
+    this.tryMatchRandomPairLocal();
   }
 
-  handleMessage(client, rawData) {
+  async relayRtcToPeer(client, targetId, payload) {
+    const roomId = client.roomId;
+    if (!roomId) return;
+
+    // 1. Check local WebSocket first
+    const localTarget = this.clients.get(targetId);
+    if (localTarget && localTarget.roomId === roomId) {
+      this.send(localTarget.ws, payload);
+      return;
+    }
+
+    // 2. Check local Room's remoteParticipants or cached remoteRooms peerRoutes
+    let route = null;
+    const localRoom = this.rooms.get(roomId);
+    if (localRoom && localRoom.participants.has(targetId)) {
+      const rp = localRoom.participants.get(targetId);
+      if (rp.workerId && rp.workerUrl) {
+        route = { workerId: rp.workerId, workerUrl: rp.workerUrl };
+      }
+    }
+
+    if (!route) {
+      const rr = this.remoteRooms.get(roomId);
+      if (rr && rr.peerRoutes && rr.peerRoutes[targetId]) {
+        route = rr.peerRoutes[targetId];
+      }
+    }
+
+    if (!route || !route.workerUrl) return;
+
+    await this.callPeerWorker(route.workerId, route.workerUrl, '/internal/relay', 'POST', {
+      roomId,
+      toId: targetId,
+      fromId: client.id,
+      events: [payload]
+    });
+  }
+
+  async handleMessage(client, rawData) {
     let msg;
     try {
       const str = typeof rawData === 'string'
@@ -755,6 +1847,10 @@ export class DiscussionHub extends DurableObject {
       return;
     }
 
+    if (this.isCoordinatedMode() && Date.now() - this.lastHeartbeatSentAt > 25000) {
+      this.ctx.waitUntil(this.sendHeartbeatNow());
+    }
+
     switch (msg.type) {
       case 'ping': {
         this.send(client.ws, { type: 'pong', ts: Date.now() });
@@ -762,6 +1858,17 @@ export class DiscussionHub extends DurableObject {
       }
 
       case 'set-username': {
+        const rawInput = String(msg.username ?? '').trim();
+        if (!rawInput && !client.roomId) {
+          client.username = null;
+          this.saveClientAttachment(client);
+          this.send(client.ws, {
+            type: 'username:accepted',
+            clientId: client.id,
+            username: ''
+          });
+          return;
+        }
         const username = sanitizeUsername(msg.username);
         if (!username) {
           this.sendError(client, 'Username must be 2 to 24 characters using letters, numbers, spaces, dots, hyphens, or underscores.');
@@ -771,20 +1878,59 @@ export class DiscussionHub extends DurableObject {
         client.username = username;
         this.saveClientAttachment(client);
 
-        let needLobbyUpdate = false;
         if (client.roomId) {
-          const room = this.rooms.get(client.roomId);
-          if (room && room.participants.has(client.id)) {
-            const p = room.participants.get(client.id);
-            p.username = username;
-            this.broadcastToRoom(room, {
-              type: 'participant:updated',
-              roomId: room.id,
-              previousUsername: previous && previous !== username ? previous : null,
-              participant: this.serializeParticipant(p)
+          if (client.remoteMode === 'public-lounge') {
+            await this.callCoordinatorDo('coord:room:public-lounge', '/internal/coord/public-room/action', 'POST', {
+              clientId: client.id,
+              action: 'set-username',
+              username,
+              previousUsername: previous && previous !== username ? previous : null
             });
-            if (room.mode === 'custom' && room.access === 'public' && room.creatorId === client.id) {
-              needLobbyUpdate = true;
+          } else if (client.remoteMode === 'custom' && client.homeWorkerUrl) {
+            await this.callPeerWorker(client.homeWorkerId, client.homeWorkerUrl, '/internal/room/action', 'POST', {
+              roomId: client.roomId,
+              actorId: client.id,
+              action: 'set-username',
+              username,
+              previousUsername: previous && previous !== username ? previous : null
+            });
+          } else if (client.remoteMode === 'random') {
+            const rr = this.remoteRooms.get(client.roomId);
+            if (rr && rr.peerRoutes) {
+              const evt = {
+                type: 'participant:updated',
+                roomId: client.roomId,
+                previousUsername: previous && previous !== username ? previous : null,
+                participant: this.serializeParticipant(this.buildParticipantFromClient(client))
+              };
+              this.send(client.ws, evt);
+              for (const [peerId, route] of Object.entries(rr.peerRoutes)) {
+                if (peerId !== client.id && route && route.workerUrl) {
+                  await this.callPeerWorker(route.workerId, route.workerUrl, '/internal/relay', 'POST', {
+                    roomId: client.roomId,
+                    toId: peerId,
+                    fromId: client.id,
+                    events: [evt]
+                  });
+                }
+              }
+            }
+          } else {
+            const room = this.rooms.get(client.roomId);
+            if (room && room.participants.has(client.id)) {
+              const p = room.participants.get(client.id);
+              p.username = username;
+              this.broadcastToRoom(room, {
+                type: 'participant:updated',
+                roomId: room.id,
+                previousUsername: previous && previous !== username ? previous : null,
+                participant: this.serializeParticipant(p)
+              });
+              if (room.mode === 'custom' && room.access === 'public' && room.creatorId === client.id) {
+                this.persistRoom(room);
+                this.syncRoomToDirectory(room, false);
+                this.broadcastLobbyUpdate();
+              }
             }
           }
         }
@@ -794,9 +1940,6 @@ export class DiscussionHub extends DurableObject {
           clientId: client.id,
           username
         });
-        if (needLobbyUpdate) {
-          this.broadcastLobbyUpdate();
-        }
         return;
       }
 
@@ -806,22 +1949,34 @@ export class DiscussionHub extends DurableObject {
           this.sendError(client, 'Invalid room code.');
           return;
         }
-        const room = this.rooms.get(roomId);
-        if (!room) {
-          this.sendError(client, 'That room does not exist or has already closed.', 'ROOM_NOT_FOUND');
+        if (roomId === PUBLIC_ROOM_ID && this.isCoordinatedMode()) {
+          await this.joinRoom(client, this.rooms.get(PUBLIC_ROOM_ID));
           return;
         }
-        if (room.mode === 'random') {
-          this.sendError(client, 'Random Connect sessions cannot be joined directly.', 'FORBIDDEN');
+        const localRoom = this.rooms.get(roomId);
+        if (localRoom) {
+          if (localRoom.mode === 'random') {
+            this.sendError(client, 'Random Connect sessions cannot be joined directly.', 'FORBIDDEN');
+            return;
+          }
+          await this.joinRoom(client, localRoom);
           return;
         }
-        this.joinRoom(client, room);
+        if (this.isCoordinatedMode()) {
+          if (!client.username) {
+            this.sendError(client, 'Enter a username before joining a room.', 'USERNAME_REQUIRED');
+            return;
+          }
+          await this.joinRemoteCustomRoom(client, roomId);
+          return;
+        }
+        this.sendError(client, 'That room does not exist or has already closed.', 'ROOM_NOT_FOUND');
         return;
       }
 
       case 'room:leave': {
         const removedQueue = this.removeFromRandomQueue(client.id, false);
-        const left = this.leaveCurrentRoom(client, 'left');
+        const left = await this.leaveCurrentRoom(client, 'left');
         this.send(client.ws, {
           type: 'room:left',
           left,
@@ -874,12 +2029,15 @@ export class DiscussionHub extends DurableObject {
         };
         this.rooms.set(roomId, room);
         this.persistRoom(room);
-        this.joinRoom(client, room);
+        await this.joinRoom(client, room);
         return;
       }
 
       case 'random:join': {
-        this.handleRandomJoin(client);
+        await this.handleRandomJoin(client, {
+          username: msg.username,
+          hasExplicitUsernameInput: Boolean(msg.hasExplicitUsernameInput)
+        });
         return;
       }
 
@@ -892,44 +2050,94 @@ export class DiscussionHub extends DurableObject {
       }
 
       case 'random:next': {
-        this.handleRandomJoin(client);
+        await this.handleRandomJoin(client, {
+          username: msg.username,
+          hasExplicitUsernameInput: Boolean(msg.hasExplicitUsernameInput)
+        });
         return;
       }
 
       case 'voice:state': {
         if (!client.roomId) return;
+        let attachmentDirty = false;
+        const patch = {};
+        if (typeof msg.voiceJoined === 'boolean' && client.voiceJoined !== msg.voiceJoined) {
+          client.voiceJoined = msg.voiceJoined;
+          patch.voiceJoined = msg.voiceJoined;
+          attachmentDirty = true;
+        }
+        if (typeof msg.micActive === 'boolean' && client.micActive !== msg.micActive) {
+          client.micActive = msg.micActive;
+          patch.micActive = msg.micActive;
+          attachmentDirty = true;
+        }
+        if (typeof msg.muted === 'boolean') {
+          const nextMuted = client.hostMuted ? true : msg.muted;
+          if (client.muted !== nextMuted) {
+            client.muted = nextMuted;
+            patch.muted = nextMuted;
+            attachmentDirty = true;
+          }
+        }
+        if (typeof msg.speaking === 'boolean') {
+          client.speaking = (!client.muted && !client.hostMuted && client.micActive) ? msg.speaking : false;
+          patch.speaking = client.speaking;
+        }
+        if (attachmentDirty) {
+          this.saveClientAttachment(client);
+        }
+
+        if (client.remoteMode === 'public-lounge') {
+          await this.callCoordinatorDo('coord:room:public-lounge', '/internal/coord/public-room/action', 'POST', {
+            clientId: client.id,
+            action: 'voice:state',
+            ...patch
+          });
+          return;
+        }
+
+        if (client.remoteMode === 'custom' && client.homeWorkerUrl) {
+          await this.callPeerWorker(client.homeWorkerId, client.homeWorkerUrl, '/internal/room/action', 'POST', {
+            roomId: client.roomId,
+            actorId: client.id,
+            action: 'voice:state',
+            ...patch
+          });
+          return;
+        }
+
+        if (client.remoteMode === 'random') {
+          const rr = this.remoteRooms.get(client.roomId);
+          const evt = {
+            type: 'participant:updated',
+            roomId: client.roomId,
+            participant: this.serializeParticipant(this.buildParticipantFromClient(client))
+          };
+          this.send(client.ws, evt);
+          if (rr && rr.peerRoutes) {
+            for (const [peerId, route] of Object.entries(rr.peerRoutes)) {
+              if (peerId !== client.id && route && route.workerUrl) {
+                await this.callPeerWorker(route.workerId, route.workerUrl, '/internal/relay', 'POST', {
+                  roomId: client.roomId,
+                  toId: peerId,
+                  fromId: client.id,
+                  events: [evt]
+                });
+              }
+            }
+          }
+          return;
+        }
+
         const room = this.rooms.get(client.roomId);
         if (!room) return;
         const participant = room.participants.get(client.id);
         if (!participant) return;
 
-        let attachmentDirty = false;
-        if (typeof msg.voiceJoined === 'boolean' && participant.voiceJoined !== msg.voiceJoined) {
-          participant.voiceJoined = msg.voiceJoined;
-          client.voiceJoined = msg.voiceJoined;
-          attachmentDirty = true;
-        }
-        if (typeof msg.micActive === 'boolean' && participant.micActive !== msg.micActive) {
-          participant.micActive = msg.micActive;
-          client.micActive = msg.micActive;
-          attachmentDirty = true;
-        }
-        if (typeof msg.muted === 'boolean') {
-          const nextMuted = participant.hostMuted ? true : msg.muted;
-          if (participant.muted !== nextMuted) {
-            participant.muted = nextMuted;
-            client.muted = nextMuted;
-            attachmentDirty = true;
-          }
-        }
-        if (typeof msg.speaking === 'boolean') {
-          participant.speaking = (!participant.muted && !participant.hostMuted && participant.micActive) ? msg.speaking : false;
-          client.speaking = participant.speaking;
-        }
-
-        if (attachmentDirty) {
-          this.saveClientAttachment(client);
-        }
+        participant.voiceJoined = client.voiceJoined;
+        participant.micActive = client.micActive;
+        participant.muted = client.muted;
+        participant.speaking = client.speaking;
 
         this.broadcastToRoom(room, {
           type: 'participant:updated',
@@ -941,101 +2149,80 @@ export class DiscussionHub extends DurableObject {
 
       case 'host:mute': {
         if (!client.roomId) return;
+        const targetId = typeof msg.targetId === 'string' ? msg.targetId : '';
+        if (!targetId || targetId === client.id) return;
+        const shouldMute = msg.muted !== false;
+
+        if (client.remoteMode === 'custom' && client.homeWorkerUrl) {
+          const res = await this.callPeerWorker(client.homeWorkerId, client.homeWorkerUrl, '/internal/room/action', 'POST', {
+            roomId: client.roomId,
+            actorId: client.id,
+            action: 'host:mute',
+            targetId,
+            muted: shouldMute
+          });
+          if (!res.ok && res.data && res.data.error) {
+            this.sendError(client, res.data.error, res.data.code || 'FORBIDDEN');
+          }
+          return;
+        }
+
         const room = this.rooms.get(client.roomId);
         if (!room || room.mode !== 'custom' || room.creatorId !== client.id) {
           this.sendError(client, 'Only the room creator can mute participants.', 'FORBIDDEN');
           return;
         }
-        const targetId = typeof msg.targetId === 'string' ? msg.targetId : '';
-        if (!targetId || targetId === client.id) return;
-        const targetParticipant = room.participants.get(targetId);
-        const targetClient = this.clients.get(targetId);
-        if (!targetParticipant || !targetClient) return;
-
-        const shouldMute = msg.muted !== false;
-        targetParticipant.hostMuted = shouldMute;
-        targetClient.hostMuted = shouldMute;
-        if (shouldMute) {
-          targetParticipant.muted = true;
-          targetParticipant.speaking = false;
-          targetClient.muted = true;
-          targetClient.speaking = false;
-        }
-        this.saveClientAttachment(targetClient);
-
-        this.send(targetClient.ws, {
-          type: 'moderation:muted',
-          roomId: room.id,
-          muted: shouldMute,
-          by: client.username
-        });
-
-        this.broadcastToRoom(room, {
-          type: 'participant:updated',
-          roomId: room.id,
-          moderatedBy: client.username,
-          participant: this.serializeParticipant(targetParticipant)
-        });
+        await this.applyHostMuteOnHomeRoom(room, client.username, targetId, shouldMute);
         return;
       }
 
       case 'host:kick': {
         if (!client.roomId) return;
+        const targetId = typeof msg.targetId === 'string' ? msg.targetId : '';
+        if (!targetId || targetId === client.id) return;
+
+        if (client.remoteMode === 'custom' && client.homeWorkerUrl) {
+          const res = await this.callPeerWorker(client.homeWorkerId, client.homeWorkerUrl, '/internal/room/action', 'POST', {
+            roomId: client.roomId,
+            actorId: client.id,
+            action: 'host:kick',
+            targetId
+          });
+          if (!res.ok && res.data && res.data.error) {
+            this.sendError(client, res.data.error, res.data.code || 'FORBIDDEN');
+          }
+          return;
+        }
+
         const room = this.rooms.get(client.roomId);
         if (!room || room.mode !== 'custom' || room.creatorId !== client.id) {
           this.sendError(client, 'Only the room creator can remove participants.', 'FORBIDDEN');
           return;
         }
-        const targetId = typeof msg.targetId === 'string' ? msg.targetId : '';
-        if (!targetId || targetId === client.id) return;
-        const targetParticipant = room.participants.get(targetId);
-        const targetClient = this.clients.get(targetId);
-        if (!targetParticipant || !targetClient) return;
-
-        room.kickedIds.add(targetId);
-        this.persistRoom(room);
-        this.leaveCurrentRoom(targetClient, 'kicked');
-
-        this.send(targetClient.ws, {
-          type: 'moderation:kicked',
-          roomId: room.id,
-          roomName: room.name,
-          by: client.username
-        });
-        this.broadcastLobbyUpdate();
+        await this.applyHostKickOnHomeRoom(room, client.username, targetId);
         return;
       }
 
       case 'host:close': {
         if (!client.roomId) return;
+        if (client.remoteMode === 'custom' && client.homeWorkerUrl) {
+          const res = await this.callPeerWorker(client.homeWorkerId, client.homeWorkerUrl, '/internal/room/action', 'POST', {
+            roomId: client.roomId,
+            actorId: client.id,
+            action: 'host:close'
+          });
+          if (!res.ok && res.data && res.data.error) {
+            this.sendError(client, res.data.error, res.data.code || 'FORBIDDEN');
+          }
+          return;
+        }
+
         const room = this.rooms.get(client.roomId);
         if (!room || room.mode !== 'custom' || room.creatorId !== client.id) {
           this.sendError(client, 'Only the room creator can close this room.', 'FORBIDDEN');
           return;
         }
-        const memberIds = Array.from(room.participants.keys());
-        for (const memberId of memberIds) {
-          const memberClient = this.clients.get(memberId);
-          if (memberClient) {
-            memberClient.roomId = null;
-            memberClient.voiceJoined = false;
-            memberClient.micActive = false;
-            memberClient.muted = true;
-            memberClient.hostMuted = false;
-            memberClient.speaking = false;
-            this.saveClientAttachment(memberClient);
-            this.send(memberClient.ws, {
-              type: 'room:closed',
-              roomId: room.id,
-              roomName: room.name,
-              by: client.username
-            });
-          }
-        }
-        room.participants.clear();
-        this.rooms.delete(room.id);
-        this.deleteRoomRow(room.id);
-        this.broadcastLobbyUpdate();
+        await this.applyHostCloseOnHomeRoom(room, client.username);
         return;
       }
 
@@ -1047,23 +2234,26 @@ export class DiscussionHub extends DurableObject {
           this.sendError(client, 'WebRTC signaling rate limit reached briefly; retrying.', 'RTC_RATE_LIMIT');
           return;
         }
-        const room = this.rooms.get(client.roomId);
-        if (!room || !room.participants.has(client.id)) return;
-
         const targetId = typeof msg.toId === 'string' ? msg.toId : '';
-        if (!targetId || targetId === client.id || !room.participants.has(targetId)) {
+        if (!targetId || targetId === client.id) return;
+
+        // Verify local or cached room membership
+        const localRoom = !client.remoteMode ? this.rooms.get(client.roomId) : null;
+        const remoteRoom = client.remoteMode ? this.remoteRooms.get(client.roomId) : null;
+        if (localRoom && (!localRoom.participants.has(client.id) || !localRoom.participants.has(targetId))) {
           return;
         }
-
-        const targetClient = this.clients.get(targetId);
-        if (!targetClient || targetClient.roomId !== client.roomId) return;
+        if (remoteRoom && (!remoteRoom.peerRoutes || !remoteRoom.peerRoutes[targetId])) {
+          return;
+        }
+        if (!localRoom && !remoteRoom) return;
 
         if (msg.type === 'rtc:ice-candidate') {
           if (!msg.candidate || typeof msg.candidate !== 'object') return;
           const candStr = typeof msg.candidate.candidate === 'string' ? msg.candidate.candidate.slice(0, 2048) : '';
-          this.send(targetClient.ws, {
+          await this.relayRtcToPeer(client, targetId, {
             type: 'rtc:ice-candidate',
-            roomId: room.id,
+            roomId: client.roomId,
             fromId: client.id,
             candidate: {
               candidate: candStr,
@@ -1085,9 +2275,9 @@ export class DiscussionHub extends DurableObject {
             this.sendError(client, 'WebRTC SDP payload exceeded size limit.', 'RTC_SDP_TOO_LARGE');
             return;
           }
-          this.send(targetClient.ws, {
+          await this.relayRtcToPeer(client, targetId, {
             type: msg.type,
-            roomId: room.id,
+            roomId: client.roomId,
             fromId: client.id,
             sdp: {
               type: msg.sdp.type,
@@ -1101,6 +2291,144 @@ export class DiscussionHub extends DurableObject {
       default:
         this.sendError(client, 'Unsupported action.');
     }
+  }
+
+  async applyHostMuteOnHomeRoom(room, actorName, targetId, shouldMute) {
+    const targetParticipant = room.participants.get(targetId);
+    if (!targetParticipant) return false;
+    targetParticipant.hostMuted = shouldMute;
+    if (shouldMute) {
+      targetParticipant.muted = true;
+      targetParticipant.speaking = false;
+    }
+
+    const targetClient = this.clients.get(targetId);
+    const mutePayload = {
+      type: 'moderation:muted',
+      roomId: room.id,
+      muted: shouldMute,
+      by: actorName
+    };
+    if (targetClient) {
+      targetClient.hostMuted = shouldMute;
+      if (shouldMute) {
+        targetClient.muted = true;
+        targetClient.speaking = false;
+      }
+      this.saveClientAttachment(targetClient);
+      this.send(targetClient.ws, mutePayload);
+    } else if (targetParticipant.workerUrl) {
+      await this.callPeerWorker(targetParticipant.workerId, targetParticipant.workerUrl, '/internal/relay', 'POST', {
+        roomId: room.id,
+        toId: targetId,
+        hostMuted: shouldMute,
+        events: [mutePayload]
+      });
+    }
+
+    this.persistRoom(room);
+    this.broadcastToRoom(room, {
+      type: 'participant:updated',
+      roomId: room.id,
+      moderatedBy: actorName,
+      participant: this.serializeParticipant(targetParticipant)
+    });
+    return true;
+  }
+
+  async applyHostKickOnHomeRoom(room, actorName, targetId) {
+    const targetParticipant = room.participants.get(targetId);
+    if (!targetParticipant) return false;
+
+    room.kickedIds.add(targetId);
+    const targetClient = this.clients.get(targetId);
+    const kickedPayload = {
+      type: 'moderation:kicked',
+      roomId: room.id,
+      roomName: room.name,
+      by: actorName
+    };
+
+    if (targetClient) {
+      this.persistRoom(room);
+      await this.leaveCurrentRoom(targetClient, 'kicked');
+      this.send(targetClient.ws, kickedPayload);
+      this.broadcastLobbyUpdate();
+      return true;
+    }
+
+    room.participants.delete(targetId);
+    this.persistRoom(room);
+    this.syncRoomToDirectory(room, room.participants.size === 0);
+
+    if (targetParticipant.workerUrl) {
+      await this.callPeerWorker(targetParticipant.workerId, targetParticipant.workerUrl, '/internal/relay', 'POST', {
+        roomId: room.id,
+        toId: targetId,
+        forceLeaveRoomId: room.id,
+        events: [kickedPayload]
+      });
+    }
+
+    this.broadcastToRoom(room, {
+      type: 'peer:left',
+      roomId: room.id,
+      peerId: targetId,
+      username: targetParticipant.username,
+      participantCount: room.participants.size,
+      reason: 'kicked'
+    });
+    this.broadcastLobbyUpdate();
+    return true;
+  }
+
+  async applyHostCloseOnHomeRoom(room, actorName) {
+    const remoteWorkers = this.getDistinctRemoteWorkersInRoom(room);
+    for (const memberId of Array.from(room.participants.keys())) {
+      const memberClient = this.clients.get(memberId);
+      if (memberClient) {
+        memberClient.roomId = null;
+        memberClient.remoteMode = null;
+        memberClient.homeWorkerId = null;
+        memberClient.homeWorkerUrl = null;
+        memberClient.voiceJoined = false;
+        memberClient.micActive = false;
+        memberClient.muted = true;
+        memberClient.hostMuted = false;
+        memberClient.speaking = false;
+        this.saveClientAttachment(memberClient);
+        this.send(memberClient.ws, {
+          type: 'room:closed',
+          roomId: room.id,
+          roomName: room.name,
+          by: actorName
+        });
+      }
+    }
+
+    if (remoteWorkers.size > 0) {
+      await Promise.allSettled(
+        Array.from(remoteWorkers.entries()).map(([wId, wUrl]) =>
+          this.callPeerWorker(wId, wUrl, '/internal/room/event', 'POST', {
+            roomId: room.id,
+            closeRoom: true,
+            event: {
+              type: 'room:closed',
+              roomId: room.id,
+              roomName: room.name,
+              by: actorName
+            }
+          })
+        )
+      );
+    }
+
+    room.participants.clear();
+    this.rooms.delete(room.id);
+    this.deleteRoomRow(room.id);
+    this.syncRoomToDirectory(room, true);
+    this.broadcastLobbyUpdate();
+    this.scheduleHeartbeat();
   }
 
   cleanupSocket(ws) {
@@ -1131,11 +2459,1831 @@ export class DiscussionHub extends DurableObject {
     }
 
     this.removeFromRandomQueue(client.id, false);
-    this.leaveCurrentRoom(client, 'disconnected');
-    this.broadcastLobbyUpdate();
+    this.ctx.waitUntil(
+      this.leaveCurrentRoom(client, 'disconnected').then(() => {
+        this.broadcastLobbyUpdate();
+        if (this.clients.size === 0) {
+          return this.sendHeartbeatNow();
+        }
+        this.scheduleHeartbeat();
+      })
+    );
   }
 
+  async syncStateOnPromotion() {
+    if (!this.isCoordinatedMode()) return;
+    await this.sendHeartbeatNow();
+    // Push any pre-existing random queue entries cleanly
+    for (const cid of this.randomQueue) {
+      const c = this.clients.get(cid);
+      if (c && c.username && !c.roomId) {
+        await this.callCoordinatorDo('coord:matchmaker', '/internal/coord/match/enqueue', 'POST', {
+          clientId: c.id,
+          username: c.username,
+          workerId: this.nodeConfig.workerId,
+          workerUrl: this.nodeConfig.selfWorkerUrl
+        });
+      }
+    }
+    // Push pre-existing public-lounge members cleanly without dropping sockets
+    const pubRoom = this.rooms.get(PUBLIC_ROOM_ID);
+    if (pubRoom && pubRoom.participants.size > 0) {
+      for (const [cid, p] of Array.from(pubRoom.participants.entries())) {
+        const c = this.clients.get(cid);
+        if (c && !c.remoteMode) {
+          c.remoteMode = 'public-lounge';
+          c.homeWorkerId = 'coord:room:public-lounge';
+          c.homeWorkerUrl = this.nodeConfig.coordinatorUrl;
+          this.saveClientAttachment(c);
+          await this.callCoordinatorDo('coord:room:public-lounge', '/internal/coord/public-room/join', 'POST', {
+            participant: {
+              id: c.id,
+              username: c.username,
+              muted: p.muted,
+              hostMuted: p.hostMuted,
+              voiceJoined: p.voiceJoined,
+              micActive: p.micActive,
+              speaking: p.speaking,
+              workerId: this.nodeConfig.workerId,
+              workerUrl: this.nodeConfig.selfWorkerUrl,
+              joinedAt: p.joinedAt
+            }
+          });
+        }
+      }
+      pubRoom.participants.clear();
+      this.persistRoom(pubRoom);
+    }
+  }
+
+  async handleEdgeInternalRequest(request, url) {
+    const { text, json: body } = await readJsonBody(request);
+    const auth = await this.verifyInternalCaller(request, text, false);
+    if (!auth.ok) {
+      return jsonErrorResponse(auth.status, auth.code, auth.error);
+    }
+
+    if (url.pathname === '/internal/health') {
+      const pubLocalCount = Array.from(this.clients.values()).filter((c) => c.roomId === PUBLIC_ROOM_ID).length;
+      return jsonResponse({
+        ok: true,
+        workerId: this.nodeConfig.workerId,
+        instanceId: this.instanceId,
+        connections: this.clients.size,
+        maxConnections: MAX_CONNECTIONS,
+        rooms: Array.from(this.rooms.values()).filter((r) => r.mode === 'custom').length,
+        publicRoomLocalCount: pubLocalCount,
+        queueLength: this.randomQueue.length,
+        storageQuotaExceeded: this.storageQuotaExceeded,
+        mode: this.isCoordinatedMode() ? 'multi-worker' : 'standalone',
+        ts: Date.now()
+      });
+    }
+
+    if (url.pathname === '/internal/verify') {
+      if (!body || typeof body.challenge !== 'string' || !body.challenge) {
+        return jsonErrorResponse(400, 'BAD_REQUEST', 'Verification challenge required.');
+      }
+      const nextWorkerId = body.workerId || this.nodeConfig.workerId;
+      const coordUrl = typeof body.coordinatorUrl === 'string' ? body.coordinatorUrl : this.nodeConfig.coordinatorUrl;
+      const selfUrl = typeof body.selfWorkerUrl === 'string' ? body.selfWorkerUrl : this.nodeConfig.selfWorkerUrl;
+      const wasCoordinated = this.isCoordinatedMode();
+
+      this.nodeConfig.workerId = nextWorkerId;
+      this.nodeConfig.coordinatorUrl = coordUrl;
+      this.nodeConfig.selfWorkerUrl = selfUrl;
+      this.nodeConfig.clusterActive = body.clusterActive !== false;
+
+      this.setMeta('worker_id', this.nodeConfig.workerId);
+      this.setMeta('coordinator_url', this.nodeConfig.coordinatorUrl);
+      this.setMeta('self_worker_url', this.nodeConfig.selfWorkerUrl);
+      this.setMeta('cluster_active', this.nodeConfig.clusterActive ? '1' : '0');
+
+      const usedSecret = this.getPrimaryClusterSecret();
+      const proof = usedSecret
+        ? await hmacSha256Hex(usedSecret, `${body.challenge}:${selfUrl}:${nextWorkerId}`)
+        : '';
+
+      if (!wasCoordinated && this.isCoordinatedMode()) {
+        this.ctx.waitUntil(this.syncStateOnPromotion());
+      } else {
+        this.scheduleHeartbeat(true);
+      }
+
+      return jsonResponse({
+        ok: true,
+        challengeEcho: body.challenge,
+        proof,
+        workerId: this.nodeConfig.workerId,
+        instanceId: this.instanceId,
+        health: {
+          connections: this.clients.size,
+          maxConnections: MAX_CONNECTIONS,
+          rooms: Array.from(this.rooms.values()).filter((r) => r.mode === 'custom').length,
+          queueLength: this.randomQueue.length,
+          storageQuotaExceeded: this.storageQuotaExceeded
+        }
+      });
+    }
+
+    if (url.pathname === '/internal/lobby/push') {
+      if (body && body.lobby) {
+        this.applyClusterLobby(body.lobby);
+        this.broadcastLobbyUpdate();
+      }
+      return jsonResponse({ ok: true });
+    }
+
+    if (url.pathname === '/internal/random/reserve') {
+      const targetId = body && body.targetClientId;
+      const roomId = body && body.roomId;
+      const partner = body && body.partner;
+      const client = targetId ? this.clients.get(targetId) : null;
+
+      if (!client || client.ws.readyState !== WebSocket.OPEN || client.roomId || !client.inRandomQueue) {
+        return jsonResponse({ ok: false, reason: 'GONE' });
+      }
+
+      const now = Date.now();
+      client.inRandomQueue = false;
+      client.roomId = roomId;
+      client.voiceJoined = false;
+      client.micActive = false;
+      client.muted = true;
+      client.hostMuted = false;
+      client.speaking = false;
+      client.joinedAt = now;
+
+      const peerRoutes = {
+        [client.id]: { workerId: this.nodeConfig.workerId, workerUrl: this.nodeConfig.selfWorkerUrl },
+        [partner.id]: { workerId: partner.workerId, workerUrl: partner.workerUrl }
+      };
+
+      const selfParticipant = this.buildParticipantFromClient(client, DEFAULT_RANDOM_USERNAME);
+      const partnerParticipant = {
+        id: partner.id,
+        username: sanitizeUsername(partner.username) || DEFAULT_RANDOM_USERNAME,
+        country: (typeof partner.country === 'string' && partner.country.trim()) ? partner.country.trim() : UNKNOWN_COUNTRY_LABEL,
+        muted: true,
+        hostMuted: false,
+        speaking: false,
+        voiceJoined: false,
+        micActive: false,
+        joinedAt: now,
+        workerId: partner.workerId,
+        workerUrl: partner.workerUrl
+      };
+
+      let fullSnapshot;
+      if (partner.workerId === this.nodeConfig.workerId && this.clients.has(partner.id)) {
+        const room = {
+          id: roomId,
+          name: 'Random Connect Session',
+          topic: 'Private 1-on-1 voice and text conversation',
+          mode: 'random',
+          access: 'private',
+          permanent: false,
+          creatorId: null,
+          createdAt: now,
+          partnerDisconnected: false,
+          participants: new Map([[client.id, selfParticipant], [partner.id, partnerParticipant]]),
+          kickedIds: new Set()
+        };
+        this.rooms.set(roomId, room);
+        this.persistRoom(room);
+        client.remoteMode = null;
+        client.homeWorkerId = null;
+        client.homeWorkerUrl = null;
+        this.saveClientAttachment(client);
+        fullSnapshot = this.serializeRoomSnapshot(room, client.id, true);
+      } else {
+        client.remoteMode = 'random';
+        client.homeWorkerId = 'random-peer';
+        client.homeWorkerUrl = '';
+        this.saveClientAttachment(client);
+        fullSnapshot = {
+          id: roomId,
+          name: 'Random Connect Session',
+          topic: 'Private 1-on-1 voice and text conversation',
+          mode: 'random',
+          access: 'private',
+          permanent: false,
+          creatorId: null,
+          isCreator: false,
+          participantCount: 2,
+          participants: [selfParticipant, partnerParticipant],
+          partnerDisconnected: false,
+          peerRoutes
+        };
+        this.saveRemoteRoomCache({
+          roomId,
+          mode: 'random',
+          homeWorkerId: 'random-peer',
+          homeWorkerUrl: '',
+          snapshot: this.stripSnapshotForClient(fullSnapshot, client.id),
+          peerRoutes
+        });
+      }
+
+      this.send(client.ws, {
+        type: 'random:matched',
+        room: this.stripSnapshotForClient(fullSnapshot, client.id)
+      });
+      this.scheduleHeartbeat();
+      return jsonResponse({ ok: true, participant: selfParticipant, roomSnapshot: fullSnapshot });
+    }
+
+    if (url.pathname === '/internal/room/join') {
+      const roomId = body && body.roomId;
+      const incoming = body && body.participant;
+      const room = roomId ? this.rooms.get(roomId) : null;
+      if (!room || room.mode === 'random') {
+        return jsonErrorResponse(404, 'ROOM_NOT_FOUND', 'That room does not exist or has already closed.');
+      }
+      if (!incoming || !incoming.id || !incoming.username) {
+        return jsonErrorResponse(400, 'BAD_REQUEST', 'Invalid participant payload.');
+      }
+      if (room.kickedIds.has(incoming.id)) {
+        return jsonErrorResponse(403, 'ROOM_BANNED', 'You were removed from this room by the host.');
+      }
+      if (!room.participants.has(incoming.id) && room.participants.size >= MAX_ROOM_PARTICIPANTS) {
+        return jsonErrorResponse(429, 'ROOM_FULL', 'This room is currently full.');
+      }
+
+      const participant = {
+        id: incoming.id,
+        username: incoming.username,
+        muted: incoming.muted !== false,
+        hostMuted: Boolean(incoming.hostMuted),
+        speaking: false,
+        voiceJoined: Boolean(incoming.voiceJoined),
+        micActive: Boolean(incoming.micActive),
+        joinedAt: incoming.joinedAt || Date.now(),
+        workerId: incoming.workerId,
+        workerUrl: incoming.workerUrl
+      };
+
+      const isNew = !room.participants.has(participant.id);
+      room.participants.set(participant.id, participant);
+      this.persistRoom(room);
+      this.syncRoomToDirectory(room, false);
+
+      if (isNew) {
+        this.broadcastToRoom(room, {
+          type: 'peer:joined',
+          roomId: room.id,
+          participant: this.serializeParticipant(participant),
+          participantCount: room.participants.size
+        }, participant.id);
+        this.broadcastLobbyUpdate();
+      }
+
+      return jsonResponse({
+        ok: true,
+        room: this.serializeRoomSnapshot(room, participant.id, true)
+      });
+    }
+
+    if (url.pathname === '/internal/room/action') {
+      const roomId = body && body.roomId;
+      const actorId = body && body.actorId;
+      const action = body && body.action;
+      const room = roomId ? this.rooms.get(roomId) : null;
+      if (!room) {
+        return jsonErrorResponse(404, 'ROOM_NOT_FOUND', 'Room no longer exists.');
+      }
+
+      if (action === 'leave') {
+        const participant = room.participants.get(actorId);
+        if (!participant) return jsonResponse({ ok: true, left: false });
+        room.participants.delete(actorId);
+
+        this.broadcastToRoom(room, {
+          type: 'peer:left',
+          roomId: room.id,
+          peerId: actorId,
+          username: participant.username,
+          participantCount: room.participants.size,
+          reason: body.reason || 'left'
+        });
+
+        if (room.mode === 'custom' && room.creatorId === actorId && room.participants.size > 0) {
+          const nextHost = room.participants.values().next().value;
+          if (nextHost) {
+            room.creatorId = nextHost.id;
+            this.broadcastToRoom(room, {
+              type: 'room:host-changed',
+              roomId: room.id,
+              creatorId: nextHost.id,
+              creatorName: nextHost.username
+            });
+          }
+        }
+
+        if (!room.permanent && room.participants.size === 0) {
+          this.rooms.delete(room.id);
+          this.deleteRoomRow(room.id);
+          this.syncRoomToDirectory(room, true);
+        } else {
+          this.persistRoom(room);
+          this.syncRoomToDirectory(room, false);
+        }
+        this.broadcastLobbyUpdate();
+        return jsonResponse({ ok: true, left: true });
+      }
+
+      if (action === 'voice:state') {
+        const participant = room.participants.get(actorId);
+        if (!participant) return jsonErrorResponse(404, 'NOT_IN_ROOM', 'Participant not found.');
+        if (typeof body.voiceJoined === 'boolean') participant.voiceJoined = body.voiceJoined;
+        if (typeof body.micActive === 'boolean') participant.micActive = body.micActive;
+        if (typeof body.muted === 'boolean') participant.muted = participant.hostMuted ? true : body.muted;
+        if (typeof body.speaking === 'boolean') {
+          participant.speaking = (!participant.muted && !participant.hostMuted && participant.micActive) ? body.speaking : false;
+        }
+        this.persistRoom(room);
+        this.broadcastToRoom(room, {
+          type: 'participant:updated',
+          roomId: room.id,
+          participant: this.serializeParticipant(participant)
+        });
+        return jsonResponse({ ok: true });
+      }
+
+      if (action === 'set-username') {
+        const participant = room.participants.get(actorId);
+        if (!participant || !body.username) return jsonErrorResponse(404, 'NOT_IN_ROOM', 'Participant not found.');
+        participant.username = body.username;
+        this.persistRoom(room);
+        this.broadcastToRoom(room, {
+          type: 'participant:updated',
+          roomId: room.id,
+          previousUsername: body.previousUsername || null,
+          participant: this.serializeParticipant(participant)
+        });
+        if (room.creatorId === actorId) {
+          this.syncRoomToDirectory(room, false);
+          this.broadcastLobbyUpdate();
+        }
+        return jsonResponse({ ok: true });
+      }
+
+      if (action === 'host:mute') {
+        if (room.mode !== 'custom' || room.creatorId !== actorId) {
+          return jsonErrorResponse(403, 'FORBIDDEN', 'Only the room creator can mute participants.');
+        }
+        await this.applyHostMuteOnHomeRoom(room, room.participants.get(actorId)?.username || 'Host', body.targetId, body.muted !== false);
+        return jsonResponse({ ok: true });
+      }
+
+      if (action === 'host:kick') {
+        if (room.mode !== 'custom' || room.creatorId !== actorId) {
+          return jsonErrorResponse(403, 'FORBIDDEN', 'Only the room creator can remove participants.');
+        }
+        await this.applyHostKickOnHomeRoom(room, room.participants.get(actorId)?.username || 'Host', body.targetId);
+        return jsonResponse({ ok: true });
+      }
+
+      if (action === 'host:close') {
+        if (room.mode !== 'custom' || room.creatorId !== actorId) {
+          return jsonErrorResponse(403, 'FORBIDDEN', 'Only the room creator can close this room.');
+        }
+        await this.applyHostCloseOnHomeRoom(room, room.participants.get(actorId)?.username || 'Host');
+        return jsonResponse({ ok: true });
+      }
+
+      return jsonErrorResponse(400, 'BAD_ACTION', 'Unknown room action.');
+    }
+
+    if (url.pathname === '/internal/room/event') {
+      const roomId = body && body.roomId;
+      const event = body && body.event;
+      const peerRoutes = body && body.peerRoutes;
+      const excludeClientId = body && body.excludeClientId;
+
+      if (!roomId || !event) return jsonResponse({ ok: true });
+
+      const rr = this.remoteRooms.get(roomId);
+      if (rr) {
+        if (peerRoutes && typeof peerRoutes === 'object') {
+          rr.peerRoutes = { ...rr.peerRoutes, ...peerRoutes };
+        }
+        if (event.type === 'peer:left' && event.peerId && rr.peerRoutes) {
+          delete rr.peerRoutes[event.peerId];
+        }
+        if (body.closeRoom) {
+          this.deleteRemoteRoomCache(roomId);
+        } else {
+          this.saveRemoteRoomCache(rr);
+        }
+      }
+
+      for (const client of this.clients.values()) {
+        if (client.roomId !== roomId) continue;
+        if (excludeClientId && client.id === excludeClientId) continue;
+        if (body.closeRoom) {
+          client.roomId = null;
+          client.remoteMode = null;
+          client.homeWorkerId = null;
+          client.homeWorkerUrl = null;
+          client.voiceJoined = false;
+          client.micActive = false;
+          client.muted = true;
+          client.hostMuted = false;
+          client.speaking = false;
+          this.saveClientAttachment(client);
+        }
+        this.send(client.ws, event);
+      }
+      return jsonResponse({ ok: true });
+    }
+
+    if (url.pathname === '/internal/relay') {
+      const roomId = body && body.roomId;
+      const toId = body && body.toId;
+      const targetClient = toId ? this.clients.get(toId) : null;
+      if (!targetClient || targetClient.roomId !== roomId) {
+        return jsonResponse({ ok: false, reason: 'PEER_NOT_FOUND' });
+      }
+
+      if (typeof body.hostMuted === 'boolean') {
+        targetClient.hostMuted = body.hostMuted;
+        if (body.hostMuted) {
+          targetClient.muted = true;
+          targetClient.speaking = false;
+        }
+        this.saveClientAttachment(targetClient);
+      }
+
+      if (body.forceLeaveRoomId && targetClient.roomId === body.forceLeaveRoomId) {
+        targetClient.roomId = null;
+        targetClient.remoteMode = null;
+        targetClient.homeWorkerId = null;
+        targetClient.homeWorkerUrl = null;
+        targetClient.voiceJoined = false;
+        targetClient.micActive = false;
+        targetClient.muted = true;
+        targetClient.hostMuted = false;
+        targetClient.speaking = false;
+        this.saveClientAttachment(targetClient);
+      }
+
+      if (body.markPartnerDisconnected) {
+        const localRoom = this.rooms.get(roomId);
+        if (localRoom) {
+          localRoom.partnerDisconnected = true;
+          this.persistRoom(localRoom);
+        }
+      }
+
+      if (Array.isArray(body.events)) {
+        for (const evt of body.events) {
+          this.send(targetClient.ws, evt);
+        }
+      }
+      return jsonResponse({ ok: true });
+    }
+
+    return jsonErrorResponse(404, 'NOT_FOUND', 'Unknown internal edge endpoint.');
+  }
+
+  // ==================== COORDINATOR: PUBLIC LOUNGE ====================
+
+  getPublicRoomSnapshot(viewerId = null) {
+    const rows = this.ctx.storage.sql
+      .exec('SELECT * FROM public_participants ORDER BY joined_at ASC')
+      .toArray();
+    const peerRoutes = {};
+    const participants = rows.map((r) => {
+      peerRoutes[r.client_id] = {
+        workerId: r.worker_id,
+        workerUrl: r.worker_url
+      };
+      return {
+        id: r.client_id,
+        username: r.username,
+        muted: Boolean(r.muted || r.host_muted),
+        hostMuted: Boolean(r.host_muted),
+        speaking: Boolean(r.speaking && !r.muted && !r.host_muted),
+        voiceJoined: Boolean(r.voice_joined),
+        micActive: Boolean(r.mic_active),
+        joinedAt: Number(r.joined_at)
+      };
+    });
+
+    return {
+      id: PUBLIC_ROOM_ID,
+      name: 'Public Lounge',
+      topic: 'Open community voice and text discussion',
+      mode: 'public',
+      access: 'public',
+      permanent: true,
+      creatorId: null,
+      isCreator: false,
+      participantCount: participants.length,
+      participants,
+      partnerDisconnected: false,
+      peerRoutes,
+      viewerId
+    };
+  }
+
+  getDistinctPublicRoomWorkers(excludeWorkerId = null) {
+    const rows = this.ctx.storage.sql
+      .exec('SELECT DISTINCT worker_id, worker_url FROM public_participants')
+      .toArray();
+    return rows.filter((r) => r.worker_url && (!excludeWorkerId || r.worker_id !== excludeWorkerId));
+  }
+
+  async broadcastPublicRoomEvent(event, peerRoutes, excludeWorkerId = null, excludeClientId = null) {
+    const targets = this.getDistinctPublicRoomWorkers(excludeWorkerId);
+    const secret = this.getPrimaryClusterSecret();
+    if (targets.length === 0) return;
+
+    await Promise.allSettled(
+      targets.map((t) => {
+        if (t.worker_id === 'local-primary' && !t.worker_url.startsWith('http')) {
+          return this.callEdgeFromCoordinator('/internal/room/event', {
+            roomId: PUBLIC_ROOM_ID,
+            event,
+            peerRoutes,
+            excludeClientId
+          });
+        }
+        return signedWorkerFetch(t.worker_url, '/internal/room/event', {
+          method: 'POST',
+          body: { roomId: PUBLIC_ROOM_ID, event, peerRoutes, excludeClientId },
+          secret,
+          senderId: 'coord:public-room',
+          timeoutMs: 5000
+        });
+      })
+    );
+  }
+
+  async syncPublicCountToRegistry(count) {
+    const id = this.env.DISCUSSION_HUB.idFromName('coord:registry');
+    const stub = this.env.DISCUSSION_HUB.get(id);
+    const body = JSON.stringify({ publicRoomCount: count });
+    const secret = this.getPrimaryClusterSecret();
+    const headers = {
+      'Content-Type': 'application/json; charset=utf-8',
+      'X-Afri-DO-Role': 'registry',
+      'X-Afri-Process-Cap': RUNTIME_PROCESS_CAP,
+      'X-Afri-Sender': 'coord:public-room'
+    };
+    if (secret) {
+      Object.assign(headers, await buildSignedHeaders({ secret, senderId: 'coord:public-room', method: 'POST', pathAndQuery: '/internal/coord/public-count', bodyText: body }));
+    }
+    await stub.fetch(new Request('https://registry.internal/internal/coord/public-count', { method: 'POST', headers, body }));
+  }
+
+  async callEdgeFromCoordinator(path, body) {
+    const stub = this.env.DISCUSSION_HUB.get(this.env.DISCUSSION_HUB.idFromName('global'));
+    const bodyText = JSON.stringify(body);
+    const secret = this.getPrimaryClusterSecret();
+    const headers = {
+      'Content-Type': 'application/json; charset=utf-8',
+      'X-Afri-DO-Role': 'edge',
+      'X-Afri-Process-Cap': RUNTIME_PROCESS_CAP,
+      'X-Afri-Sender': 'coord'
+    };
+    if (secret) {
+      Object.assign(headers, await buildSignedHeaders({ secret, senderId: 'coord', method: 'POST', pathAndQuery: path, bodyText }));
+    }
+    const res = await stub.fetch(new Request(`https://edge.internal${path}`, { method: 'POST', headers, body: bodyText }));
+    return res.json().catch(() => ({}));
+  }
+
+  async handlePublicRoomRequest(request, url) {
+    const { text, json: body } = await readJsonBody(request);
+    const auth = await this.verifyInternalCaller(request, text, true);
+    if (!auth.ok) {
+      return jsonErrorResponse(auth.status, auth.code, auth.error);
+    }
+
+    if (url.pathname === '/internal/coord/public-room/join') {
+      const p = body && body.participant;
+      if (!p || !p.id || !p.username || !p.workerId || !p.workerUrl) {
+        return jsonErrorResponse(400, 'BAD_REQUEST', 'Invalid public participant payload.');
+      }
+
+      const existing = this.ctx.storage.sql.exec('SELECT client_id FROM public_participants WHERE client_id = ?', p.id).toArray();
+      const countRow = this.ctx.storage.sql.exec('SELECT COUNT(*) AS cnt FROM public_participants').toArray()[0];
+      const currentCount = countRow ? Number(countRow.cnt) : 0;
+
+      if (existing.length === 0 && currentCount >= MAX_ROOM_PARTICIPANTS) {
+        return jsonErrorResponse(429, 'ROOM_FULL', 'Public Lounge is currently full.');
+      }
+
+      this.ctx.storage.sql.exec(
+        `INSERT OR REPLACE INTO public_participants
+         (client_id, username, worker_id, worker_url, muted, host_muted, voice_joined, mic_active, speaking, joined_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        p.id,
+        p.username,
+        p.workerId,
+        p.workerUrl,
+        p.muted === false ? 0 : 1,
+        p.hostMuted ? 1 : 0,
+        p.voiceJoined ? 1 : 0,
+        p.micActive ? 1 : 0,
+        p.speaking ? 1 : 0,
+        p.joinedAt || Date.now()
+      );
+
+      const snapshot = this.getPublicRoomSnapshot(p.id);
+      if (existing.length === 0) {
+        const joinedPart = snapshot.participants.find((item) => item.id === p.id);
+        this.ctx.waitUntil((async () => {
+          await this.broadcastPublicRoomEvent({
+            type: 'peer:joined',
+            roomId: PUBLIC_ROOM_ID,
+            participant: joinedPart,
+            participantCount: snapshot.participantCount
+          }, snapshot.peerRoutes, null, p.id);
+          await this.syncPublicCountToRegistry(snapshot.participantCount);
+        })());
+      }
+
+      return jsonResponse({ ok: true, room: snapshot });
+    }
+
+    if (url.pathname === '/internal/coord/public-room/leave') {
+      const clientId = body && body.clientId;
+      if (!clientId) return jsonResponse({ ok: true });
+      const row = this.ctx.storage.sql.exec('SELECT username FROM public_participants WHERE client_id = ?', clientId).toArray()[0];
+      if (!row) return jsonResponse({ ok: true });
+
+      this.ctx.storage.sql.exec('DELETE FROM public_participants WHERE client_id = ?', clientId);
+      const snapshot = this.getPublicRoomSnapshot();
+
+      this.ctx.waitUntil((async () => {
+        await this.broadcastPublicRoomEvent({
+          type: 'peer:left',
+          roomId: PUBLIC_ROOM_ID,
+          peerId: clientId,
+          username: row.username,
+          participantCount: snapshot.participantCount,
+          reason: (body && body.reason) || 'left'
+        }, snapshot.peerRoutes);
+        await this.syncPublicCountToRegistry(snapshot.participantCount);
+      })());
+      return jsonResponse({ ok: true });
+    }
+
+    if (url.pathname === '/internal/coord/public-room/action') {
+      const clientId = body && body.clientId;
+      const row = clientId ? this.ctx.storage.sql.exec('SELECT * FROM public_participants WHERE client_id = ?', clientId).toArray()[0] : null;
+      if (!row) return jsonErrorResponse(404, 'NOT_IN_ROOM', 'Not in public lounge.');
+
+      if (body.action === 'set-username' && body.username) {
+        this.ctx.storage.sql.exec('UPDATE public_participants SET username = ? WHERE client_id = ?', body.username, clientId);
+      } else if (body.action === 'voice:state') {
+        const hostMuted = Boolean(row.host_muted);
+        const voiceJoined = typeof body.voiceJoined === 'boolean' ? (body.voiceJoined ? 1 : 0) : row.voice_joined;
+        const micActive = typeof body.micActive === 'boolean' ? (body.micActive ? 1 : 0) : row.mic_active;
+        const muted = typeof body.muted === 'boolean' ? (hostMuted || body.muted ? 1 : 0) : row.muted;
+        const speaking = typeof body.speaking === 'boolean' ? (!muted && !hostMuted && micActive && body.speaking ? 1 : 0) : row.speaking;
+        this.ctx.storage.sql.exec(
+          'UPDATE public_participants SET voice_joined = ?, mic_active = ?, muted = ?, speaking = ? WHERE client_id = ?',
+          voiceJoined,
+          micActive,
+          muted,
+          speaking,
+          clientId
+        );
+      }
+
+      const snapshot = this.getPublicRoomSnapshot();
+      const updated = snapshot.participants.find((p) => p.id === clientId);
+      if (updated) {
+        this.ctx.waitUntil(
+          this.broadcastPublicRoomEvent({
+            type: 'participant:updated',
+            roomId: PUBLIC_ROOM_ID,
+            previousUsername: body.previousUsername || null,
+            participant: updated
+          }, snapshot.peerRoutes)
+        );
+      }
+      return jsonResponse({ ok: true });
+    }
+
+    if (url.pathname === '/internal/coord/public-room/prune-worker') {
+      const workerId = body && body.workerId;
+      if (!workerId) return jsonResponse({ ok: true, removed: 0 });
+      const removedRows = this.ctx.storage.sql
+        .exec('SELECT client_id, username FROM public_participants WHERE worker_id = ?', workerId)
+        .toArray();
+      if (removedRows.length === 0) return jsonResponse({ ok: true, removed: 0 });
+
+      this.ctx.storage.sql.exec('DELETE FROM public_participants WHERE worker_id = ?', workerId);
+      const snapshot = this.getPublicRoomSnapshot();
+
+      this.ctx.waitUntil((async () => {
+        for (const r of removedRows) {
+          await this.broadcastPublicRoomEvent({
+            type: 'peer:left',
+            roomId: PUBLIC_ROOM_ID,
+            peerId: r.client_id,
+            username: r.username,
+            participantCount: snapshot.participantCount,
+            reason: 'disconnected'
+          }, snapshot.peerRoutes);
+        }
+        await this.syncPublicCountToRegistry(snapshot.participantCount);
+      })());
+
+      return jsonResponse({ ok: true, removed: removedRows.length });
+    }
+
+    return jsonErrorResponse(404, 'NOT_FOUND', 'Unknown public room endpoint.');
+  }
+
+  // ==================== COORDINATOR: ATOMIC RANDOM MATCHMAKER ====================
+
+  async handleMatchmakerRequest(request, url) {
+    const { text, json: body } = await readJsonBody(request);
+    const auth = await this.verifyInternalCaller(request, text, true);
+    if (!auth.ok) {
+      return jsonErrorResponse(auth.status, auth.code, auth.error);
+    }
+
+    if (url.pathname === '/internal/coord/match/enqueue') {
+      const { clientId, username, country, workerId, workerUrl } = body || {};
+      if (!clientId || !workerId || !workerUrl) {
+        return jsonErrorResponse(400, 'BAD_REQUEST', 'Missing client details for Random Connect queue.');
+      }
+      const effectiveUsername = sanitizeUsername(username) || DEFAULT_RANDOM_USERNAME;
+      const effectiveCountry = (typeof country === 'string' && country.trim()) ? country.trim() : UNKNOWN_COUNTRY_LABEL;
+
+      // Prune entries older than 30 minutes & remove any existing row for caller
+      this.ctx.storage.sql.exec('DELETE FROM random_queue_global WHERE queued_at < ? OR client_id = ?', Date.now() - 30 * 60000, clientId);
+
+      const candidates = this.ctx.storage.sql
+        .exec('SELECT * FROM random_queue_global ORDER BY queued_at ASC')
+        .toArray();
+
+      const secret = this.getPrimaryClusterSecret();
+
+      for (const peerB of candidates) {
+        if (!peerB || !peerB.client_id || peerB.client_id === clientId) continue;
+
+        const roomId = `rc-${randomHex(6)}`;
+        let reserveOk = false;
+        let reserveData = {};
+        try {
+          const reserveRes = await signedWorkerFetch(peerB.worker_url, '/internal/random/reserve', {
+            method: 'POST',
+            body: {
+              roomId,
+              targetClientId: peerB.client_id,
+              partner: {
+                id: clientId,
+                username: effectiveUsername,
+                country: effectiveCountry,
+                workerId,
+                workerUrl
+              }
+            },
+            secret,
+            senderId: 'coord:matchmaker',
+            timeoutMs: 4500
+          });
+          reserveData = await reserveRes.json().catch(() => ({}));
+          reserveOk = Boolean(reserveRes.ok && reserveData && reserveData.ok);
+        } catch {
+          reserveOk = false;
+        }
+
+        // Either matched successfully OR peerB is stale/gone -> remove from queue either way
+        this.ctx.storage.sql.exec('DELETE FROM random_queue_global WHERE client_id = ?', peerB.client_id);
+
+        if (reserveOk && reserveData.roomSnapshot) {
+          return jsonResponse({
+            ok: true,
+            matched: true,
+            roomId,
+            roomSnapshot: reserveData.roomSnapshot
+          });
+        }
+      }
+
+      this.ctx.storage.sql.exec(
+        'INSERT OR REPLACE INTO random_queue_global (client_id, username, country, worker_id, worker_url, queued_at) VALUES (?, ?, ?, ?, ?, ?)',
+        clientId,
+        effectiveUsername,
+        effectiveCountry,
+        workerId,
+        workerUrl,
+        Date.now()
+      );
+      return jsonResponse({ ok: true, matched: false, queued: true });
+    }
+
+    if (url.pathname === '/internal/coord/match/remove') {
+      const clientId = body && body.clientId;
+      if (clientId) {
+        this.ctx.storage.sql.exec('DELETE FROM random_queue_global WHERE client_id = ?', clientId);
+      }
+      return jsonResponse({ ok: true });
+    }
+
+    if (url.pathname === '/internal/coord/match/prune-worker') {
+      const workerId = body && body.workerId;
+      if (workerId) {
+        this.ctx.storage.sql.exec('DELETE FROM random_queue_global WHERE worker_id = ?', workerId);
+      }
+      return jsonResponse({ ok: true });
+    }
+
+    return jsonErrorResponse(404, 'NOT_FOUND', 'Unknown matchmaker endpoint.');
+  }
+
+  // ==================== COORDINATOR: CENTRAL REGISTRY, HEALTH & ADMIN ====================
+
+  recordRecentDispatch(workerId) {
+    const now = Date.now();
+    const list = this.recentDispatches.get(workerId) || [];
+    while (list.length > 0 && now - list[0] > 8000) {
+      list.shift();
+    }
+    list.push(now);
+    this.recentDispatches.set(workerId, list);
+  }
+
+  getRecentDispatchPenalty(workerId) {
+    const now = Date.now();
+    const list = this.recentDispatches.get(workerId) || [];
+    while (list.length > 0 && now - list[0] > 8000) {
+      list.shift();
+    }
+    return list.length;
+  }
+
+  ensureLocalPrimaryRow(pagesOrigin = '', w1Origin = '') {
+    const now = Date.now();
+    const existing = this.ctx.storage.sql.exec("SELECT id FROM worker_registry WHERE id = 'local-primary'").toArray()[0];
+    const resolvedW1 = w1Origin || this.resolveWorker1Origin();
+    let primaryEdgeUrl = resolvedW1 || (pagesOrigin ? `${pagesOrigin.replace(/\/+$/, '')}/api/discussion/edge/primary` : 'binding://local-primary');
+    let wsUrl = null;
+    if (resolvedW1) {
+      const norm = normalizeWorkerBaseUrl(resolvedW1, { allowInsecureLocalDev: false });
+      if (norm.ok) {
+        primaryEdgeUrl = norm.httpOrigin;
+        wsUrl = norm.wsUrl;
+      }
+    }
+
+    const label = resolvedW1 ? 'Worker 1 (Coordinator)' : 'Primary Node';
+    const maxConn = DEFAULT_WORKER_MAX_CONNECTIONS;
+
+    if (!existing) {
+      this.ctx.storage.sql.exec(
+        `INSERT INTO worker_registry
+         (id, url, ws_url, label, source, enabled, status, active_connections, max_connections, last_heartbeat_at, verified_at, created_at, updated_at)
+         VALUES ('local-primary', ?, ?, ?, 'system', 1, 'online', 0, ?, ?, ?, ?, ?)`,
+        primaryEdgeUrl,
+        wsUrl,
+        label,
+        maxConn,
+        now,
+        now,
+        now,
+        now
+      );
+    } else if (primaryEdgeUrl !== 'binding://local-primary') {
+      this.ctx.storage.sql.exec(
+        'UPDATE worker_registry SET url = ?, ws_url = COALESCE(?, ws_url), label = ?, max_connections = ?, updated_at = ? WHERE id = ?',
+        primaryEdgeUrl,
+        wsUrl,
+        label,
+        maxConn,
+        now,
+        'local-primary'
+      );
+    }
+  }
+
+  getRegisteredWorkerRows() {
+    return this.ctx.storage.sql.exec('SELECT * FROM worker_registry ORDER BY source ASC, created_at ASC').toArray();
+  }
+
+  mapWorkerRowForLogic(row) {
+    return {
+      id: row.id,
+      url: row.url,
+      wsUrl: row.ws_url || null,
+      label: row.label,
+      source: row.source,
+      envKey: row.env_key || null,
+      enabled: Boolean(row.enabled),
+      status: row.status,
+      activeConnections: Number(row.active_connections || 0),
+      maxConnections: Number(row.max_connections || DEFAULT_WORKER_MAX_CONNECTIONS),
+      roomsCount: Number(row.rooms_count || 0),
+      publicRoomCount: Number(row.public_room_count || 0),
+      queueLength: Number(row.queue_length || 0),
+      latencyMs: Number(row.latency_ms || 0),
+      consecutiveErrors: Number(row.consecutive_errors || 0),
+      recentErrors: Number(row.recent_errors || 0),
+      lastError: row.last_error || null,
+      lastErrorAt: row.last_error_at ? Number(row.last_error_at) : null,
+      cooldownUntil: row.cooldown_until ? Number(row.cooldown_until) : null,
+      quotaWarning: Boolean(row.quota_warning),
+      lastHeartbeatAt: Number(row.last_heartbeat_at || 0),
+      lastCheckedAt: row.last_checked_at ? Number(row.last_checked_at) : null,
+      verifiedAt: row.verified_at ? Number(row.verified_at) : null,
+      createdAt: Number(row.created_at),
+      updatedAt: Number(row.updated_at)
+    };
+  }
+
+  buildGlobalLobbyState() {
+    const now = Date.now();
+    const workers = this.getRegisteredWorkerRows();
+    let onlineCount = 0;
+    for (const w of workers) {
+      if (w.enabled && w.status !== 'offline') {
+        if (w.id === 'local-primary' || (now - Number(w.last_heartbeat_at || 0) < HEARTBEAT_STALE_MS * 2)) {
+          onlineCount += Math.max(0, Number(w.active_connections || 0));
+        }
+      }
+    }
+
+    const publicRoomCount = Number(this.getMeta('public_room_count') || 0);
+    const roomRows = this.ctx.storage.sql
+      .exec("SELECT room_id, name, topic, host_name, participant_count, created_at FROM room_directory WHERE mode = 'custom' AND access = 'public' AND participant_count > 0 ORDER BY participant_count DESC, created_at DESC")
+      .toArray();
+
+    return {
+      type: 'lobby:update',
+      publicRoomCount,
+      onlineCount,
+      publicRooms: roomRows.map((r) => ({
+        id: r.room_id,
+        name: r.name,
+        topic: r.topic,
+        hostName: r.host_name || 'Member',
+        participantCount: Number(r.participant_count || 0),
+        createdAt: Number(r.created_at)
+      }))
+    };
+  }
+
+  async pushClusterLobbyToWorkers(excludeWorkerId = null) {
+    const lobby = this.buildGlobalLobbyState();
+    const workers = this.getRegisteredWorkerRows().filter(
+      (w) => w.enabled && w.status !== 'offline' && w.id !== excludeWorkerId && (w.active_connections > 0 || w.id === 'local-primary')
+    );
+    const clusterSecret = this.getPrimaryClusterSecret();
+
+    await Promise.allSettled(
+      workers.map((w) => {
+        if (w.id === 'local-primary') {
+          return this.callEdgeFromCoordinator('/internal/lobby/push', { lobby });
+        }
+        return signedWorkerFetch(w.url, '/internal/lobby/push', {
+          method: 'POST',
+          body: { lobby },
+          secret: clusterSecret,
+          senderId: 'coord:registry',
+          timeoutMs: 4000
+        });
+      })
+    );
+  }
+
+  async verifyExternalWorkerHandshake({ workerId, httpOrigin, coordinatorUrl }) {
+    const challenge = randomHex(24);
+    const started = Date.now();
+    const authSecret = this.getPrimaryClusterSecret();
+
+    if (!authSecret) {
+      return {
+        ok: false,
+        code: 'CLUSTER_SECRET_UNCONFIGURED',
+        error: 'Set WORKER_CLUSTER_SECRET on Cloudflare Pages & all participating Workers before registering external Workers.'
+      };
+    }
+
+    try {
+      const response = await signedWorkerFetch(httpOrigin, '/internal/verify', {
+        method: 'POST',
+        body: {
+          challenge,
+          workerId,
+          coordinatorUrl,
+          selfWorkerUrl: httpOrigin,
+          clusterActive: true
+        },
+        secret: authSecret,
+        senderId: 'coord:registry',
+        timeoutMs: 6500
+      });
+
+      const latencyMs = Date.now() - started;
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        return {
+          ok: false,
+          latencyMs,
+          code: data.code || `HTTP_${response.status}`,
+          error: data.error || `Worker returned HTTP ${response.status} during ownership verification.`
+        };
+      }
+
+      if (!data.ok || data.challengeEcho !== challenge) {
+        return {
+          ok: false,
+          latencyMs,
+          code: 'CHALLENGE_MISMATCH',
+          error: 'Endpoint failed Worker challenge-response verification.'
+        };
+      }
+
+      const expectedProof = await hmacSha256Hex(authSecret, `${challenge}:${httpOrigin}:${workerId}`);
+      if (!data.proof || !constantTimeEqualStrings(String(data.proof).toLowerCase(), expectedProof)) {
+        return {
+          ok: false,
+          latencyMs,
+          code: 'PROOF_INVALID',
+          error: 'Worker cryptographic ownership proof did not match.'
+        };
+      }
+
+      return {
+        ok: true,
+        latencyMs,
+        health: data.health || {}
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        latencyMs: Date.now() - started,
+        code: 'UNREACHABLE',
+        error: err && err.name === 'AbortError'
+          ? 'Timed out waiting for Worker verification response.'
+          : (err && err.message ? err.message : 'Unable to reach Worker URL.')
+      };
+    }
+  }
+
+  async notifyPrimaryOfClusterState(pagesOrigin = '', w1Origin = '') {
+    const extRows = this.ctx.storage.sql
+      .exec("SELECT COUNT(*) AS cnt FROM worker_registry WHERE id != 'local-primary' AND enabled = 1")
+      .toArray()[0];
+    const clusterActive = extRows && Number(extRows.cnt) > 0;
+    const resolvedW1 = w1Origin || this.resolveWorker1Origin();
+    const primarySelf = resolvedW1 || (pagesOrigin ? `${pagesOrigin.replace(/\/+$/, '')}/api/discussion/edge/primary` : '');
+
+    if (pagesOrigin) {
+      this.setMeta('pages_origin', pagesOrigin.replace(/\/+$/, ''));
+    }
+
+    await this.callEdgeFromCoordinator('/internal/verify', {
+      challenge: randomHex(12),
+      workerId: 'local-primary',
+      coordinatorUrl: '',
+      selfWorkerUrl: primarySelf,
+      clusterActive
+    });
+  }
+
+  async syncEnvWorkersIfNeeded(pagesOrigin = '', w1Origin = '') {
+    const now = Date.now();
+    const lastSync = Number(this.getMeta('last_env_sync_at') || 0);
+    if (now - lastSync < 15000) return;
+    this.setMeta('last_env_sync_at', String(now));
+
+    const resolvedW1 = w1Origin || this.resolveWorker1Origin();
+    const coordUrl = resolvedW1 || (pagesOrigin ? `${pagesOrigin.replace(/\/+$/, '')}/api/discussion/coord` : '');
+
+    const envWorkers = extractEnvWorkerConfigs(this.env, { allowInsecureLocalDev: false })
+      .filter((ew) => ew.workerNumber >= 2);
+    const envOriginSet = new Set(envWorkers.map((w) => w.httpOrigin));
+
+    for (const ew of envWorkers) {
+      if (pagesOrigin && ew.httpOrigin === pagesOrigin.replace(/\/+$/, '')) continue;
+      if (resolvedW1 && ew.httpOrigin === resolvedW1) continue;
+      const workerId = await deriveWorkerIdFromUrl(ew.httpOrigin);
+      const existing = this.ctx.storage.sql.exec('SELECT id FROM worker_registry WHERE id = ? OR url = ?', workerId, ew.httpOrigin).toArray()[0];
+      if (!existing) {
+        const res = await this.verifyExternalWorkerHandshake({
+          workerId,
+          httpOrigin: ew.httpOrigin,
+          coordinatorUrl: coordUrl
+        });
+        this.ctx.storage.sql.exec(
+          `INSERT INTO worker_registry
+           (id, url, ws_url, label, source, env_key, secret_override, enabled, status, active_connections, max_connections, latency_ms, consecutive_errors, recent_errors, last_error, last_error_at, last_heartbeat_at, last_checked_at, verified_at, created_at, updated_at)
+           VALUES (?, ?, ?, ?, 'env', ?, NULL, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          workerId,
+          ew.httpOrigin,
+          ew.wsUrl,
+          ew.label,
+          ew.envKey,
+          res.ok ? 'online' : 'offline',
+          res.ok ? Number(res.health.connections || 0) : 0,
+          ew.maxConnections,
+          res.latencyMs || 0,
+          res.ok ? 0 : 1,
+          res.ok ? 0 : 1,
+          res.ok ? null : res.error,
+          res.ok ? null : now,
+          res.ok ? now : 0,
+          now,
+          res.ok ? now : null,
+          now,
+          now
+        );
+      } else {
+        this.ctx.storage.sql.exec(
+          'UPDATE worker_registry SET label = ?, max_connections = ?, env_key = ?, secret_override = NULL, updated_at = ? WHERE id = ?',
+          ew.label,
+          ew.maxConnections,
+          ew.envKey,
+          now,
+          existing.id
+        );
+      }
+    }
+
+    // Remove stale env workers no longer in environment config
+    const existingEnvRows = this.ctx.storage.sql.exec("SELECT id, url FROM worker_registry WHERE source = 'env'").toArray();
+    for (const row of existingEnvRows) {
+      if (!envOriginSet.has(row.url) || (resolvedW1 && row.url === resolvedW1)) {
+        this.ctx.storage.sql.exec('DELETE FROM worker_registry WHERE id = ?', row.id);
+        this.ctx.storage.sql.exec('DELETE FROM room_directory WHERE worker_id = ?', row.id);
+      }
+    }
+
+    await this.notifyPrimaryOfClusterState(pagesOrigin || this.getMeta('pages_origin'), resolvedW1);
+    await this.scheduleAdaptiveHealthAlarm();
+  }
+
+  async pruneDeadWorkerState(workerId) {
+    this.ctx.storage.sql.exec('DELETE FROM room_directory WHERE worker_id = ?', workerId);
+    const secret = this.getPrimaryClusterSecret();
+
+    const mStub = this.env.DISCUSSION_HUB.get(this.env.DISCUSSION_HUB.idFromName('coord:matchmaker'));
+    const pStub = this.env.DISCUSSION_HUB.get(this.env.DISCUSSION_HUB.idFromName('coord:room:public-lounge'));
+
+    const mBody = JSON.stringify({ workerId });
+    const mHeaders = { 'Content-Type': 'application/json', 'X-Afri-DO-Role': 'matchmaker', 'X-Afri-Process-Cap': RUNTIME_PROCESS_CAP, 'X-Afri-Sender': 'coord:registry' };
+    const pHeaders = { 'Content-Type': 'application/json', 'X-Afri-DO-Role': 'public-room', 'X-Afri-Process-Cap': RUNTIME_PROCESS_CAP, 'X-Afri-Sender': 'coord:registry' };
+    if (secret) {
+      Object.assign(mHeaders, await buildSignedHeaders({ secret, senderId: 'coord:registry', method: 'POST', pathAndQuery: '/internal/coord/match/prune-worker', bodyText: mBody }));
+      Object.assign(pHeaders, await buildSignedHeaders({ secret, senderId: 'coord:registry', method: 'POST', pathAndQuery: '/internal/coord/public-room/prune-worker', bodyText: mBody }));
+    }
+
+    await Promise.allSettled([
+      mStub.fetch(new Request('https://matchmaker.internal/internal/coord/match/prune-worker', { method: 'POST', headers: mHeaders, body: mBody })),
+      pStub.fetch(new Request('https://public-room.internal/internal/coord/public-room/prune-worker', { method: 'POST', headers: pHeaders, body: mBody }))
+    ]);
+  }
+
+  async probeWorkerRow(row) {
+    const now = Date.now();
+    if (row.id === 'local-primary') {
+      const stub = this.env.DISCUSSION_HUB.get(this.env.DISCUSSION_HUB.idFromName('global'));
+      const secret = this.getPrimaryClusterSecret();
+      const headers = { 'X-Afri-DO-Role': 'edge', 'X-Afri-Process-Cap': RUNTIME_PROCESS_CAP, 'X-Afri-Sender': 'coord:registry' };
+      if (secret) {
+        Object.assign(headers, await buildSignedHeaders({ secret, senderId: 'coord:registry', method: 'GET', pathAndQuery: '/internal/health', bodyText: '' }));
+      }
+      const started = Date.now();
+      const res = await stub.fetch(new Request('https://primary.internal/internal/health', { method: 'GET', headers }));
+      const data = await res.json().catch(() => ({}));
+      const latency = Date.now() - started;
+      this.ctx.storage.sql.exec(
+        `UPDATE worker_registry
+         SET status = ?, active_connections = ?, rooms_count = ?, queue_length = ?, latency_ms = ?, quota_warning = ?, consecutive_errors = 0, last_error = NULL, last_checked_at = ?, last_heartbeat_at = ?, updated_at = ?
+         WHERE id = 'local-primary'`,
+        data.storageQuotaExceeded ? 'degraded' : 'online',
+        Number(data.connections || 0),
+        Number(data.rooms || 0),
+        Number(data.queueLength || 0),
+        latency,
+        data.storageQuotaExceeded ? 1 : 0,
+        now,
+        now,
+        now
+      );
+      return;
+    }
+
+    const pagesOrigin = this.getMeta('pages_origin');
+    const resolvedW1 = this.resolveWorker1Origin();
+    const coordUrl = resolvedW1 || (pagesOrigin ? `${pagesOrigin}/api/discussion/coord` : '');
+    const authSecret = this.getPrimaryClusterSecret();
+
+    // If never verified yet, run verify handshake so recovering workers get coord credentials cleanly
+    if (!row.verified_at || row.status === 'offline') {
+      const vRes = await this.verifyExternalWorkerHandshake({
+        workerId: row.id,
+        httpOrigin: row.url,
+        coordinatorUrl: coordUrl
+      });
+      if (vRes.ok) {
+        this.ctx.storage.sql.exec(
+          `UPDATE worker_registry
+           SET status = ?, active_connections = ?, rooms_count = ?, queue_length = ?, latency_ms = ?, quota_warning = ?, consecutive_errors = 0, recent_errors = 0, cooldown_until = NULL, last_error = NULL, last_checked_at = ?, last_heartbeat_at = ?, verified_at = ?, updated_at = ?
+           WHERE id = ?`,
+          vRes.health.storageQuotaExceeded ? 'degraded' : 'online',
+          Number(vRes.health.connections || 0),
+          Number(vRes.health.rooms || 0),
+          Number(vRes.health.queueLength || 0),
+          vRes.latencyMs || 0,
+          vRes.health.storageQuotaExceeded ? 1 : 0,
+          now,
+          now,
+          now,
+          now,
+          row.id
+        );
+      } else {
+        const nextErrs = Number(row.consecutive_errors || 0) + 1;
+        this.ctx.storage.sql.exec(
+          `UPDATE worker_registry
+           SET status = 'offline', active_connections = 0, latency_ms = ?, consecutive_errors = ?, recent_errors = ?, last_error = ?, last_error_at = ?, last_checked_at = ?, updated_at = ?
+           WHERE id = ?`,
+          vRes.latencyMs || 0,
+          nextErrs,
+          Math.min(Number(row.recent_errors || 0) + 1, 10),
+          vRes.error,
+          now,
+          now,
+          now,
+          row.id
+        );
+      }
+      return;
+    }
+
+    const started = Date.now();
+    try {
+      const response = await signedWorkerFetch(row.url, '/internal/health', {
+        method: 'GET',
+        secret: authSecret,
+        senderId: 'coord:registry',
+        timeoutMs: 5500
+      });
+      const latency = Date.now() - started;
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.ok) {
+        const status = data.storageQuotaExceeded ? 'degraded' : 'online';
+        this.ctx.storage.sql.exec(
+          `UPDATE worker_registry
+           SET status = ?, active_connections = ?, rooms_count = ?, queue_length = ?, latency_ms = ?, quota_warning = ?, consecutive_errors = 0, recent_errors = MAX(0, recent_errors - 1), cooldown_until = NULL, last_error = NULL, last_checked_at = ?, last_heartbeat_at = ?, updated_at = ?
+           WHERE id = ?`,
+          status,
+          Number(data.connections || 0),
+          Number(data.rooms || 0),
+          Number(data.queueLength || 0),
+          latency,
+          data.storageQuotaExceeded ? 1 : 0,
+          now,
+          now,
+          now,
+          row.id
+        );
+      } else {
+        throw new Error(data.error || `HTTP ${response.status}`);
+      }
+    } catch (err) {
+      const latency = Date.now() - started;
+      const nextErrs = Number(row.consecutive_errors || 0) + 1;
+      const nextStatus = nextErrs >= 2 ? 'offline' : 'degraded';
+      const errMsg = err && err.name === 'AbortError' ? 'Health probe timed out.' : (err && err.message ? err.message : 'Health probe failed');
+      this.ctx.storage.sql.exec(
+        `UPDATE worker_registry
+         SET status = ?, active_connections = ?, latency_ms = ?, consecutive_errors = ?, recent_errors = MIN(10, recent_errors + 1), cooldown_until = ?, last_error = ?, last_error_at = ?, last_checked_at = ?, updated_at = ?
+         WHERE id = ?`,
+        nextStatus,
+        nextStatus === 'offline' ? 0 : Number(row.active_connections || 0),
+        latency,
+        nextErrs,
+        now + 15000,
+        errMsg,
+        now,
+        now,
+        now,
+        row.id
+      );
+      if (nextStatus === 'offline') {
+        await this.pruneDeadWorkerState(row.id);
+      }
+    }
+  }
+
+  async runHealthCheckAll(forceAll = false) {
+    const rows = this.getRegisteredWorkerRows();
+    const now = Date.now();
+    this.setMeta('last_health_scan_at', String(now));
+
+    const toProbe = rows.filter((r) => {
+      if (!r.enabled) return false;
+      if (forceAll) return true;
+      if (r.status !== 'online') return true;
+      if (now - Number(r.last_heartbeat_at || 0) > HEARTBEAT_STALE_MS) return true;
+      return false;
+    });
+
+    if (toProbe.length > 0) {
+      await Promise.allSettled(toProbe.map((r) => this.probeWorkerRow(r)));
+      await this.pushClusterLobbyToWorkers();
+    }
+    await this.scheduleAdaptiveHealthAlarm();
+  }
+
+  async scheduleAdaptiveHealthAlarm() {
+    const rows = this.getRegisteredWorkerRows().filter((w) => w.id !== 'local-primary' && w.enabled);
+    if (rows.length === 0) {
+      await this.ctx.storage.deleteAlarm();
+      return;
+    }
+    const anyOffline = rows.some((w) => w.status === 'offline');
+    const anyActive = rows.some((w) => Number(w.active_connections || 0) > 0);
+    if (!anyOffline && !anyActive) {
+      // Idle cluster with healthy external workers doesn't burn unnecessary DO alarms
+      await this.ctx.storage.deleteAlarm();
+      return;
+    }
+    const maxErr = rows.reduce((m, r) => Math.max(m, Number(r.consecutive_errors || 0)), 0);
+    const delay = anyOffline
+      ? Math.min(HEALTH_ALARM_OFFLINE_MS * Math.pow(1.5, Math.min(maxErr, 4)), HEALTH_ALARM_MAX_MS)
+      : HEALTH_ALARM_ONLINE_MS;
+    await this.ctx.storage.setAlarm(Date.now() + delay);
+  }
+
+  async alarm() {
+    if (this.role === 'registry') {
+      await this.runHealthCheckAll(false);
+    }
+  }
+
+  isAdminConfigured() {
+    const envPassword = getEnvValue(this.env, 'DISCUSSION_ADMIN_PASSWORD');
+    const storedHash = this.getMeta('admin_password_hash');
+    return {
+      configured: Boolean(envPassword || storedHash),
+      source: envPassword ? 'env' : (storedHash ? 'setup' : 'none')
+    };
+  }
+
+  async requireAdminAuth(request) {
+    const authHeader = request.headers.get('authorization') || '';
+    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    if (!bearer) {
+      return { ok: false, status: 401, code: 'UNAUTHORIZED', error: 'Admin authentication required.' };
+    }
+    const verified = await verifyAdminToken(bearer, await this.getAdminSigningKey());
+    if (!verified) {
+      return { ok: false, status: 401, code: 'SESSION_EXPIRED', error: 'Invalid or expired admin session.' };
+    }
+    return { ok: true, session: verified };
+  }
+
+  buildNetworkSummaryResponse() {
+    const rows = this.getRegisteredWorkerRows().map((r) => this.mapWorkerRowForLogic(r));
+    let totalOnlineUsers = 0;
+    let totalCapacity = 0;
+    let onlineWorkers = 0;
+    let degradedWorkers = 0;
+    let offlineWorkers = 0;
+    let errorWorkers = 0;
+
+    for (const w of rows) {
+      if (w.enabled) {
+        if (w.status === 'online') onlineWorkers += 1;
+        else if (w.status === 'degraded') degradedWorkers += 1;
+        else offlineWorkers += 1;
+
+        if (w.status !== 'offline') {
+          totalOnlineUsers += w.activeConnections;
+          totalCapacity += w.maxConnections;
+        }
+        if (w.lastError || w.consecutiveErrors > 0) {
+          errorWorkers += 1;
+        }
+      }
+    }
+
+    const lobby = this.buildGlobalLobbyState();
+    return {
+      summary: {
+        totalWorkers: rows.length,
+        onlineWorkers,
+        degradedWorkers,
+        offlineWorkers,
+        errorWorkers,
+        totalOnlineUsers: Math.max(totalOnlineUsers, lobby.onlineCount),
+        totalCapacity,
+        utilizationPct: totalCapacity > 0 ? Math.round((totalOnlineUsers / totalCapacity) * 100) : 0,
+        publicRoomCount: lobby.publicRoomCount,
+        customPublicRoomsCount: lobby.publicRooms.length,
+        clusterActive: rows.some((w) => w.id !== 'local-primary' && w.enabled),
+        lastHealthScanAt: Number(this.getMeta('last_health_scan_at') || 0) || null
+      },
+      workers: rows
+    };
+  }
+
+  async handleRegistryRequest(request, url) {
+    const pagesOrigin = request.headers.get('x-afri-pages-origin') || '';
+    const w1Origin = this.resolveWorker1Origin(request);
+    this.ensureLocalPrimaryRow(pagesOrigin, w1Origin);
+
+    // Public dispatch endpoint called internally by Pages /api/discussion/ice-config
+    if (url.pathname === '/internal/coord/dispatch') {
+      const dispatchAuth = await this.verifyInternalCaller(request, '', true);
+      if (!dispatchAuth.ok) {
+        return jsonErrorResponse(dispatchAuth.status, dispatchAuth.code || 'FORBIDDEN', 'Internal dispatch only.');
+      }
+      await this.syncEnvWorkersIfNeeded(pagesOrigin, w1Origin);
+
+      const allWorkers = this.getRegisteredWorkerRows().map((r) => this.mapWorkerRowForLogic(r));
+      const externalEnabled = allWorkers.filter((w) => w.id !== 'local-primary' && w.enabled);
+
+      if (externalEnabled.length === 0) {
+        const localPrimary = allWorkers.find((w) => w.id === 'local-primary');
+        return jsonResponse({
+          multiWorker: false,
+          wsUrl: localPrimary && localPrimary.wsUrl ? localPrimary.wsUrl : null,
+          wsCandidates: localPrimary && localPrimary.wsUrl
+            ? [{ workerId: 'local-primary', wsUrl: localPrimary.wsUrl, mode: 'worker' }]
+            : []
+        });
+      }
+
+      const candidates = selectWorkerCandidates(allWorkers, {
+        recentDispatchPenaltyFn: (id) => this.getRecentDispatchPenalty(id),
+        maxCandidates: 6
+      });
+
+      if (candidates.length === 0) {
+        return jsonResponse({
+          multiWorker: true,
+          allFullOrOffline: true,
+          wsUrl: null,
+          wsCandidates: [{ workerId: 'local-primary', wsUrl: null, mode: 'service-binding' }]
+        });
+      }
+
+      const primary = candidates[0];
+      this.recordRecentDispatch(primary.id);
+
+      return jsonResponse({
+        multiWorker: true,
+        wsUrl: primary.wsUrl,
+        wsCandidates: candidates.map((w) => ({
+          workerId: w.id,
+          wsUrl: w.wsUrl,
+          mode: w.wsUrl ? 'external' : 'service-binding'
+        }))
+      });
+    }
+
+    // Coordinator admin routes (require Pages Service Binding or signed caller)
+    if (url.pathname.startsWith('/internal/admin/')) {
+      const { text, json: body } = await readJsonBody(request);
+      const callerAuth = await this.verifyInternalCaller(request, text, true);
+      if (!callerAuth.ok) {
+        return jsonErrorResponse(callerAuth.status, callerAuth.code, callerAuth.error);
+      }
+
+      if (url.pathname === '/internal/admin/status' && request.method === 'GET') {
+        const cfg = this.isAdminConfigured();
+        const sessionCheck = await this.requireAdminAuth(request);
+        const clusterSecretSet = Boolean(this.getPrimaryClusterSecret());
+        return jsonResponse({
+          adminConfigured: cfg.configured,
+          authSource: cfg.source,
+          authenticated: sessionCheck.ok,
+          clusterSecretConfigured: clusterSecretSet
+        });
+      }
+
+      if (url.pathname === '/internal/admin/bootstrap' && request.method === 'POST') {
+        const cfg = this.isAdminConfigured();
+        if (cfg.configured) {
+          return jsonErrorResponse(409, 'ADMIN_ALREADY_CONFIGURED', 'Admin credentials are already configured.');
+        }
+        const password = body && typeof body.password === 'string' ? body.password : '';
+        if (password.length < 10 || password.length > 128) {
+          return jsonErrorResponse(400, 'WEAK_PASSWORD', 'Choose an admin password between 10 and 128 characters.');
+        }
+        const hash = await hashPasswordPbkdf2(password);
+        this.setMeta('admin_password_hash', hash);
+        const token = await mintAdminToken(await this.getAdminSigningKey());
+        return jsonResponse({ ok: true, token, expiresInSec: 7200 });
+      }
+
+      if (url.pathname === '/internal/admin/login' && request.method === 'POST') {
+        const cfg = this.isAdminConfigured();
+        if (!cfg.configured) {
+          return jsonErrorResponse(409, 'ADMIN_NOT_CONFIGURED', 'Admin setup has not been completed yet.');
+        }
+        const password = body && typeof body.password === 'string' ? body.password : '';
+        if (!password) {
+          return jsonErrorResponse(400, 'BAD_REQUEST', 'Password is required.');
+        }
+
+        let valid = false;
+        const envPassword = getEnvValue(this.env, 'DISCUSSION_ADMIN_PASSWORD');
+        if (envPassword) {
+          valid = constantTimeEqualStrings(password, envPassword);
+        } else {
+          const storedHash = this.getMeta('admin_password_hash');
+          valid = await verifyPasswordPbkdf2(password, storedHash);
+        }
+
+        if (!valid) {
+          return jsonErrorResponse(401, 'INVALID_CREDENTIALS', 'Incorrect admin password.');
+        }
+        const token = await mintAdminToken(await this.getAdminSigningKey());
+        return jsonResponse({ ok: true, token, expiresInSec: 7200 });
+      }
+
+      const adminCheck = await this.requireAdminAuth(request);
+      if (!adminCheck.ok) {
+        return jsonErrorResponse(adminCheck.status, adminCheck.code, adminCheck.error);
+      }
+
+      if (url.pathname === '/internal/admin/workers' && request.method === 'GET') {
+        await this.syncEnvWorkersIfNeeded(pagesOrigin, w1Origin);
+        // Probe local-primary fresh stats quickly
+        const lpRow = this.ctx.storage.sql.exec("SELECT * FROM worker_registry WHERE id = 'local-primary'").toArray()[0];
+        if (lpRow) await this.probeWorkerRow(lpRow);
+        return jsonResponse(this.buildNetworkSummaryResponse());
+      }
+
+      if (url.pathname === '/internal/admin/workers/health-check' && request.method === 'POST') {
+        await this.runHealthCheckAll(true);
+        return jsonResponse({ ok: true, ...this.buildNetworkSummaryResponse() });
+      }
+
+      if (url.pathname === '/internal/admin/workers' && request.method === 'POST') {
+        const norm = normalizeWorkerBaseUrl(body && body.url, { allowInsecureLocalDev: false });
+        if (!norm.ok) {
+          return jsonErrorResponse(400, 'INVALID_WORKER_URL', norm.error);
+        }
+        if (pagesOrigin && norm.httpOrigin === pagesOrigin.replace(/\/+$/, '')) {
+          return jsonErrorResponse(400, 'SELF_REGISTRATION_BLOCKED', 'Cannot register the main website origin as an external Worker.');
+        }
+        if (w1Origin && norm.httpOrigin === w1Origin) {
+          return jsonErrorResponse(400, 'SELF_REGISTRATION_BLOCKED', 'Worker 1 (Coordinator) is already built into the network.');
+        }
+
+        const workerId = await deriveWorkerIdFromUrl(norm.httpOrigin);
+        const dup = this.ctx.storage.sql
+          .exec('SELECT id FROM worker_registry WHERE id = ? OR url = ?', workerId, norm.httpOrigin)
+          .toArray()[0];
+        if (dup) {
+          return jsonErrorResponse(409, 'ALREADY_REGISTERED', 'That Worker endpoint is already registered.');
+        }
+
+        const label = sanitizeWorkerLabel(body && body.label, norm.host);
+        const maxConnections = clampMaxConnections(body && body.maxConnections, DEFAULT_WORKER_MAX_CONNECTIONS);
+        const coordUrl = w1Origin || (pagesOrigin ? `${pagesOrigin.replace(/\/+$/, '')}/api/discussion/coord` : '');
+
+        const verifyRes = await this.verifyExternalWorkerHandshake({
+          workerId,
+          httpOrigin: norm.httpOrigin,
+          coordinatorUrl: coordUrl
+        });
+
+        if (!verifyRes.ok) {
+          return jsonErrorResponse(422, verifyRes.code || 'VERIFICATION_FAILED', verifyRes.error, {
+            'X-Worker-Verify-Latency': String(verifyRes.latencyMs || 0)
+          });
+        }
+
+        const now = Date.now();
+        this.ctx.storage.sql.exec(
+          `INSERT INTO worker_registry
+           (id, url, ws_url, label, source, secret_override, enabled, status, active_connections, max_connections, rooms_count, queue_length, latency_ms, consecutive_errors, recent_errors, quota_warning, last_heartbeat_at, last_checked_at, verified_at, created_at, updated_at)
+           VALUES (?, ?, ?, ?, 'runtime', NULL, 1, 'online', ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?)`,
+          workerId,
+          norm.httpOrigin,
+          norm.wsUrl,
+          label,
+          Number(verifyRes.health.connections || 0),
+          maxConnections,
+          Number(verifyRes.health.rooms || 0),
+          Number(verifyRes.health.queueLength || 0),
+          verifyRes.latencyMs || 0,
+          verifyRes.health.storageQuotaExceeded ? 1 : 0,
+          now,
+          now,
+          now,
+          now,
+          now
+        );
+
+        await this.notifyPrimaryOfClusterState(pagesOrigin, w1Origin);
+        await this.scheduleAdaptiveHealthAlarm();
+        await this.pushClusterLobbyToWorkers();
+
+        const addedRow = this.ctx.storage.sql.exec('SELECT * FROM worker_registry WHERE id = ?', workerId).toArray()[0];
+        return jsonResponse({
+          ok: true,
+          worker: this.mapWorkerRowForLogic(addedRow),
+          ...this.buildNetworkSummaryResponse()
+        }, 201);
+      }
+
+      if (url.pathname.startsWith('/internal/admin/workers/') && request.method === 'DELETE') {
+        const targetId = decodeURIComponent(url.pathname.slice('/internal/admin/workers/'.length));
+        if (!targetId || targetId === 'local-primary') {
+          return jsonErrorResponse(400, 'CANNOT_DELETE_PRIMARY', 'The built-in Primary Node cannot be deleted.');
+        }
+        const row = this.ctx.storage.sql.exec('SELECT * FROM worker_registry WHERE id = ?', targetId).toArray()[0];
+        if (!row) {
+          return jsonErrorResponse(404, 'WORKER_NOT_FOUND', 'Worker not found.');
+        }
+        if (row.source === 'env') {
+          return jsonErrorResponse(409, 'ENV_MANAGED_WORKER', 'Workers defined in environment variables must be removed from your Cloudflare Pages environment settings.');
+        }
+
+        this.ctx.storage.sql.exec('DELETE FROM worker_registry WHERE id = ?', targetId);
+        await this.pruneDeadWorkerState(targetId);
+        await this.notifyPrimaryOfClusterState(pagesOrigin, w1Origin);
+        await this.scheduleAdaptiveHealthAlarm();
+        await this.pushClusterLobbyToWorkers();
+
+        return jsonResponse({ ok: true, ...this.buildNetworkSummaryResponse() });
+      }
+
+      return jsonErrorResponse(404, 'NOT_FOUND', 'Unknown admin endpoint.');
+    }
+
+    // Signed internal Coordinator endpoints called by Workers
+    const { text, json: body } = await readJsonBody(request);
+    const auth = await this.verifyInternalCaller(request, text, true);
+    if (!auth.ok) {
+      return jsonErrorResponse(auth.status, auth.code, auth.error);
+    }
+
+    if (url.pathname === '/internal/coord/heartbeat') {
+      const {
+        workerId,
+        activeConnections = 0,
+        maxConnections,
+        roomsCount = 0,
+        publicRoomLocalCount = 0,
+        queueLength = 0,
+        quotaWarning = false,
+        customRooms = []
+      } = body || {};
+
+      if (!workerId) return jsonErrorResponse(400, 'BAD_REQUEST', 'Missing workerId.');
+      const now = Date.now();
+      const row = this.ctx.storage.sql.exec('SELECT * FROM worker_registry WHERE id = ?', workerId).toArray()[0];
+      if (!row) {
+        return jsonErrorResponse(404, 'WORKER_NOT_REGISTERED', 'Worker is not in central registry.');
+      }
+
+      const status = quotaWarning ? 'degraded' : 'online';
+      this.ctx.storage.sql.exec(
+        `UPDATE worker_registry
+         SET status = ?, active_connections = ?, max_connections = COALESCE(?, max_connections), rooms_count = ?, public_room_count = ?, queue_length = ?, quota_warning = ?, consecutive_errors = 0, last_error = NULL, last_heartbeat_at = ?, updated_at = ?
+         WHERE id = ?`,
+        status,
+        Math.max(0, Number(activeConnections || 0)),
+        maxConnections ? clampMaxConnections(maxConnections) : null,
+        Math.max(0, Number(roomsCount || 0)),
+        Math.max(0, Number(publicRoomLocalCount || 0)),
+        Math.max(0, Number(queueLength || 0)),
+        quotaWarning ? 1 : 0,
+        now,
+        now,
+        workerId
+      );
+
+      // Refresh custom rooms owned by this Worker
+      this.ctx.storage.sql.exec('DELETE FROM room_directory WHERE worker_id = ?', workerId);
+      const effectiveWorkerUrl = body.workerUrl || row.url;
+      for (const rm of Array.isArray(customRooms) ? customRooms : []) {
+        if (!rm || !rm.roomId) continue;
+        this.ctx.storage.sql.exec(
+          `INSERT OR REPLACE INTO room_directory
+           (room_id, name, topic, mode, access, host_name, participant_count, worker_id, worker_url, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          rm.roomId,
+          rm.name || 'Custom Room',
+          rm.topic || '',
+          rm.mode || 'custom',
+          rm.access || 'private',
+          rm.hostName || 'Member',
+          Number(rm.participantCount || 0),
+          workerId,
+          effectiveWorkerUrl,
+          Number(rm.createdAt || now),
+          now
+        );
+      }
+
+      this.ctx.waitUntil((async () => {
+        await this.scheduleAdaptiveHealthAlarm();
+        await this.pushClusterLobbyToWorkers(workerId);
+      })());
+
+      return jsonResponse({ ok: true, lobby: this.buildGlobalLobbyState() });
+    }
+
+    if (url.pathname === '/internal/coord/public-count') {
+      const cnt = Math.max(0, Number((body && body.publicRoomCount) || 0));
+      this.setMeta('public_room_count', String(cnt));
+      this.ctx.waitUntil(this.pushClusterLobbyToWorkers());
+      return jsonResponse({ ok: true });
+    }
+
+    if (url.pathname === '/internal/coord/rooms/upsert') {
+      const rm = body || {};
+      if (!rm.roomId || !rm.workerId) return jsonErrorResponse(400, 'BAD_REQUEST', 'Invalid room directory entry.');
+      const row = this.ctx.storage.sql.exec('SELECT url FROM worker_registry WHERE id = ?', rm.workerId).toArray()[0];
+      const wUrl = rm.workerUrl || (row ? row.url : '');
+      const now = Date.now();
+      this.ctx.storage.sql.exec(
+        `INSERT OR REPLACE INTO room_directory
+         (room_id, name, topic, mode, access, host_name, participant_count, worker_id, worker_url, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        rm.roomId,
+        rm.name || 'Custom Room',
+        rm.topic || '',
+        rm.mode || 'custom',
+        rm.access || 'private',
+        rm.hostName || 'Member',
+        Number(rm.participantCount || 0),
+        rm.workerId,
+        wUrl,
+        Number(rm.createdAt || now),
+        now
+      );
+      if (rm.access === 'public') {
+        this.ctx.waitUntil(this.pushClusterLobbyToWorkers());
+      }
+      return jsonResponse({ ok: true });
+    }
+
+    if (url.pathname === '/internal/coord/rooms/delete') {
+      const roomId = body && body.roomId;
+      if (roomId) {
+        this.ctx.storage.sql.exec('DELETE FROM room_directory WHERE room_id = ?', roomId);
+        this.ctx.waitUntil(this.pushClusterLobbyToWorkers());
+      }
+      return jsonResponse({ ok: true });
+    }
+
+    if (url.pathname === '/internal/coord/rooms/resolve' && request.method === 'GET') {
+      const roomId = url.searchParams.get('roomId') || '';
+      const row = this.ctx.storage.sql.exec('SELECT room_id, worker_id, worker_url FROM room_directory WHERE room_id = ?', roomId).toArray()[0];
+      if (!row) {
+        return jsonResponse({ ok: true, found: false });
+      }
+      return jsonResponse({
+        ok: true,
+        found: true,
+        roomId: row.room_id,
+        workerId: row.worker_id,
+        workerUrl: row.worker_url
+      });
+    }
+
+    return jsonErrorResponse(404, 'NOT_FOUND', 'Unknown coordinator registry endpoint.');
+  }
+
+  // ==================== DURABLE OBJECT ENTRYPOINT ====================
+
   async fetch(request) {
+    const url = new URL(request.url);
+    const headerRole = request.headers.get('x-afri-do-role');
+
+    if (headerRole === 'registry' || url.pathname.startsWith('/internal/admin/') || (url.pathname.startsWith('/internal/coord/') && !url.pathname.startsWith('/internal/coord/match/') && !url.pathname.startsWith('/internal/coord/public-room/'))) {
+      this.ensureRole('registry');
+      return this.handleRegistryRequest(request, url);
+    }
+
+    if (headerRole === 'matchmaker' || url.pathname.startsWith('/internal/coord/match/')) {
+      this.ensureRole('matchmaker');
+      return this.handleMatchmakerRequest(request, url);
+    }
+
+    if (headerRole === 'public-room' || url.pathname.startsWith('/internal/coord/public-room/')) {
+      this.ensureRole('public-room');
+      return this.handlePublicRoomRequest(request, url);
+    }
+
+    this.ensureRole('edge');
+
+    if (url.pathname.startsWith('/internal/')) {
+      return this.handleEdgeInternalRequest(request, url);
+    }
+
     const upgradeHeader = request.headers.get('Upgrade');
     if (!upgradeHeader || upgradeHeader.toLowerCase() !== 'websocket') {
       return jsonErrorResponse(426, 'UPGRADE_REQUIRED', 'Expected Upgrade: websocket', {
@@ -1169,13 +4317,21 @@ export class DiscussionHub extends DurableObject {
 
       this.ctx.acceptWebSocket(serverWs);
 
+      const rawHeaderCountry = request.headers.get('x-afri-client-country');
+      const country = rawHeaderCountry
+        ? (rawHeaderCountry === UNKNOWN_COUNTRY_LABEL ? UNKNOWN_COUNTRY_LABEL : rawHeaderCountry)
+        : detectCountryFromRequest(request);
       const clientId = crypto.randomUUID();
       const client = {
         id: clientId,
         ip,
+        country,
         ws: serverWs,
         username: null,
         roomId: null,
+        remoteMode: null,
+        homeWorkerId: null,
+        homeWorkerUrl: null,
         inRandomQueue: false,
         voiceJoined: false,
         micActive: false,
@@ -1194,9 +4350,11 @@ export class DiscussionHub extends DurableObject {
       this.send(serverWs, {
         type: 'session:init',
         clientId,
+        workerId: this.nodeConfig.workerId,
         lobby: this.getLobbyState()
       });
       this.broadcastLobbyUpdate(clientId);
+      this.scheduleHeartbeat();
 
       return new Response(null, {
         status: 101,
@@ -1236,7 +4394,7 @@ export class DiscussionHub extends DurableObject {
     client.ws = ws;
 
     try {
-      this.handleMessage(client, rawData);
+      await this.handleMessage(client, rawData);
     } catch (err) {
       if (isQuotaOrLimitError(err)) {
         this.storageQuotaExceeded = true;
@@ -1275,26 +4433,65 @@ export default {
 
     if (url.pathname === '/api/discussion/ice-config') {
       if (request.method === 'OPTIONS') {
-        return buildWorkerIceConfigResponse(request, env, true);
+        return buildWorkerIceConfigResponse(request, true);
       }
       if (request.method === 'GET') {
-        return buildWorkerIceConfigResponse(request, env, false);
+        return buildWorkerIceConfigResponse(request, false);
       }
       return jsonErrorResponse(405, 'METHOD_NOT_ALLOWED', 'Method not allowed');
     }
 
     if (url.pathname === '/health') {
-      return new Response(
-        JSON.stringify({ ok: true, mode: 'stun-only-hibernation' }),
-        {
-          status: 200,
-          headers: {
-            'Content-Type': 'application/json; charset=utf-8',
-            'Cache-Control': 'no-store',
-            'X-Robots-Tag': 'noindex, nofollow'
-          }
-        }
+      return jsonResponse({
+        ok: true,
+        mode: 'stun-only-hibernation-multiworker',
+        workerConfigured: Boolean(env && env.DISCUSSION_HUB)
+      });
+    }
+
+    if (!env || !env.DISCUSSION_HUB) {
+      return jsonErrorResponse(
+        503,
+        'DO_BINDING_MISSING',
+        'DISCUSSION_HUB Durable Object binding is not configured.'
       );
+    }
+
+    // Internal cluster coordination & health/relay endpoints (authenticated inside DO)
+    if (url.pathname.startsWith('/internal/')) {
+      try {
+        let doName = 'global';
+        if (url.pathname.startsWith('/internal/coord/match/')) {
+          doName = 'coord:matchmaker';
+        } else if (url.pathname.startsWith('/internal/coord/public-room/')) {
+          doName = 'coord:room:public-lounge';
+        } else if (url.pathname.startsWith('/internal/coord/') || url.pathname.startsWith('/internal/admin/')) {
+          doName = 'coord:registry';
+        }
+        // Strip spoofable process capability header on all network ingress;
+        // only trust Service Binding host when request arrived on SERVICE_BINDING_HOST.
+        const sanitizedHeaders = new Headers(request.headers);
+        sanitizedHeaders.delete('x-afri-process-cap');
+        if (url.hostname.toLowerCase() !== SERVICE_BINDING_HOST) {
+          sanitizedHeaders.delete('x-afri-internal-binding');
+        }
+        const forwardReq = new Request(request.url, {
+          method: request.method,
+          headers: sanitizedHeaders,
+          body: request.method === 'GET' || request.method === 'HEAD' ? undefined : request.body
+        });
+        const id = env.DISCUSSION_HUB.idFromName(doName);
+        const stub = env.DISCUSSION_HUB.get(id);
+        return await stub.fetch(forwardReq);
+      } catch (err) {
+        const isQuota = isQuotaOrLimitError(err);
+        return jsonErrorResponse(
+          isQuota ? 429 : 503,
+          isQuota ? 'QUOTA_EXCEEDED' : 'WORKER_UNAVAILABLE',
+          isQuota ? 'Free-tier quota reached.' : 'Internal Worker handler unavailable.',
+          { 'Retry-After': '30' }
+        );
+      }
     }
 
     if (url.pathname === '/ws/discussion' || url.pathname === '/') {
@@ -1305,18 +4502,13 @@ export default {
         });
       }
 
-      if (!env || !env.DISCUSSION_HUB) {
-        return jsonErrorResponse(
-          503,
-          'DO_BINDING_MISSING',
-          'DISCUSSION_HUB Durable Object binding is not configured.'
-        );
-      }
-
       try {
         const id = env.DISCUSSION_HUB.idFromName('global');
         const stub = env.DISCUSSION_HUB.get(id);
-        return await stub.fetch(request);
+        const detectedCountry = detectCountryFromRequest(request);
+        const wsHeaders = new Headers(request.headers);
+        wsHeaders.set('x-afri-client-country', detectedCountry);
+        return await stub.fetch(new Request(request, { headers: wsHeaders }));
       } catch (err) {
         const isQuota = isQuotaOrLimitError(err);
         return jsonErrorResponse(

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Worker Cluster Management – AfriWidget Discussion</title>
+<meta name="robots" content="noindex, nofollow" />
+<link rel="icon" href="/favicon.ico?v=2" sizes="any" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:#f8fafc;color:#0f172a;font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button,input{font-family:inherit}
+.top-nav{background:#000000;color:#ffffff;border-bottom:1px solid #1e293b}
+.top-nav-inner{max-width:1120px;margin:0 auto;padding:0.875rem 1.25rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.brand{display:inline-flex;align-items:center;gap:0.75rem}
+.brand img{height:36px;width:auto;display:block}
+.nav-right{display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap}
+.nav-link{font-size:0.8125rem;font-weight:700;color:#cbd5e1;padding:0.45rem 0.75rem;border-radius:0.5rem;border:1px solid #1e293b}
+.nav-link:hover{color:#fde047;border-color:#fde047}
+.container{max-width:1120px;margin:0 auto;padding:1.75rem 1.25rem 3.5rem}
+.page-header{margin-bottom:1.5rem}
+.eyebrow{display:inline-block;background:#FFD500;color:#000000;font-size:0.7rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;padding:0.2rem 0.6rem;border-radius:0.375rem;margin-bottom:0.5rem}
+.page-title{font-size:1.75rem;font-weight:800;letter-spacing:-0.03em;color:#000000;line-height:1.15}
+.page-sub{font-size:0.9375rem;color:#475569;margin-top:0.25rem}
+
+.card{background:#ffffff;border:1px solid #e2e8f0;border-radius:0.875rem;padding:1.25rem 1.5rem}
+.card-accent{border-top:3px solid #FFD500}
+.auth-wrap{max-width:440px;margin:2rem auto}
+.auth-title{font-size:1.25rem;font-weight:800;color:#000000;margin-bottom:0.35rem}
+.auth-sub{font-size:0.875rem;color:#475569;margin-bottom:1.25rem}
+.field{display:flex;flex-direction:column;gap:0.35rem;margin-bottom:0.875rem}
+.field label{font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#0f172a}
+.field input{min-height:44px;padding:0.5rem 0.75rem;border:1px solid #cbd5e1;border-radius:0.5rem;font-size:15px;background:#ffffff;color:#000000}
+.field input:focus{outline:none;border-color:#000000;box-shadow:0 0 0 2px #fde047}
+.btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:0.5rem;min-height:44px;padding:0.6rem 1.25rem;background:#FFD500;color:#000000;font-weight:800;font-size:0.875rem;border:none;border-radius:0.5rem;cursor:pointer;transition:background 0.15s ease}
+.btn-primary:hover{background:#fde047}
+.btn-primary:disabled{opacity:0.6;cursor:not-allowed}
+.btn-secondary{display:inline-flex;align-items:center;justify-content:center;gap:0.5rem;min-height:40px;padding:0.5rem 1rem;background:#ffffff;color:#0f172a;font-weight:700;font-size:0.8125rem;border:1px solid #cbd5e1;border-radius:0.5rem;cursor:pointer}
+.btn-secondary:hover{border-color:#000000;background:#f8fafc}
+.btn-secondary:disabled{opacity:0.6;cursor:not-allowed}
+.btn-dark{display:inline-flex;align-items:center;justify-content:center;gap:0.5rem;min-height:40px;padding:0.5rem 1rem;background:#000000;color:#fde047;font-weight:700;font-size:0.8125rem;border:none;border-radius:0.5rem;cursor:pointer}
+.btn-dark:hover{background:#1e293b}
+
+.feedback-banner{display:none;padding:0.75rem 1rem;border-radius:0.5rem;font-size:0.875rem;font-weight:600;margin-top:0.875rem;border:1px solid transparent}
+.feedback-banner.error{background:#fef2f2;color:#991b1b;border-color:#fecaca}
+.feedback-banner.success{background:#fefce8;color:#713f12;border-color:#fde047}
+.secret-warning{display:none;background:#fffbeb;border:1px solid #f59e0b;color:#78350f;padding:0.875rem 1rem;border-radius:0.75rem;font-size:0.875rem;margin-bottom:1.25rem}
+
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.25rem}
+.toolbar-left{display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;font-size:0.8125rem;color:#475569}
+.toolbar-actions{display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap}
+.auto-toggle{display:inline-flex;align-items:center;gap:0.4rem;font-size:0.8125rem;font-weight:600;color:#334155;cursor:pointer}
+
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem;margin-bottom:1.5rem}
+.stat-card{background:#ffffff;border:1px solid #e2e8f0;border-radius:0.875rem;padding:1rem 1.25rem}
+.stat-label{font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:#64748b}
+.stat-value{font-size:1.625rem;font-weight:800;color:#000000;letter-spacing:-0.03em;margin-top:0.25rem;font-variant-numeric:tabular-nums}
+
+.layout-grid{display:grid;grid-template-columns:1fr;gap:1.5rem;align-items:start}
+@media (min-width:960px){.layout-grid{grid-template-columns:340px 1fr}}
+
+.section-heading{display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:1rem}
+.section-heading h2{font-size:1.0625rem;font-weight:800;color:#000000}
+.count-pill{background:#f1f5f9;color:#0f172a;font-size:0.75rem;font-weight:800;padding:0.2rem 0.6rem;border-radius:9999px}
+
+.workers-list{display:flex;flex-direction:column;gap:0.875rem}
+.worker-card{background:#ffffff;border:1px solid #e2e8f0;border-radius:0.875rem;padding:1rem 1.25rem;display:flex;flex-direction:column;gap:0.875rem}
+.worker-card.status-online{border-left:4px solid #16a34a}
+.worker-card.status-degraded{border-left:4px solid #d97706}
+.worker-card.status-offline{border-left:4px solid #dc2626}
+.worker-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:0.75rem;flex-wrap:wrap}
+.worker-title-group{min-width:0;flex:1}
+.worker-name-row{display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap}
+.worker-name{font-size:1rem;font-weight:800;color:#000000}
+.worker-url{font-size:0.8125rem;font-weight:600;color:#334155;word-break:break-all;margin-top:0.15rem}
+.worker-id-line{font-size:0.72rem;color:#64748b;margin-top:0.15rem;word-break:break-all}
+.badge{display:inline-flex;align-items:center;font-size:0.65rem;font-weight:800;letter-spacing:0.05em;padding:0.15rem 0.5rem;border-radius:0.375rem}
+.badge-online{background:#dcfce7;color:#166534}
+.badge-degraded{background:#fef3c7;color:#92400e}
+.badge-offline{background:#fee2e2;color:#991b1b}
+.badge-source{background:#f1f5f9;color:#334155}
+.btn-remove-worker{padding:0.35rem 0.7rem;font-size:0.75rem;font-weight:700;color:#991b1b;background:#fef2f2;border:1px solid #fecaca;border-radius:0.375rem;cursor:pointer}
+.btn-remove-worker:hover{background:#fee2e2}
+
+.worker-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0.625rem}
+.metric-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:0.5rem;padding:0.5rem 0.625rem}
+.metric-label{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#64748b}
+.metric-val{font-size:0.8125rem;font-weight:700;color:#0f172a;margin-top:0.125rem;font-variant-numeric:tabular-nums}
+.cap-bar{height:5px;background:#e2e8f0;border-radius:9999px;overflow:hidden;margin-top:0.35rem}
+.cap-fill{height:100%;background:#FFD500;border-radius:9999px}
+.worker-error-box{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:0.5rem;padding:0.55rem 0.75rem;font-size:0.8125rem;font-weight:600}
+.empty-state{background:#ffffff;border:1px dashed #cbd5e1;border-radius:0.875rem;padding:2rem;text-align:center;color:#64748b}
+.help-note{font-size:0.78rem;color:#64748b;margin-top:0.5rem;line-height:1.45}
+</style>
+</head>
+<body>
+<nav class="top-nav">
+  <div class="top-nav-inner">
+    <a href="/discussion/" class="brand" aria-label="AfriWidget Discussion">
+      <img src="/assets/afriwidget-logo.png" alt="AfriWidget" width="150" height="33" />
+    </a>
+    <div class="nav-right">
+      <a href="/discussion/" class="nav-link">Discussion Hub</a>
+      <a href="/discussion/random-connect/" class="nav-link">Random Connect</a>
+      <a href="/discussion/rooms/" class="nav-link">Rooms</a>
+    </div>
+  </div>
+</nav>
+
+<main class="container">
+  <header class="page-header">
+    <span class="eyebrow">Cluster Control Plane</span>
+    <h1 class="page-title">Multi-Worker Network Management</h1>
+    <p class="page-sub">Register Cloudflare Workers across independent accounts, monitor live capacity, and balance Random Connect &amp; Discussion rooms automatically.</p>
+  </header>
+
+  <section id="authSection" class="auth-wrap" style="display:none">
+    <div id="setupCard" class="card card-accent" style="display:none">
+      <h2 class="auth-title">First-Run Admin Setup</h2>
+      <p class="auth-sub">Create a management password to protect Worker registration and monitoring endpoints. You can also manage access via <code>DISCUSSION_ADMIN_PASSWORD</code> in Cloudflare Pages.</p>
+      <form id="setupForm">
+        <div class="field">
+          <label for="setupPassword">Admin Password (min 10 chars)</label>
+          <input id="setupPassword" type="password" autocomplete="new-password" required minlength="10" maxlength="128" />
+        </div>
+        <div class="field">
+          <label for="setupPasswordConfirm">Confirm Password</label>
+          <input id="setupPasswordConfirm" type="password" autocomplete="new-password" required minlength="10" maxlength="128" />
+        </div>
+        <button type="submit" class="btn-primary" style="width:100%">Create Admin Password</button>
+        <div id="setupError" class="feedback-banner error" role="alert"></div>
+      </form>
+    </div>
+
+    <div id="loginCard" class="card card-accent" style="display:none">
+      <h2 class="auth-title">Admin Sign In</h2>
+      <p id="loginSourceHint" class="auth-sub">Sign in to manage registered Cloudflare Worker endpoints.</p>
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginPassword">Admin Password</label>
+          <input id="loginPassword" type="password" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn-primary" style="width:100%">Sign In</button>
+        <div id="loginError" class="feedback-banner error" role="alert"></div>
+      </form>
+    </div>
+  </section>
+
+  <section id="dashboardSection" style="display:none">
+    <div id="secretWarningBanner" class="secret-warning" role="alert">
+      <strong>Action required for external Workers:</strong> Set the shared <code>WORKER_CLUSTER_SECRET</code> variable on both Cloudflare Pages and each deployed Discussion Worker so ownership verification and Worker-to-Worker signaling succeed.
+    </div>
+
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <span id="lastScanText">Checking cluster status...</span>
+        <label class="auto-toggle">
+          <input id="autoRefreshToggle" type="checkbox" checked />
+          Auto-refresh (10s)
+        </label>
+      </div>
+      <div class="toolbar-actions">
+        <button id="refreshBtn" type="button" class="btn-secondary">Refresh</button>
+        <button id="healthCheckBtn" type="button" class="btn-dark">Run Health Check</button>
+        <button id="logoutBtn" type="button" class="btn-secondary">Sign Out</button>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Online Users</div>
+        <div id="statOnlineUsers" class="stat-value">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Healthy Workers</div>
+        <div id="statWorkersStatus" class="stat-value">0 / 0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Cluster Capacity</div>
+        <div id="statCapacity" class="stat-value">0%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active Public Spaces</div>
+        <div id="statRooms" class="stat-value">0</div>
+      </div>
+    </div>
+
+    <div class="layout-grid">
+      <section class="card card-accent">
+        <div class="section-heading">
+          <h2>Add Worker Node</h2>
+        </div>
+        <form id="addWorkerForm">
+          <div class="field">
+            <label for="workerUrlInput">Worker Endpoint URL</label>
+            <input id="workerUrlInput" type="url" placeholder="https://afriwidget-discussion-ws.acct.workers.dev" required />
+          </div>
+          <div class="field">
+            <label for="workerLabelInput">Display Label (optional)</label>
+            <input id="workerLabelInput" type="text" placeholder="e.g. Cloudflare Account 2" maxlength="64" />
+          </div>
+          <div class="field">
+            <label for="workerMaxConnInput">Max Concurrent Connections</label>
+            <input id="workerMaxConnInput" type="number" min="10" max="10000" value="250" />
+          </div>
+          <button id="addWorkerBtn" type="submit" class="btn-primary" style="width:100%">Verify &amp; Add Worker</button>
+          <div id="addWorkerFeedback" class="feedback-banner error" role="status"></div>
+        </form>
+        <p class="help-note">
+          Registration automatically verifies HTTPS validity, shared <code>WORKER_CLUSTER_SECRET</code> ownership proof, and Durable Object readiness before routing live users. Or configure optional <code>WORKER_2_URL</code>, <code>WORKER_3_URL</code>, ... in Pages environment settings.
+        </p>
+      </section>
+
+      <section>
+        <div class="section-heading">
+          <h2>Registered Workers</h2>
+          <span id="workersCountBadge" class="count-pill">0 nodes</span>
+        </div>
+        <div id="actionFeedback" class="feedback-banner error" style="margin-bottom:0.875rem;margin-top:0" role="alert"></div>
+        <div id="workersListContainer" class="workers-list"></div>
+      </section>
+    </div>
+  </section>
+</main>
+
+<script src="/discussion/admin/admin.js"></script>
+</body>
+</html>

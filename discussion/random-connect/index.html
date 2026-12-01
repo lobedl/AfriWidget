@@ -338,7 +338,9 @@ body.disc-theme-dark .theme-icon-moon{display:none}
 .call-avatar-ring.is-speaking{background:#fef3c7;border-color:#facc15;box-shadow:0 0 0 6px #fde047}
 .call-avatar-ring.is-ended{border-color:#e2e8f0;opacity:0.6}
 .call-avatar-initials{font-size:clamp(1.375rem,3.5vh,2rem);font-weight:800;color:#000000;letter-spacing:0.03em}
-.call-partner-name{font-size:clamp(1.375rem,3.2vh,1.75rem);font-weight:900;color:#000000;letter-spacing:-0.03em;line-height:1.15;margin-bottom:0.25rem;max-width:100%;overflow-wrap:break-word}
+.call-partner-name{font-size:clamp(1.375rem,3.2vh,1.75rem);font-weight:900;color:#000000;letter-spacing:-0.03em;line-height:1.15;margin-bottom:0.2rem;max-width:100%;overflow-wrap:break-word}
+.call-partner-country{display:inline-flex;align-items:center;justify-content:center;gap:0.35rem;font-size:0.8125rem;font-weight:700;color:#1e293b;margin-bottom:0.3rem;max-width:100%}
+.call-partner-country svg{width:0.875rem;height:0.875rem;color:#ca8a04;flex-shrink:0}
 .call-partner-status{font-size:0.875rem;color:#64748b;font-weight:500;margin-bottom:0.5rem}
 .call-voice-status{font-size:0.75rem;font-weight:600;color:#475569;margin-bottom:0.625rem}
 
@@ -390,6 +392,7 @@ body.disc-theme-dark .theme-icon-moon{display:none}
   .call-avatar-ring{width:3.75rem;height:3.75rem;margin-bottom:0.4rem}
   .call-avatar-initials{font-size:1.25rem}
   .call-partner-name{font-size:1.3125rem;margin-bottom:0.15rem}
+  .call-partner-country{font-size:0.75rem;margin-bottom:0.2rem}
   .call-partner-status{font-size:0.8125rem;margin-bottom:0.25rem}
   .call-voice-status{margin-bottom:0.35rem}
   .call-controls-deck{gap:0.625rem;padding-top:0.5rem}
@@ -412,6 +415,8 @@ body.disc-theme-dark .call-avatar-ring{background:#1e293b;border-color:#334155}
 body.disc-theme-dark .call-avatar-ring.is-speaking{background:#1e293b;border-color:#facc15;box-shadow:0 0 0 4px #ca8a04}
 body.disc-theme-dark .call-avatar-initials{color:#fde047}
 body.disc-theme-dark .call-partner-name{color:#ffffff}
+body.disc-theme-dark .call-partner-country{color:#fde047}
+body.disc-theme-dark .call-partner-country svg{color:#facc15}
 body.disc-theme-dark .call-partner-status{color:#94a3b8}
 body.disc-theme-dark .call-voice-status{color:#cbd5e1}
 body.disc-theme-dark .call-voice-bars span{background:#facc15}
@@ -637,11 +642,11 @@ body.disc-theme-dark .call-chat-sheet .chat-input{background:#0f172a;color:#ffff
 
           <section class="name-card" aria-labelledby="displayNameHeading">
             <div class="name-card-head">
-              <div id="displayNameHeading" class="name-card-title">Your Display Name</div>
-              <div id="activeUserBadge" class="active-user-line">Pick a temporary name to start matching.</div>
+              <div id="displayNameHeading" class="name-card-title">Your Display Name (Optional)</div>
+              <div id="activeUserBadge" class="active-user-line">Optional — enter a name below or match right away as Anonymous.</div>
             </div>
             <form id="usernameForm" class="username-form" novalidate>
-              <input id="usernameInput" class="form-input username-input" type="text" maxlength="24" minlength="2" placeholder="Enter display name" autocomplete="nickname" aria-label="Display Name" required />
+              <input id="usernameInput" class="form-input username-input" type="text" maxlength="24" placeholder="Optional display name (default: Anonymous)" autocomplete="nickname" aria-label="Optional Display Name" />
               <button id="usernameSaveBtn" type="submit" class="name-edit-btn">
                 <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20h9M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                 <span class="name-btn-label">Save</span>
@@ -774,6 +779,10 @@ body.disc-theme-dark .call-chat-sheet .chat-input{background:#0f172a;color:#ffff
               <span id="callPartnerInitials" class="call-avatar-initials">?</span>
             </div>
             <h2 id="callPartnerName" class="call-partner-name">Connecting...</h2>
+            <p id="callPartnerCountry" class="call-partner-country" style="display:none;" aria-label="Partner country">
+              <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+              <span id="callPartnerCountryText"></span>
+            </p>
             <p id="callPartnerStatus" class="call-partner-status">Connected · Tap Mic to speak</p>
             <div id="voiceStatusLabel" class="call-voice-status">Voice: Listening (microphone off)</div>
             <div id="callVoiceBars" class="call-voice-bars" aria-hidden="true">
@@ -891,7 +900,7 @@ body.disc-theme-dark .call-chat-sheet .chat-input{background:#0f172a;color:#ffff
       </nav>
 
       <h2 id="how-matching-works">How Opt-In 1-on-1 Matchmaking Works</h2>
-      <p>Random Connect pairs two visitors who both want a live one-on-one voice or text conversation right in the browser without creating profiles or sharing contact details. Enter a display name between 2 and 24 characters above and press <strong>Find Someone</strong> to enter the queue. A live counter shows how many users are currently online, and an animated search timer tracks your wait until a partner is matched.</p>
+      <p>Random Connect pairs two visitors who both want a live one-on-one voice or text conversation right in the browser without creating profiles or sharing contact details. Press <strong>Find Someone</strong> right away to join as Anonymous, or optionally enter a display name between 2 and 24 characters above. A live counter shows how many users are currently online, an animated search timer tracks your wait, and the call screen shows your partner's country once matched.</p>
       <p>Matchmaking is strictly opt-in. Visitors inside the <a href="/discussion/public-room/">Public Room</a> or <a href="/discussion/rooms/">Custom Rooms</a> are never pulled into random matches—only people actively waiting in this queue get paired.</p>
 
       <h2 id="using-call-screen">Call Screen Controls, Theme Switch, and Text Drawer</h2>

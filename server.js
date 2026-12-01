@@ -7,14 +7,16 @@ import { fileURLToPath } from 'url';
 import { handler as groqHandler } from './netlify/functions/groq-proxy.js';
 import { handler as sendEmailHandler } from './netlify/functions/send-email.js';
 import { onRequestPost as aiInsightPost, onRequestOptions as aiInsightOptions } from './functions/api/ai-insight.js';
-import { attachDiscussionServer, getIceConfig } from './lib/discussion-server.js';
+import { attachDiscussionServer } from './lib/discussion-server.js';
 import { isAllowedIceConfigOrigin } from './functions/api/discussion/ice-config.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+const server = http.createServer(app);
 const PORT = 3000;
+const discussionCluster = attachDiscussionServer(server);
 
 app.use(compression());
 app.use(express.json());
@@ -37,7 +39,7 @@ app.use((req, res, next) => {
     const hasSessionQuery = Boolean(
       req.query && (req.query.room || req.query.invite || req.query.session || req.query.code || req.query.token || req.query.mode === 'private')
     );
-    if (p.startsWith('/discussion/room/') || hasSessionQuery) {
+    if (p.startsWith('/discussion/room/') || p.startsWith('/discussion/admin') || hasSessionQuery) {
       res.setHeader('X-Robots-Tag', 'noindex, nofollow');
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     }
@@ -62,11 +64,11 @@ app.options('/api/discussion/ice-config', (req, res) => {
   res.status(204).end();
 });
 
-// Discussion STUN-only ICE & WebSocket signaling configuration endpoint
+// Discussion STUN-only ICE & WebSocket signaling configuration endpoint (load-balanced across registered Workers)
 app.get('/api/discussion/ice-config', async (req, res) => {
   setIceConfigCorsHeaders(req, res);
   try {
-    const config = await getIceConfig();
+    const config = await discussionCluster.dispatchIceConfigForRequest(req);
     res.json(config);
   } catch (err) {
     res.json({
@@ -76,18 +78,22 @@ app.get('/api/discussion/ice-config', async (req, res) => {
       iceMode: 'stun-only',
       stunSource: 'default-google-stun',
       wsConfigured: false,
-      wsDiagnostic: { status: 'server-error', message: 'Failed to inspect DISCUSSION_WS_URL on server.' },
-      wsUrl: null
+      wsDiagnostic: { status: 'server-error', message: 'Failed to inspect discussion WebSocket configuration.' },
+      wsUrl: null,
+      wsCandidates: []
     });
   }
 });
+
+discussionCluster.attachRoutes(app);
 
 // Canonical trailing-slash normalization for /discussion/* (exact path check avoids Express trailing-slash loop)
 const discussionPageRoutes = [
   { base: '/discussion', dir: 'discussion' },
   { base: '/discussion/public-room', dir: 'discussion/public-room' },
   { base: '/discussion/random-connect', dir: 'discussion/random-connect' },
-  { base: '/discussion/rooms', dir: 'discussion/rooms' }
+  { base: '/discussion/rooms', dir: 'discussion/rooms' },
+  { base: '/discussion/admin', dir: 'discussion/admin' }
 ];
 
 for (const route of discussionPageRoutes) {
@@ -251,8 +257,25 @@ app.use((req, res) => {
   });
 });
 
-const server = http.createServer(app);
-attachDiscussionServer(server);
+server.on('clientError', (err, socket) => {
+  if (err && err.code === 'ECONNRESET') return;
+  if (socket && socket.writable) {
+    socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
+  }
+});
+
+function handleShutdownSignal() {
+  try {
+    discussionCluster.shutdown();
+  } catch {
+    // ignore shutdown error
+  }
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 500).unref();
+}
+
+process.on('SIGTERM', handleShutdownSignal);
+process.on('SIGINT', handleShutdownSignal);
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`AfriWidget server running on http://0.0.0.0:${PORT}`);

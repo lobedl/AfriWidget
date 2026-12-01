@@ -1,3 +1,12 @@
+import {
+  buildSignedHeaders,
+  extractEnvWorkerConfigs,
+  getEnvValue,
+  getWorker1UrlConfig,
+  selectWorkerCandidates,
+  signedWorkerFetch
+} from '../../../lib/multi-worker-shared.js';
+
 if (typeof globalThis.process === 'undefined') {
   globalThis.process = { env: {} };
 } else if (!globalThis.process.env) {
@@ -8,86 +17,6 @@ const DEFAULT_STUN_URLS = [
   'stun:stun.l.google.com:19302',
   'stun:stun1.l.google.com:19302'
 ];
-
-const STUN_URL_PATTERN = /^stuns?:[^\s]+$/i;
-
-function parseStunUrlList(raw) {
-  const value = String(raw || '').trim();
-  if (!value) return [];
-  return value
-    .split(',')
-    .map((u) => u.trim())
-    .filter((u) => STUN_URL_PATTERN.test(u));
-}
-
-function normalizeWsUrl(raw) {
-  const value = String(raw || '').trim();
-  if (!value) {
-    return {
-      wsUrl: null,
-      wsConfigured: false,
-      wsDiagnostic: {
-        status: 'missing-env',
-        message: 'DISCUSSION_WS_URL is not configured; browser will use same-origin /ws/discussion.'
-      }
-    };
-  }
-
-  let candidate = value;
-  if (/^https:\/\//i.test(candidate)) {
-    candidate = 'wss://' + candidate.slice('https://'.length);
-  } else if (/^http:\/\//i.test(candidate)) {
-    candidate = 'ws://' + candidate.slice('http://'.length);
-  } else if (!/^wss?:\/\//i.test(candidate) && /^[a-z0-9.-]+(?::\d+)?(\/.*)?$/i.test(candidate)) {
-    candidate = 'wss://' + candidate;
-  }
-
-  let parsed;
-  try {
-    parsed = new URL(candidate);
-  } catch {
-    return {
-      wsUrl: null,
-      wsConfigured: false,
-      wsDiagnostic: {
-        status: 'invalid-url',
-        message: 'Configured DISCUSSION_WS_URL / DISCUSSION_WS is not a valid WebSocket URL.'
-      }
-    };
-  }
-
-  if (parsed.protocol !== 'wss:' && parsed.protocol !== 'ws:') {
-    return {
-      wsUrl: null,
-      wsConfigured: false,
-      wsDiagnostic: {
-        status: 'invalid-url',
-        message: 'Configured WebSocket URL must start with wss:// or ws://.'
-      }
-    };
-  }
-
-  if (!parsed.pathname || parsed.pathname === '/') {
-    parsed.pathname = '/ws/discussion';
-  }
-
-  const normalizedUrl = parsed.toString();
-  const isAiStudioPreviewHost = /^ais-(?:dev|pre)-[^.]+\.[^.]+\.run\.app$/i.test(parsed.hostname);
-
-  return {
-    wsUrl: normalizedUrl,
-    wsConfigured: true,
-    wsDiagnostic: isAiStudioPreviewHost
-      ? {
-          status: 'auth-walled-preview',
-          message: 'Configured WebSocket host looks like a private AI Studio preview proxy (*.run.app) that redirects unauthenticated browsers (HTTP 302). Use your public wss://<host>/ws/discussion URL for deployed users.'
-        }
-      : {
-          status: 'ok',
-          message: 'Production WebSocket signaling URL configured.'
-        }
-  };
-}
 
 export function isAllowedIceConfigOrigin(origin) {
   if (!origin) return false;
@@ -106,35 +35,138 @@ export function isAllowedIceConfigOrigin(origin) {
   }
 }
 
-export async function buildIceConfig(rawEnv) {
+export async function buildIceConfig(rawEnv, request = null) {
   const env = rawEnv || process.env || {};
-  const customStunUrls = parseStunUrlList(env.STUN_URLS);
-  const stunUrls = customStunUrls.length > 0 ? customStunUrls : DEFAULT_STUN_URLS;
-  const iceServers = [{ urls: stunUrls }];
+  const iceServers = [{ urls: DEFAULT_STUN_URLS }];
 
-  const rawWs = String(env.DISCUSSION_WS_URL || env.DISCUSSION_WS || '').trim();
+  let pagesOrigin = '';
+  if (request && request.url) {
+    try {
+      pagesOrigin = new URL(request.url).origin;
+    } catch {
+      pagesOrigin = '';
+    }
+  }
+
   const hasServiceBinding = Boolean(env && env.DISCUSSION_WORKER && typeof env.DISCUSSION_WORKER.fetch === 'function');
-  const wsMeta = rawWs
-    ? normalizeWsUrl(rawWs)
-    : hasServiceBinding
-      ? {
-          wsUrl: null,
-          wsConfigured: true,
-          wsDiagnostic: {
-            status: 'ok',
-            message: 'Connected via Cloudflare Pages DISCUSSION_WORKER service binding (/ws/discussion).'
-          }
+  const w1 = getWorker1UrlConfig(env, { allowInsecureLocalDev: false });
+  const clusterSecret = getEnvValue(env, 'WORKER_CLUSTER_SECRET');
+
+  // Query Worker 1 Coordinator registry (via Service Binding or direct WORKER_1_URL)
+  if (hasServiceBinding || (w1.ok && clusterSecret)) {
+    try {
+      const dispatchPath = '/internal/coord/dispatch';
+      const headers = {
+        'X-Afri-Sender': 'pages-ice-config',
+        'X-Afri-Pages-Origin': pagesOrigin
+      };
+      if (w1.ok) {
+        headers['X-Afri-Worker1-Url'] = w1.httpOrigin;
+      }
+      if (clusterSecret) {
+        Object.assign(
+          headers,
+          await buildSignedHeaders({
+            secret: clusterSecret,
+            senderId: 'pages-ice-config',
+            method: 'GET',
+            pathAndQuery: dispatchPath,
+            bodyText: ''
+          })
+        );
+      }
+
+      let dispatchRes;
+      if (hasServiceBinding) {
+        headers['X-Afri-Internal-Binding'] = '1';
+        dispatchRes = await env.DISCUSSION_WORKER.fetch(
+          new Request(`https://pages-binding.afri-internal${dispatchPath}`, {
+            method: 'GET',
+            headers
+          })
+        );
+      } else {
+        dispatchRes = await signedWorkerFetch(w1.httpOrigin, dispatchPath, {
+          method: 'GET',
+          secret: clusterSecret,
+          senderId: 'pages-ice-config',
+          headers,
+          timeoutMs: 5000
+        });
+      }
+
+      if (dispatchRes && dispatchRes.ok) {
+        const dispatch = await dispatchRes.json().catch(() => null);
+        if (dispatch && (dispatch.multiWorker || dispatch.wsUrl)) {
+          const candidates = Array.isArray(dispatch.wsCandidates) ? dispatch.wsCandidates : [];
+          return {
+            iceServers,
+            iceMode: 'stun-only',
+            stunSource: 'default-google-stun',
+            wsConfigured: true,
+            wsMode: dispatch.multiWorker ? 'multi-worker' : (dispatch.wsUrl ? 'worker' : 'service-binding'),
+            wsDiagnostic: {
+              status: 'ok',
+              message: dispatch.multiWorker
+                ? `Load-balanced across AfriWidget multi-Worker network (${candidates.length} active route${candidates.length === 1 ? '' : 's'}).`
+                : 'Connected to AfriWidget Worker 1 signaling endpoint.'
+            },
+            wsUrl: dispatch.wsUrl || null,
+            wsCandidates: candidates
+          };
         }
-      : normalizeWsUrl('');
+      }
+    } catch {
+      // Fall through cleanly to WORKER_N_URL / service-binding defaults
+    }
+  }
+
+  // Direct numbered env worker fallback (WORKER_1_URL, WORKER_2_URL, ...)
+  const envWorkers = extractEnvWorkerConfigs(env, { allowInsecureLocalDev: false });
+  if (envWorkers.length > 0) {
+    const selected = selectWorkerCandidates(
+      envWorkers.map((w) => ({
+        id: w.workerNumber === 1 ? 'local-primary' : `env_${w.workerNumber}`,
+        wsUrl: w.wsUrl,
+        enabled: true,
+        status: 'online',
+        activeConnections: 0,
+        maxConnections: w.maxConnections
+      }))
+    );
+    if (selected.length > 0) {
+      return {
+        iceServers,
+        iceMode: 'stun-only',
+        stunSource: 'default-google-stun',
+        wsConfigured: true,
+        wsMode: selected.length > 1 ? 'multi-worker' : 'worker',
+        wsDiagnostic: {
+          status: 'ok',
+          message: selected.length > 1
+            ? `Configured across ${selected.length} numbered Worker endpoints.`
+            : 'Connected to Worker 1 signaling endpoint.'
+        },
+        wsUrl: selected[0].wsUrl,
+        wsCandidates: selected.map((w) => ({ workerId: w.id, wsUrl: w.wsUrl, mode: 'external' }))
+      };
+    }
+  }
 
   return {
     iceServers,
     iceMode: 'stun-only',
-    stunSource: customStunUrls.length > 0 ? 'custom-env' : 'default-google-stun',
-    wsConfigured: wsMeta.wsConfigured,
-    wsMode: rawWs ? 'external' : (hasServiceBinding ? 'service-binding' : 'same-origin'),
-    wsDiagnostic: wsMeta.wsDiagnostic,
-    wsUrl: wsMeta.wsUrl
+    stunSource: 'default-google-stun',
+    wsConfigured: true,
+    wsMode: hasServiceBinding ? 'service-binding' : 'same-origin',
+    wsDiagnostic: {
+      status: 'ok',
+      message: hasServiceBinding
+        ? 'Connected via Cloudflare Pages DISCUSSION_WORKER service binding (/ws/discussion).'
+        : 'Using same-origin /ws/discussion.'
+    },
+    wsUrl: null,
+    wsCandidates: []
   };
 }
 
@@ -163,7 +195,7 @@ export async function onRequestOptions(context) {
 export async function onRequestGet(context) {
   const env = (context && context.env) || process.env || {};
   const request = context && context.request;
-  const config = await buildIceConfig(env);
+  const config = await buildIceConfig(env, request);
 
   return new Response(JSON.stringify(config), {
     status: 200,
