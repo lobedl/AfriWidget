@@ -6,6 +6,7 @@
   ];
   const STORAGE_USERNAME_KEY = 'afriwidget_discussion_username';
   const STORAGE_THEME_KEY = 'afriwidget_discussion_theme';
+  const STORAGE_SESSION_KEY = 'afriwidget_discussion_rc_session';
   const RECONNECT_MAX_MS = 8000;
   const SPEAK_THRESHOLD = 0.024;
   const SPEAK_HANG_MS = 450;
@@ -39,6 +40,8 @@
     stunSource: 'default-google-stun',
     iceConfigError: '',
     clientId: null,
+    participantKey: null,
+    sessionToken: '',
     username: '',
     connected: false,
     reconnectDelay: 1000,
@@ -531,7 +534,7 @@
         els.activeUserBadge.appendChild(strong);
         els.activeUserBadge.classList.add('active');
       } else {
-        els.activeUserBadge.textContent = 'Optional — enter a name below or match right away as Anonymous.';
+        els.activeUserBadge.textContent = 'Optional — enter a name below or connect right away as Anonymous.';
         els.activeUserBadge.classList.remove('active');
       }
       syncRandomNameButtonLabel();
@@ -2632,6 +2635,22 @@
 
       case 'session:init': {
         state.clientId = msg.clientId;
+        if (typeof msg.participantKey === 'string' && msg.participantKey) {
+          state.participantKey = msg.participantKey;
+        }
+        if (typeof msg.sessionToken === 'string' && msg.sessionToken) {
+          state.sessionToken = msg.sessionToken;
+          try {
+            localStorage.setItem(STORAGE_SESSION_KEY, msg.sessionToken);
+          } catch {
+            // ignore localStorage error
+          }
+          try {
+            sessionStorage.setItem(STORAGE_SESSION_KEY, msg.sessionToken);
+          } catch {
+            // ignore sessionStorage error
+          }
+        }
         if (msg.lobby) {
           state.lobby = msg.lobby;
           renderLobby();
@@ -2951,6 +2970,17 @@
     const targetUrl = state.wsTrySameOriginFallback
       ? sameOriginUrl
       : (targets[state.wsCandidateIndex] || state.wsUrl || sameOriginUrl);
+    let wsConnectUrl = targetUrl;
+    if (state.sessionToken) {
+      try {
+        const parsedWs = new URL(targetUrl);
+        parsedWs.searchParams.set('session', state.sessionToken);
+        wsConnectUrl = parsedWs.toString();
+      } catch {
+        const sep = targetUrl.includes('?') ? '&' : '?';
+        wsConnectUrl = targetUrl + sep + 'session=' + encodeURIComponent(state.sessionToken);
+      }
+    }
     state.wsLastTarget = targetUrl;
     let openedThisAttempt = false;
     let errorSeenThisAttempt = false;
@@ -2958,7 +2988,7 @@
     rtcLog('ws', { event: 'connecting', targetUrl, candidateIndex: state.wsCandidateIndex, totalCandidates: targets.length });
 
     try {
-      const ws = new WebSocket(targetUrl);
+      const ws = new WebSocket(wsConnectUrl);
       state.ws = ws;
       clearWsHandshakeTimer();
       state.wsHandshakeTimer = setTimeout(() => {
@@ -3186,6 +3216,22 @@
     document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
       btn.addEventListener('click', toggleTheme);
     });
+
+    try {
+      const savedSession = localStorage.getItem(STORAGE_SESSION_KEY) || sessionStorage.getItem(STORAGE_SESSION_KEY) || '';
+      if (savedSession && savedSession.length <= 1024) {
+        state.sessionToken = savedSession.trim();
+      }
+    } catch {
+      try {
+        const fallbackSession = sessionStorage.getItem(STORAGE_SESSION_KEY) || '';
+        if (fallbackSession && fallbackSession.length <= 1024) {
+          state.sessionToken = fallbackSession.trim();
+        }
+      } catch {
+        // ignore storage error
+      }
+    }
 
     try {
       const savedName = sessionStorage.getItem(STORAGE_USERNAME_KEY);

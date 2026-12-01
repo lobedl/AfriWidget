@@ -2,25 +2,32 @@ import { DurableObject } from 'cloudflare:workers';
 import {
   DEFAULT_RANDOM_USERNAME,
   DEFAULT_WORKER_MAX_CONNECTIONS,
+  RANDOM_PAIR_COOLDOWN_MS,
   UNKNOWN_COUNTRY_LABEL,
   buildSignedHeaders,
   clampMaxConnections,
   constantTimeEqualStrings,
+  deriveParticipantSessionKeyFromSecret,
   deriveSessionKeyFromSecret,
   deriveWorkerIdFromUrl,
   detectCountryFromRequest,
   extractEnvWorkerConfigs,
+  extractSessionTokenFromRequest,
   getEnvValue,
   getWorker1UrlConfig,
   hashPasswordPbkdf2,
   hmacSha256Hex,
   mintAdminToken,
+  mintParticipantSessionToken,
+  normalizeRandomPairKey,
   normalizeWorkerBaseUrl,
   randomHex,
+  sanitizeParticipantKey,
   sanitizeWorkerLabel,
   selectWorkerCandidates,
   signedWorkerFetch,
   verifyAdminToken,
+  verifyParticipantSessionToken,
   verifyPasswordPbkdf2,
   verifySignedRequest
 } from '../lib/multi-worker-shared.js';
@@ -257,6 +264,129 @@ export class DiscussionHub extends DurableObject {
     return persisted;
   }
 
+  async getParticipantTokenSecrets() {
+    const clusterSecrets = this.getClusterSecrets();
+    const out = [];
+    for (const secret of clusterSecrets) {
+      const derived = await deriveParticipantSessionKeyFromSecret(secret);
+      if (derived && !out.includes(derived)) {
+        out.push(derived);
+      }
+    }
+    let localFallback = this.getMeta('participant_signing_key');
+    if (!localFallback) {
+      localFallback = randomHex(32);
+      this.setMeta('participant_signing_key', localFallback);
+    }
+    if (!out.includes(localFallback)) {
+      out.push(localFallback);
+    }
+    return out;
+  }
+
+  getCooldownDurationMs() {
+    const rawOverride = Number(getEnvValue(this.env, 'RANDOM_COOLDOWN_MS'));
+    if (Number.isFinite(rawOverride) && rawOverride > 0) {
+      return Math.min(rawOverride, 24 * 60 * 60 * 1000);
+    }
+    return RANDOM_PAIR_COOLDOWN_MS;
+  }
+
+  purgeExpiredCooldowns(now = Date.now()) {
+    try {
+      this.ctx.storage.sql.exec('DELETE FROM random_pair_cooldowns WHERE expires_at <= ?', now);
+    } catch {
+      // ignore if table not initialized for another role
+    }
+  }
+
+  upsertCooldownRow(keyA, keyB, expiresAt, reason = 'ended', now = Date.now()) {
+    const norm = normalizeRandomPairKey(keyA, keyB);
+    if (!norm) return null;
+    const targetExp = Number(expiresAt);
+    if (!Number.isFinite(targetExp) || targetExp <= now) return null;
+    this.purgeExpiredCooldowns(now);
+    const existing = this.ctx.storage.sql
+      .exec('SELECT expires_at FROM random_pair_cooldowns WHERE pair_key = ? AND expires_at > ?', norm.pairKey, now)
+      .toArray()[0];
+    if (existing) {
+      return Number(existing.expires_at);
+    }
+    this.ctx.storage.sql.exec(
+      `INSERT OR REPLACE INTO random_pair_cooldowns
+       (pair_key, peer_a, peer_b, expires_at, reason, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      norm.pairKey,
+      norm.peerA,
+      norm.peerB,
+      targetExp,
+      String(reason || 'ended').slice(0, 32),
+      now
+    );
+    return targetExp;
+  }
+
+  getBlockedParticipantKeys(callerKey, now = Date.now()) {
+    const blocked = new Set();
+    const cleanCaller = sanitizeParticipantKey(callerKey);
+    if (!cleanCaller) return blocked;
+    this.purgeExpiredCooldowns(now);
+    const rows = this.ctx.storage.sql
+      .exec(
+        'SELECT peer_a, peer_b FROM random_pair_cooldowns WHERE expires_at > ? AND (peer_a = ? OR peer_b = ?)',
+        now,
+        cleanCaller,
+        cleanCaller
+      )
+      .toArray();
+    for (const r of rows) {
+      if (r.peer_a === cleanCaller && r.peer_b) blocked.add(r.peer_b);
+      else if (r.peer_b === cleanCaller && r.peer_a) blocked.add(r.peer_a);
+    }
+    return blocked;
+  }
+
+  async scheduleMatchmakerCooldownAlarm() {
+    if (this.role !== 'matchmaker') return;
+    try {
+      const row = this.ctx.storage.sql
+        .exec('SELECT MIN(expires_at) AS next_exp FROM random_pair_cooldowns WHERE expires_at > ?', Date.now())
+        .toArray()[0];
+      const nextExp = row && row.next_exp ? Number(row.next_exp) : 0;
+      if (nextExp > 0) {
+        await this.ctx.storage.setAlarm(nextExp + 50);
+      } else {
+        await this.ctx.storage.deleteAlarm();
+      }
+    } catch {
+      // ignore alarm scheduling errors
+    }
+  }
+
+  async recordRandomPairCooldown(keyA, keyB, reason = 'ended') {
+    const norm = normalizeRandomPairKey(keyA, keyB);
+    if (!norm) return false;
+    const now = Date.now();
+    const expiresAt = now + this.getCooldownDurationMs();
+    if (this.isCoordinatedMode()) {
+      try {
+        const res = await this.callCoordinatorDo('coord:matchmaker', '/internal/coord/match/cooldown', 'POST', {
+          keyA: norm.peerA,
+          keyB: norm.peerB,
+          reason: String(reason || 'ended').slice(0, 32),
+          expiresAt
+        });
+        return Boolean(res && res.ok);
+      } catch {
+        // Fallback locally if coordinator is transiently unreachable
+        this.upsertCooldownRow(norm.peerA, norm.peerB, expiresAt, reason, now);
+        return false;
+      }
+    }
+    this.upsertCooldownRow(norm.peerA, norm.peerB, expiresAt, reason, now);
+    return true;
+  }
+
   resolveWorker1Origin(request = null) {
     const headerW1 = request && request.headers ? request.headers.get('x-afri-worker1-url') : '';
     if (headerW1) {
@@ -439,15 +569,30 @@ export class DiscussionHub extends DurableObject {
     this.ctx.storage.sql.exec(`
       CREATE TABLE IF NOT EXISTS random_queue_global (
         client_id TEXT PRIMARY KEY,
+        participant_key TEXT NOT NULL DEFAULT '',
         username TEXT NOT NULL,
         country TEXT NOT NULL DEFAULT 'Unknown country',
         worker_id TEXT NOT NULL,
         worker_url TEXT NOT NULL,
         queued_at INTEGER NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS random_pair_cooldowns (
+        pair_key TEXT PRIMARY KEY,
+        peer_a TEXT NOT NULL,
+        peer_b TEXT NOT NULL,
+        expires_at INTEGER NOT NULL,
+        reason TEXT NOT NULL DEFAULT 'ended',
+        updated_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_random_pair_cooldowns_exp ON random_pair_cooldowns (expires_at);
     `);
     try {
       this.ctx.storage.sql.exec("ALTER TABLE random_queue_global ADD COLUMN country TEXT NOT NULL DEFAULT 'Unknown country'");
+    } catch {
+      // Column already exists
+    }
+    try {
+      this.ctx.storage.sql.exec("ALTER TABLE random_queue_global ADD COLUMN participant_key TEXT NOT NULL DEFAULT ''");
     } catch {
       // Column already exists
     }
@@ -498,6 +643,15 @@ export class DiscussionHub extends DurableObject {
         peer_routes_json TEXT NOT NULL DEFAULT '{}',
         updated_at INTEGER NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS random_pair_cooldowns (
+        pair_key TEXT PRIMARY KEY,
+        peer_a TEXT NOT NULL,
+        peer_b TEXT NOT NULL,
+        expires_at INTEGER NOT NULL,
+        reason TEXT NOT NULL DEFAULT 'ended',
+        updated_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_edge_random_pair_cooldowns_exp ON random_pair_cooldowns (expires_at);
     `);
 
     // Add remote_participants column cleanly if upgrading an existing v1 DO table
@@ -581,6 +735,8 @@ export class DiscussionHub extends DurableObject {
       }
       const client = {
         id: meta.id,
+        participantKey: sanitizeParticipantKey(meta.participantKey) || `p_${randomHex(16)}`,
+        randomPartnerKey: sanitizeParticipantKey(meta.randomPartnerKey) || null,
         ip: meta.ip || 'unknown',
         country: meta.country || UNKNOWN_COUNTRY_LABEL,
         ws,
@@ -929,6 +1085,8 @@ export class DiscussionHub extends DurableObject {
     try {
       client.ws.serializeAttachment({
         id: client.id,
+        participantKey: client.participantKey || null,
+        randomPartnerKey: client.randomPartnerKey || null,
         ip: client.ip,
         country: client.country || UNKNOWN_COUNTRY_LABEL,
         username: client.username,
@@ -1029,9 +1187,12 @@ export class DiscussionHub extends DurableObject {
   extractPeerRoutesFromRoom(room) {
     const routes = {};
     for (const p of room.participants.values()) {
+      const localClient = this.clients.get(p.id);
+      const pKey = sanitizeParticipantKey((localClient && localClient.participantKey) || p.participantKey || '');
       routes[p.id] = {
         workerId: p.workerId || this.nodeConfig.workerId,
-        workerUrl: p.workerUrl || this.nodeConfig.selfWorkerUrl
+        workerUrl: p.workerUrl || this.nodeConfig.selfWorkerUrl,
+        ...(pKey ? { participantKey: pKey } : {})
       };
     }
     return routes;
@@ -1239,11 +1400,13 @@ export class DiscussionHub extends DurableObject {
     const remoteMode = client.remoteMode;
     const homeWorkerId = client.homeWorkerId;
     const homeWorkerUrl = client.homeWorkerUrl;
+    const randomPartnerKey = sanitizeParticipantKey(client.randomPartnerKey || '');
 
     client.roomId = null;
     client.remoteMode = null;
     client.homeWorkerId = null;
     client.homeWorkerUrl = null;
+    client.randomPartnerKey = null;
     client.voiceJoined = false;
     client.micActive = false;
     client.muted = true;
@@ -1287,9 +1450,14 @@ export class DiscussionHub extends DurableObject {
     if (remoteMode === 'random') {
       const rr = this.remoteRooms.get(roomId);
       this.deleteRemoteRoomCache(roomId);
+      let resolvedPartnerKey = randomPartnerKey;
       if (rr && rr.peerRoutes) {
         for (const [peerId, route] of Object.entries(rr.peerRoutes)) {
-          if (peerId === client.id || !route || !route.workerUrl) continue;
+          if (peerId === client.id) continue;
+          if (!resolvedPartnerKey && route && route.participantKey) {
+            resolvedPartnerKey = sanitizeParticipantKey(route.participantKey);
+          }
+          if (!route || !route.workerUrl) continue;
           await this.callPeerWorker(route.workerId, route.workerUrl, '/internal/relay', 'POST', {
             roomId,
             toId: peerId,
@@ -1315,15 +1483,41 @@ export class DiscussionHub extends DurableObject {
           });
         }
       }
+      if (client.participantKey && resolvedPartnerKey) {
+        await this.recordRandomPairCooldown(client.participantKey, resolvedPartnerKey, reason);
+      }
       this.scheduleHeartbeat();
       return true;
     }
 
     const room = this.rooms.get(roomId);
-    if (!room) return false;
+    if (!room) {
+      if (client.participantKey && randomPartnerKey) {
+        await this.recordRandomPairCooldown(client.participantKey, randomPartnerKey, reason);
+      }
+      return false;
+    }
 
     const participant = room.participants.get(client.id);
-    if (!participant) return false;
+    if (!participant) {
+      if (room.mode === 'random' && client.participantKey && randomPartnerKey) {
+        await this.recordRandomPairCooldown(client.participantKey, randomPartnerKey, reason);
+      }
+      return false;
+    }
+
+    let resolvedPartnerKey = randomPartnerKey;
+    if (room.mode === 'random' && !resolvedPartnerKey) {
+      for (const [pid, p] of room.participants.entries()) {
+        if (pid === client.id) continue;
+        const pClient = this.clients.get(pid);
+        const candidateKey = sanitizeParticipantKey((pClient && pClient.participantKey) || p.participantKey || '');
+        if (candidateKey) {
+          resolvedPartnerKey = candidateKey;
+          break;
+        }
+      }
+    }
 
     room.participants.delete(client.id);
 
@@ -1345,6 +1539,10 @@ export class DiscussionHub extends DurableObject {
         username: participant.username,
         reason
       });
+    }
+
+    if (room.mode === 'random' && client.participantKey && resolvedPartnerKey) {
+      await this.recordRandomPairCooldown(client.participantKey, resolvedPartnerKey, reason);
     }
 
     if (room.mode === 'custom' && room.creatorId === client.id && room.participants.size > 0) {
@@ -1580,6 +1778,9 @@ export class DiscussionHub extends DurableObject {
   }
 
   tryMatchRandomPairLocal() {
+    const now = Date.now();
+    this.purgeExpiredCooldowns(now);
+
     for (let i = this.randomQueue.length - 1; i >= 0; i--) {
       const id = this.randomQueue[i];
       const c = this.clients.get(id);
@@ -1593,28 +1794,52 @@ export class DiscussionHub extends DurableObject {
       }
     }
 
-    while (this.randomQueue.length >= 2) {
-      const idA = this.randomQueue.shift();
-      const idB = this.randomQueue.shift();
-      if (idA) this.deleteQueueRow(idA);
-      if (idB) this.deleteQueueRow(idB);
-      if (!idA || !idB || idA === idB) continue;
-
+    let matchedAny = false;
+    let i = 0;
+    while (i < this.randomQueue.length - 1) {
+      const idA = this.randomQueue[i];
       const clientA = this.clients.get(idA);
-      const clientB = this.clients.get(idB);
-      if (!clientA || !clientB) {
-        if (clientA && clientA.ws.readyState === WebSocket.OPEN) {
-          this.randomQueue.unshift(idA);
-          this.addQueueRow(idA);
-        }
-        if (clientB && clientB.ws.readyState === WebSocket.OPEN) {
-          this.randomQueue.unshift(idB);
-          this.addQueueRow(idB);
-        }
+      if (!clientA || clientA.ws.readyState !== WebSocket.OPEN || clientA.roomId) {
+        this.randomQueue.splice(i, 1);
+        this.deleteQueueRow(idA);
         continue;
       }
 
-      const now = Date.now();
+      const blockedForA = clientA.participantKey
+        ? this.getBlockedParticipantKeys(clientA.participantKey, now)
+        : new Set();
+
+      let matchIdx = -1;
+      let clientB = null;
+      for (let j = i + 1; j < this.randomQueue.length; j++) {
+        const idB = this.randomQueue[j];
+        if (!idB || idB === idA) continue;
+        const candidateB = this.clients.get(idB);
+        if (!candidateB || candidateB.ws.readyState !== WebSocket.OPEN || candidateB.roomId) {
+          continue;
+        }
+        if (
+          clientA.participantKey &&
+          candidateB.participantKey &&
+          (clientA.participantKey === candidateB.participantKey || blockedForA.has(candidateB.participantKey))
+        ) {
+          continue;
+        }
+        matchIdx = j;
+        clientB = candidateB;
+        break;
+      }
+
+      if (matchIdx === -1 || !clientB) {
+        i += 1;
+        continue;
+      }
+
+      this.randomQueue.splice(matchIdx, 1);
+      this.randomQueue.splice(i, 1);
+      this.deleteQueueRow(clientA.id);
+      this.deleteQueueRow(clientB.id);
+
       const roomId = `rc-${randomHex(6)}`;
       const room = {
         id: roomId,
@@ -1631,6 +1856,9 @@ export class DiscussionHub extends DurableObject {
       };
       this.rooms.set(roomId, room);
       this.persistRoom(room);
+
+      clientA.randomPartnerKey = clientB.participantKey || null;
+      clientB.randomPartnerKey = clientA.participantKey || null;
 
       for (const c of [clientA, clientB]) {
         c.inRandomQueue = false;
@@ -1656,9 +1884,14 @@ export class DiscussionHub extends DurableObject {
         type: 'random:matched',
         room: this.serializeRoomSnapshot(room, clientB.id)
       });
+      matchedAny = true;
     }
 
-    this.broadcastLobbyUpdate();
+    if (matchedAny) {
+      this.broadcastLobbyUpdate();
+    } else {
+      this.broadcastLobbyUpdate();
+    }
   }
 
   async handleRandomJoin(client, options = {}) {
@@ -1702,6 +1935,7 @@ export class DiscussionHub extends DurableObject {
 
       const res = await this.callCoordinatorDo('coord:matchmaker', '/internal/coord/match/enqueue', 'POST', {
         clientId: client.id,
+        participantKey: client.participantKey,
         username: effectiveUsername,
         country: effectiveCountry,
         workerId: this.nodeConfig.workerId,
@@ -1715,9 +1949,23 @@ export class DiscussionHub extends DurableObject {
 
       if (res.data.matched && res.data.roomSnapshot) {
         const snap = res.data.roomSnapshot;
+        const peerRoutes = snap.peerRoutes || {};
+        const partnerIds = Object.keys(peerRoutes).filter((id) => id !== client.id);
+        let partnerKey = '';
+        for (const pid of partnerIds) {
+          const pk = peerRoutes[pid] && peerRoutes[pid].participantKey;
+          if (pk) {
+            partnerKey = sanitizeParticipantKey(pk);
+            break;
+          }
+        }
+
         // Verify client is still connected & waiting before committing
         if (client.ws.readyState !== WebSocket.OPEN || !client.inRandomQueue) {
-          for (const [peerId, route] of Object.entries(snap.peerRoutes || {})) {
+          if (client.participantKey && partnerKey) {
+            await this.recordRandomPairCooldown(client.participantKey, partnerKey, 'disconnected');
+          }
+          for (const [peerId, route] of Object.entries(peerRoutes)) {
             if (peerId !== client.id && route && route.workerUrl) {
               await this.callPeerWorker(route.workerId, route.workerUrl, '/internal/relay', 'POST', {
                 roomId: snap.id,
@@ -1734,12 +1982,11 @@ export class DiscussionHub extends DurableObject {
           return;
         }
 
-        const peerRoutes = snap.peerRoutes || {};
-        const partnerIds = Object.keys(peerRoutes).filter((id) => id !== client.id);
         const allSameWorker = partnerIds.every((id) => peerRoutes[id].workerId === this.nodeConfig.workerId);
 
         client.inRandomQueue = false;
         client.roomId = snap.id;
+        client.randomPartnerKey = partnerKey || null;
         client.voiceJoined = false;
         client.micActive = false;
         client.muted = true;
@@ -2473,13 +2720,32 @@ export class DiscussionHub extends DurableObject {
   async syncStateOnPromotion() {
     if (!this.isCoordinatedMode()) return;
     await this.sendHeartbeatNow();
+    const now = Date.now();
+    this.purgeExpiredCooldowns(now);
+    try {
+      const localCooldowns = this.ctx.storage.sql
+        .exec('SELECT peer_a, peer_b, expires_at, reason FROM random_pair_cooldowns WHERE expires_at > ?', now)
+        .toArray();
+      for (const cd of localCooldowns) {
+        await this.callCoordinatorDo('coord:matchmaker', '/internal/coord/match/cooldown', 'POST', {
+          keyA: cd.peer_a,
+          keyB: cd.peer_b,
+          reason: cd.reason || 'ended',
+          expiresAt: Number(cd.expires_at)
+        });
+      }
+    } catch {
+      // ignore cooldown migration failures
+    }
     // Push any pre-existing random queue entries cleanly
     for (const cid of this.randomQueue) {
       const c = this.clients.get(cid);
-      if (c && c.username && !c.roomId) {
+      if (c && !c.roomId) {
         await this.callCoordinatorDo('coord:matchmaker', '/internal/coord/match/enqueue', 'POST', {
           clientId: c.id,
-          username: c.username,
+          participantKey: c.participantKey,
+          username: c.username || DEFAULT_RANDOM_USERNAME,
+          country: c.country || UNKNOWN_COUNTRY_LABEL,
           workerId: this.nodeConfig.workerId,
           workerUrl: this.nodeConfig.selfWorkerUrl
         });
@@ -2605,8 +2871,10 @@ export class DiscussionHub extends DurableObject {
       }
 
       const now = Date.now();
+      const partnerKey = partner && partner.participantKey ? sanitizeParticipantKey(partner.participantKey) : '';
       client.inRandomQueue = false;
       client.roomId = roomId;
+      client.randomPartnerKey = partnerKey || null;
       client.voiceJoined = false;
       client.micActive = false;
       client.muted = true;
@@ -2615,8 +2883,16 @@ export class DiscussionHub extends DurableObject {
       client.joinedAt = now;
 
       const peerRoutes = {
-        [client.id]: { workerId: this.nodeConfig.workerId, workerUrl: this.nodeConfig.selfWorkerUrl },
-        [partner.id]: { workerId: partner.workerId, workerUrl: partner.workerUrl }
+        [client.id]: {
+          workerId: this.nodeConfig.workerId,
+          workerUrl: this.nodeConfig.selfWorkerUrl,
+          ...(client.participantKey ? { participantKey: client.participantKey } : {})
+        },
+        [partner.id]: {
+          workerId: partner.workerId,
+          workerUrl: partner.workerUrl,
+          ...(partnerKey ? { participantKey: partnerKey } : {})
+        }
       };
 
       const selfParticipant = this.buildParticipantFromClient(client, DEFAULT_RANDOM_USERNAME);
@@ -2920,6 +3196,7 @@ export class DiscussionHub extends DurableObject {
         targetClient.remoteMode = null;
         targetClient.homeWorkerId = null;
         targetClient.homeWorkerUrl = null;
+        targetClient.randomPartnerKey = null;
         targetClient.voiceJoined = false;
         targetClient.micActive = false;
         targetClient.muted = true;
@@ -3211,15 +3488,20 @@ export class DiscussionHub extends DurableObject {
     }
 
     if (url.pathname === '/internal/coord/match/enqueue') {
-      const { clientId, username, country, workerId, workerUrl } = body || {};
+      const { clientId, participantKey, username, country, workerId, workerUrl } = body || {};
       if (!clientId || !workerId || !workerUrl) {
         return jsonErrorResponse(400, 'BAD_REQUEST', 'Missing client details for Random Connect queue.');
       }
+      const now = Date.now();
+      const callerKey = sanitizeParticipantKey(participantKey);
       const effectiveUsername = sanitizeUsername(username) || DEFAULT_RANDOM_USERNAME;
       const effectiveCountry = (typeof country === 'string' && country.trim()) ? country.trim() : UNKNOWN_COUNTRY_LABEL;
 
-      // Prune entries older than 30 minutes & remove any existing row for caller
-      this.ctx.storage.sql.exec('DELETE FROM random_queue_global WHERE queued_at < ? OR client_id = ?', Date.now() - 30 * 60000, clientId);
+      // Purge expired cooldowns & stale queue entries (>30 min) or existing entry for caller
+      this.purgeExpiredCooldowns(now);
+      this.ctx.storage.sql.exec('DELETE FROM random_queue_global WHERE queued_at < ? OR client_id = ?', now - 30 * 60000, clientId);
+
+      const blockedKeys = callerKey ? this.getBlockedParticipantKeys(callerKey, now) : new Set();
 
       const candidates = this.ctx.storage.sql
         .exec('SELECT * FROM random_queue_global ORDER BY queued_at ASC')
@@ -3229,6 +3511,12 @@ export class DiscussionHub extends DurableObject {
 
       for (const peerB of candidates) {
         if (!peerB || !peerB.client_id || peerB.client_id === clientId) continue;
+
+        const peerBKey = sanitizeParticipantKey(peerB.participant_key || '');
+        if (callerKey && peerBKey && (peerBKey === callerKey || blockedKeys.has(peerBKey))) {
+          // Leave peerB in the queue so other non-restricted users can still match with peerB
+          continue;
+        }
 
         const roomId = `rc-${randomHex(6)}`;
         let reserveOk = false;
@@ -3241,6 +3529,7 @@ export class DiscussionHub extends DurableObject {
               targetClientId: peerB.client_id,
               partner: {
                 id: clientId,
+                participantKey: callerKey,
                 username: effectiveUsername,
                 country: effectiveCountry,
                 workerId,
@@ -3257,7 +3546,7 @@ export class DiscussionHub extends DurableObject {
           reserveOk = false;
         }
 
-        // Either matched successfully OR peerB is stale/gone -> remove from queue either way
+        // Matched successfully OR peerB is stale/gone -> remove from queue
         this.ctx.storage.sql.exec('DELETE FROM random_queue_global WHERE client_id = ?', peerB.client_id);
 
         if (reserveOk && reserveData.roomSnapshot) {
@@ -3271,15 +3560,36 @@ export class DiscussionHub extends DurableObject {
       }
 
       this.ctx.storage.sql.exec(
-        'INSERT OR REPLACE INTO random_queue_global (client_id, username, country, worker_id, worker_url, queued_at) VALUES (?, ?, ?, ?, ?, ?)',
+        'INSERT OR REPLACE INTO random_queue_global (client_id, participant_key, username, country, worker_id, worker_url, queued_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
         clientId,
+        callerKey || '',
         effectiveUsername,
         effectiveCountry,
         workerId,
         workerUrl,
-        Date.now()
+        now
       );
       return jsonResponse({ ok: true, matched: false, queued: true });
+    }
+
+    if (url.pathname === '/internal/coord/match/cooldown') {
+      const { keyA, keyB, reason, expiresAt } = body || {};
+      const norm = normalizeRandomPairKey(keyA, keyB);
+      if (!norm) {
+        return jsonErrorResponse(400, 'BAD_REQUEST', 'Valid pair participant keys required.');
+      }
+      const now = Date.now();
+      const durationMs = this.getCooldownDurationMs();
+      const targetExpiresAt = Number.isFinite(Number(expiresAt)) && Number(expiresAt) > now
+        ? Math.min(Number(expiresAt), now + Math.max(durationMs, 60000))
+        : now + durationMs;
+      const finalExpiresAt = this.upsertCooldownRow(norm.peerA, norm.peerB, targetExpiresAt, reason || 'ended', now);
+      await this.scheduleMatchmakerCooldownAlarm();
+      return jsonResponse({
+        ok: true,
+        pairKey: norm.pairKey,
+        expiresAt: finalExpiresAt
+      });
     }
 
     if (url.pathname === '/internal/coord/match/remove') {
@@ -3822,6 +4132,9 @@ export class DiscussionHub extends DurableObject {
   async alarm() {
     if (this.role === 'registry') {
       await this.runHealthCheckAll(false);
+    } else if (this.role === 'matchmaker') {
+      this.purgeExpiredCooldowns(Date.now());
+      await this.scheduleMatchmakerCooldownAlarm();
     }
   }
 
@@ -4312,6 +4625,15 @@ export class DiscussionHub extends DurableObject {
     }
 
     try {
+      const tokenSecrets = await this.getParticipantTokenSecrets();
+      const incomingToken = extractSessionTokenFromRequest(request);
+      const verifiedSession = incomingToken
+        ? await verifyParticipantSessionToken(incomingToken, tokenSecrets)
+        : null;
+      const participantKey = verifiedSession ? verifiedSession.participantKey : `p_${randomHex(16)}`;
+      const sessionRestored = Boolean(verifiedSession);
+      const mintedSession = await mintParticipantSessionToken(participantKey, tokenSecrets);
+
       const pair = new WebSocketPair();
       const [clientWs, serverWs] = Object.values(pair);
 
@@ -4324,6 +4646,8 @@ export class DiscussionHub extends DurableObject {
       const clientId = crypto.randomUUID();
       const client = {
         id: clientId,
+        participantKey,
+        randomPartnerKey: null,
         ip,
         country,
         ws: serverWs,
@@ -4350,6 +4674,9 @@ export class DiscussionHub extends DurableObject {
       this.send(serverWs, {
         type: 'session:init',
         clientId,
+        participantKey,
+        sessionToken: mintedSession.sessionToken,
+        sessionRestored,
         workerId: this.nodeConfig.workerId,
         lobby: this.getLobbyState()
       });

@@ -3,10 +3,14 @@ import http from 'node:http';
 import express from 'express';
 import WebSocket from 'ws';
 import {
+  RANDOM_PAIR_COOLDOWN_MS,
   buildSignedHeaders,
+  deriveParticipantSessionKeyFromSecret,
   deriveSessionKeyFromSecret,
   extractEnvWorkerConfigs,
   getWorker1UrlConfig,
+  mintParticipantSessionToken,
+  normalizeRandomPairKey,
   normalizeWorkerBaseUrl,
   resolveCountryNameFromCode,
   selectWorkerCandidates
@@ -42,7 +46,13 @@ function startNodeClusterMember(options) {
 
 function connectClient(wsUrl, options = {}) {
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(wsUrl, options.headers ? { headers: options.headers } : undefined);
+    let connectUrl = wsUrl;
+    if (options.sessionToken) {
+      const parsed = new URL(wsUrl);
+      parsed.searchParams.set('session', options.sessionToken);
+      connectUrl = parsed.toString();
+    }
+    const ws = new WebSocket(connectUrl, options.headers ? { headers: options.headers } : undefined);
     const queue = [];
     const waiters = [];
 
@@ -89,7 +99,19 @@ function connectClient(wsUrl, options = {}) {
     ws.once('open', async () => {
       try {
         const init = await nextMessage((m) => m.type === 'session:init');
-        resolve({ ws, clientId: init.clientId, workerId: init.workerId, initLobby: init.lobby, initMsg: init, nextMessage, send, close });
+        resolve({
+          ws,
+          clientId: init.clientId,
+          participantKey: init.participantKey,
+          sessionToken: init.sessionToken,
+          sessionRestored: init.sessionRestored,
+          workerId: init.workerId,
+          initLobby: init.lobby,
+          initMsg: init,
+          nextMessage,
+          send,
+          close
+        });
       } catch (e) {
         reject(e);
       }
@@ -480,6 +502,171 @@ async function runTests() {
 
     await userA.close();
     await observerC.close();
+
+    console.log('7. Testing Random Connect 5-min repeat-partner restriction across Workers...');
+    assert.equal(RANDOM_PAIR_COOLDOWN_MS, 5 * 60 * 1000, 'Default repeat-partner cooldown must be exactly 5 minutes');
+    assert.deepEqual(
+      normalizeRandomPairKey('p_bbbb', 'p_aaaa'),
+      normalizeRandomPairKey('p_aaaa', 'p_bbbb'),
+      'Cooldown pair keys must be canonical and bidirectional'
+    );
+
+    // Start a dedicated 2-Worker cluster with short cooldown (350ms) to verify both enforcement & auto-expiry in real time
+    const cdCoord = await startNodeClusterMember({
+      workerId: 'local-primary',
+      clusterSecret: SHARED_SECRET,
+      allowInsecureLocalDev: true,
+      randomCooldownMs: 350
+    });
+    const cdWorker2 = await startNodeClusterMember({
+      workerId: 'cd-worker-2',
+      coordinatorUrl: cdCoord.baseUrl,
+      clusterSecret: SHARED_SECRET,
+      allowInsecureLocalDev: true,
+      isCoordinator: false,
+      randomCooldownMs: 350
+    });
+    await cdWorker2.cluster; // ensure initialized
+    try {
+      // Register cdWorker2 with cdCoord
+      const cdLogin = await fetch(`${cdCoord.baseUrl}/api/discussion/admin/bootstrap`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: 'CooldownAdminPassword!99' })
+      }).then((r) => r.json());
+      const cdAdminHeaders = { Authorization: `Bearer ${cdLogin.token}`, 'Content-Type': 'application/json' };
+      const regCdW2 = await fetch(`${cdCoord.baseUrl}/api/discussion/workers`, {
+        method: 'POST',
+        headers: cdAdminHeaders,
+        body: JSON.stringify({ url: cdWorker2.baseUrl, label: 'CD Worker 2' })
+      }).then((r) => r.json());
+      assert.equal(regCdW2.ok, true);
+
+      // 7a: Verify expired/invalid session tokens fall back gracefully to fresh anonymous sessions
+      const derivedParticipantSecret = await deriveParticipantSessionKeyFromSecret(SHARED_SECRET);
+      const expiredMint = await mintParticipantSessionToken('p_expired_peer_1234', derivedParticipantSecret, 5);
+      await new Promise((r) => setTimeout(r, 25));
+      const expiredClient = await connectClient(cdCoord.wsUrl, { sessionToken: expiredMint.sessionToken });
+      assert.equal(expiredClient.sessionRestored, false);
+      assert.notEqual(expiredClient.participantKey, 'p_expired_peer_1234');
+      assert.ok(expiredClient.sessionToken);
+      await expiredClient.close();
+
+      const tamperedClient = await connectClient(cdWorker2.wsUrl, { sessionToken: 'invalid.tampered_token_0000' });
+      assert.equal(tamperedClient.sessionRestored, false);
+      assert.ok(tamperedClient.participantKey);
+      await tamperedClient.close();
+
+      // 7b: Match A (on Coord) and B (on Worker 2), verify partner participantKey never leaks to room payload
+      const peerA = await connectClient(cdCoord.wsUrl);
+      const peerB = await connectClient(cdWorker2.wsUrl);
+      peerA.send({ type: 'random:join' });
+      await peerA.nextMessage((m) => m.type === 'random:queued');
+      peerB.send({ type: 'random:join' });
+
+      const firstMatchA = await peerA.nextMessage((m) => m.type === 'random:matched');
+      const firstMatchB = await peerB.nextMessage((m) => m.type === 'random:matched');
+      assert.equal(firstMatchA.room.id, firstMatchB.room.id);
+      assert.equal(JSON.stringify(firstMatchA.room).includes(peerB.participantKey), false, 'Partner participantKey must stay private');
+      assert.equal(JSON.stringify(firstMatchB.room).includes(peerA.participantKey), false, 'Partner participantKey must stay private');
+
+      // 7c: A skips (random:next), B leaves and reconnects via DIFFERENT Worker (cdCoord) using sessionToken
+      peerA.send({ type: 'random:next' });
+      await peerA.nextMessage((m) => m.type === 'random:queued');
+      await peerB.nextMessage((m) => m.type === 'random:partner-left');
+      peerB.send({ type: 'room:leave' });
+      await peerB.nextMessage((m) => m.type === 'room:left');
+
+      const savedTokenB = peerB.sessionToken;
+      const savedKeyB = peerB.participantKey;
+      await peerB.close();
+
+      const peerBReconnected = await connectClient(cdCoord.wsUrl, { sessionToken: savedTokenB });
+      assert.equal(peerBReconnected.sessionRestored, true);
+      assert.equal(peerBReconnected.participantKey, savedKeyB);
+
+      // Reconnecting through another Worker must NOT let B match with waiting A (bidirectional restriction)
+      peerBReconnected.send({ type: 'random:join' });
+      await peerBReconnected.nextMessage((m) => m.type === 'random:queued');
+      await new Promise((r) => setTimeout(r, 80));
+
+      // Neither A nor B is prevented from matching OTHER users C and D
+      const peerC = await connectClient(cdWorker2.wsUrl);
+      peerC.send({ type: 'random:join' });
+      const matchAWithC = await peerA.nextMessage((m) => m.type === 'random:matched');
+      const matchCWithA = await peerC.nextMessage((m) => m.type === 'random:matched');
+      assert.equal(matchAWithC.room.id, matchCWithA.room.id);
+
+      const peerD = await connectClient(cdCoord.wsUrl);
+      peerD.send({ type: 'random:join' });
+      const matchBWithD = await peerBReconnected.nextMessage((m) => m.type === 'random:matched');
+      const matchDWithB = await peerD.nextMessage((m) => m.type === 'random:matched');
+      assert.equal(matchBWithD.room.id, matchDWithB.room.id);
+
+      // 7d: Wait for cooldown (350ms) to auto-expire, then end A/C & B/D and verify A & B can match again later
+      // Note: ending A-C and B-D creates cooldowns for (A,C) and (B,D), NOT (A,B) whose cooldown already expired!
+      await new Promise((r) => setTimeout(r, 400));
+      peerA.send({ type: 'room:leave' });
+      await peerA.nextMessage((m) => m.type === 'room:left');
+      await peerC.nextMessage((m) => m.type === 'random:partner-left');
+
+      peerBReconnected.send({ type: 'room:leave' });
+      await peerBReconnected.nextMessage((m) => m.type === 'room:left');
+      await peerD.nextMessage((m) => m.type === 'random:partner-left');
+
+      peerA.send({ type: 'random:join' });
+      await peerA.nextMessage((m) => m.type === 'random:queued');
+      peerBReconnected.send({ type: 'random:join' });
+      const rematchA = await peerA.nextMessage((m) => m.type === 'random:matched');
+      const rematchB = await peerBReconnected.nextMessage((m) => m.type === 'random:matched');
+      assert.equal(rematchA.room.id, rematchB.room.id, 'Expired repeat-partner cooldown should auto-expire and allow rematching');
+
+      // 7e: Abrupt disconnect also triggers cooldown across Workers (peerC & peerD left earlier without matching each other; match & abrupt close!)
+      await peerC.nextMessage(() => false, 10).catch(() => {}); // drain nothing
+      peerC.send({ type: 'room:leave' });
+      await peerC.nextMessage((m) => m.type === 'room:left');
+      peerD.send({ type: 'room:leave' });
+      await peerD.nextMessage((m) => m.type === 'room:left');
+
+      peerC.send({ type: 'random:join' });
+      await peerC.nextMessage((m) => m.type === 'random:queued');
+      peerD.send({ type: 'random:join' });
+      const cdMatchC = await peerC.nextMessage((m) => m.type === 'random:matched');
+      const cdMatchD = await peerD.nextMessage((m) => m.type === 'random:matched');
+      assert.equal(cdMatchC.room.id, cdMatchD.room.id);
+
+      // C abruptly drops WebSocket -> D gets partner-left -> C reconnects on Worker 1 -> neither matches the other during cooldown
+      const tokenC = peerC.sessionToken;
+      await peerC.close();
+      await peerD.nextMessage((m) => m.type === 'random:partner-left');
+
+      const peerCReconnected = await connectClient(cdCoord.wsUrl, { sessionToken: tokenC });
+      peerCReconnected.send({ type: 'random:join' });
+      await peerCReconnected.nextMessage((m) => m.type === 'random:queued');
+      peerD.send({ type: 'random:next' });
+      await peerD.nextMessage((m) => m.type === 'random:queued');
+
+      // Verify C and D do NOT match during cooldown even after abrupt disconnect
+      const peerE = await connectClient(cdWorker2.wsUrl);
+      peerE.send({ type: 'random:join' });
+      const matchCWithE = await peerCReconnected.nextMessage((m) => m.type === 'random:matched');
+      const matchEWithC = await peerE.nextMessage((m) => m.type === 'random:matched');
+      assert.equal(matchCWithE.room.id, matchEWithC.room.id);
+
+      await Promise.all([
+        peerA.close(),
+        peerBReconnected.close(),
+        peerCReconnected.close(),
+        peerD.close(),
+        peerE.close()
+      ]);
+    } finally {
+      await Promise.allSettled([
+        new Promise((r) => { cdCoord.cluster.shutdown(); cdCoord.server.closeAllConnections?.(); cdCoord.server.close(r); }),
+        new Promise((r) => { cdWorker2.cluster.shutdown(); cdWorker2.server.closeAllConnections?.(); cdWorker2.server.close(r); })
+      ]);
+    }
+
     console.log('ALL MULTI-WORKER CLUSTER INTEGRATION TESTS PASSED!');
   } finally {
     await Promise.allSettled([
