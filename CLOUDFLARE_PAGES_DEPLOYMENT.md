@@ -120,19 +120,17 @@ In **Cloudflare Pages** → **Settings** → **Environment Variables**:
 #### Contact Form
 - `RESEND_API_KEY`: Resend API key for contact form submission.
 
-#### Live Discussion & Random Connect (Required)
-- `WORKER_CLUSTER_SECRET`: One shared authentication secret set on Cloudflare Pages and every participating Discussion Worker (across one or more Cloudflare accounts).
-- `DISCUSSION_ADMIN_PASSWORD`: Password for `/discussion/admin/`.
+#### Live Discussion & Random Connect
+- `DISCUSSION_ADMIN_PASSWORD`: Password for `/discussion/admin/` (optional if you configure it via first-run setup in `/discussion/admin/`).
 - `WORKER_1_URL`: URL of the first Discussion Worker, which acts as the cluster coordinator.
 
 #### Additional Optional Workers
-- `WORKER_2_URL`, `WORKER_3_URL`, `WORKER_4_URL`, ...: Optional URLs for additional Workers (or register them dynamically inside `/discussion/admin/` using the same `WORKER_CLUSTER_SECRET`).
+- `WORKER_2_URL`, `WORKER_3_URL`, `WORKER_4_URL`, ...: Optional URLs for additional Workers in **Cloudflare Pages** → **Settings** → **Environment Variables** (or register them dynamically inside `/discussion/admin/`). No manual shared cluster secrets are required on each Worker.
 
 ### 5. Scaling Across Multiple Cloudflare Accounts
-1. Deploy the exact same Worker code (`wrangler.discussion.toml` + `workers/discussion-worker.js`) onto any new Cloudflare account.
-2. Add the same `WORKER_CLUSTER_SECRET` to that Worker's Settings → Variables and Secrets.
-3. Open `https://<your-site>/discussion/admin/`, sign in with `DISCUSSION_ADMIN_PASSWORD`, and enter the new Worker URL (`https://<worker>.<subdomain>.workers.dev`) — or set `WORKER_2_URL`, `WORKER_3_URL`, ... in environment settings.
-4. AfriWidget automatically verifies cryptographic ownership and health, adds the Worker to the central registry, and distributes incoming Random Connect, Public Lounge, and custom room users across all online Workers without touching frontend code or redeploying Pages.
+1. Deploy the exact same Worker code (`wrangler.discussion.toml` + `workers/discussion-worker.js`) onto any new Cloudflare account. (No manual secrets or environment variables need to be entered on the external Worker.)
+2. Open `https://<your-site>/discussion/admin/`, sign in with `DISCUSSION_ADMIN_PASSWORD`, and enter the new Worker URL (`https://<worker>.<subdomain>.workers.dev`) — or add `WORKER_2_URL`, `WORKER_3_URL`, ... in Cloudflare Pages environment settings.
+3. Worker 1 automatically establishes an asymmetric (ECDSA P-256) and per-cluster authenticated pairing with the new Worker, adds it to the central registry, and balances incoming Random Connect, Public Lounge, and custom room users across all online Workers without touching frontend code or redeploying Pages.
 
 ---
 

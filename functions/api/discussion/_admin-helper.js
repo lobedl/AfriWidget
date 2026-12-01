@@ -1,5 +1,6 @@
 import {
   buildSignedHeaders,
+  extractEnvWorkerConfigs,
   getEnvValue,
   getWorker1UrlConfig,
   signedWorkerFetch
@@ -64,12 +65,14 @@ export async function forwardAdminRequest(context, targetInternalPath) {
 
   const hasBinding = Boolean(env && env.DISCUSSION_WORKER && typeof env.DISCUSSION_WORKER.fetch === 'function');
   const w1 = getWorker1UrlConfig(env, { allowInsecureLocalDev: false });
+  const extEnvWorkers = extractEnvWorkerConfigs(env, { allowInsecureLocalDev: false }).filter((w) => w.workerNumber >= 2);
+  const clusterSecret = getEnvValue(env, 'WORKER_CLUSTER_SECRET');
 
-  if (!hasBinding && !w1.ok) {
+  if (!hasBinding && !(w1.ok && clusterSecret)) {
     return new Response(
       JSON.stringify({
-        error: 'Configure WORKER_1_URL (and/or DISCUSSION_WORKER service binding) on Cloudflare Pages.',
-        code: 'WORKER_1_MISSING'
+        error: 'DISCUSSION_WORKER service binding is required on Cloudflare Pages to access the Worker 1 Coordinator.',
+        code: 'WORKER_BINDING_MISSING'
       }),
       { status: 503, headers: respHeaders }
     );
@@ -88,6 +91,9 @@ export async function forwardAdminRequest(context, targetInternalPath) {
   if (w1.ok) {
     forwardHeaders['X-Afri-Worker1-Url'] = w1.httpOrigin;
   }
+  if (extEnvWorkers.length > 0) {
+    forwardHeaders['X-Afri-Env-Workers'] = JSON.stringify(extEnvWorkers);
+  }
   if (hasBody) {
     forwardHeaders['Content-Type'] = request.headers.get('content-type') || 'application/json; charset=utf-8';
   }
@@ -96,7 +102,6 @@ export async function forwardAdminRequest(context, targetInternalPath) {
     forwardHeaders['Authorization'] = authHeader;
   }
 
-  const clusterSecret = getEnvValue(env, 'WORKER_CLUSTER_SECRET');
   if (hasBinding) {
     forwardHeaders['X-Afri-Internal-Binding'] = '1';
     if (clusterSecret) {
@@ -120,16 +125,6 @@ export async function forwardAdminRequest(context, targetInternalPath) {
     );
     const responseText = await workerRes.text();
     return new Response(responseText, { status: workerRes.status, headers: respHeaders });
-  }
-
-  if (!clusterSecret) {
-    return new Response(
-      JSON.stringify({
-        error: 'WORKER_CLUSTER_SECRET must be configured on Cloudflare Pages to communicate with WORKER_1_URL.',
-        code: 'CLUSTER_SECRET_UNCONFIGURED'
-      }),
-      { status: 503, headers: respHeaders }
-    );
   }
 
   const workerRes = await signedWorkerFetch(w1.httpOrigin, fullPathAndQuery, {

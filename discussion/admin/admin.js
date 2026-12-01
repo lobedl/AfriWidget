@@ -234,7 +234,7 @@
     els.authSection.style.display = 'none';
     els.dashboardSection.style.display = 'block';
     if (els.secretWarningBanner) {
-      els.secretWarningBanner.style.display = clusterSecretConfigured ? 'none' : 'block';
+      els.secretWarningBanner.style.display = 'none';
     }
     refreshWorkers();
     if (pollTimer) clearInterval(pollTimer);

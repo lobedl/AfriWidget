@@ -50,9 +50,11 @@ export async function buildIceConfig(rawEnv, request = null) {
 
   const hasServiceBinding = Boolean(env && env.DISCUSSION_WORKER && typeof env.DISCUSSION_WORKER.fetch === 'function');
   const w1 = getWorker1UrlConfig(env, { allowInsecureLocalDev: false });
+  const envWorkers = extractEnvWorkerConfigs(env, { allowInsecureLocalDev: false });
+  const extEnvWorkers = envWorkers.filter((w) => w.workerNumber >= 2);
   const clusterSecret = getEnvValue(env, 'WORKER_CLUSTER_SECRET');
 
-  // Query Worker 1 Coordinator registry (via Service Binding or direct WORKER_1_URL)
+  // Query Worker 1 Coordinator registry (via Service Binding or optional signed WORKER_1_URL)
   if (hasServiceBinding || (w1.ok && clusterSecret)) {
     try {
       const dispatchPath = '/internal/coord/dispatch';
@@ -62,6 +64,9 @@ export async function buildIceConfig(rawEnv, request = null) {
       };
       if (w1.ok) {
         headers['X-Afri-Worker1-Url'] = w1.httpOrigin;
+      }
+      if (extEnvWorkers.length > 0) {
+        headers['X-Afri-Env-Workers'] = JSON.stringify(extEnvWorkers);
       }
       if (clusterSecret) {
         Object.assign(
@@ -122,7 +127,6 @@ export async function buildIceConfig(rawEnv, request = null) {
   }
 
   // Direct numbered env worker fallback (WORKER_1_URL, WORKER_2_URL, ...)
-  const envWorkers = extractEnvWorkerConfigs(env, { allowInsecureLocalDev: false });
   if (envWorkers.length > 0) {
     const selected = selectWorkerCandidates(
       envWorkers.map((w) => ({

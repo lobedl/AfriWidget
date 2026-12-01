@@ -152,9 +152,7 @@ button,input{font-family:inherit}
   </section>
 
   <section id="dashboardSection" style="display:none">
-    <div id="secretWarningBanner" class="secret-warning" role="alert">
-      <strong>Action required for external Workers:</strong> Set the shared <code>WORKER_CLUSTER_SECRET</code> variable on both Cloudflare Pages and each deployed Discussion Worker so ownership verification and Worker-to-Worker signaling succeed.
-    </div>
+    <div id="secretWarningBanner" class="secret-warning" role="status" style="display:none"></div>
 
     <div class="toolbar">
       <div class="toolbar-left">
@@ -212,7 +210,7 @@ button,input{font-family:inherit}
           <div id="addWorkerFeedback" class="feedback-banner error" role="status"></div>
         </form>
         <p class="help-note">
-          Registration automatically verifies HTTPS validity, shared <code>WORKER_CLUSTER_SECRET</code> ownership proof, and Durable Object readiness before routing live users. Or configure optional <code>WORKER_2_URL</code>, <code>WORKER_3_URL</code>, ... in Pages environment settings.
+          Registration automatically verifies HTTPS validity, ECDSA P-256 cryptographic pairing, and Durable Object readiness across Cloudflare accounts before routing live users. Or configure optional <code>WORKER_2_URL</code>, <code>WORKER_3_URL</code>, ... in Pages environment settings.
         </p>
       </section>
 

@@ -4,6 +4,7 @@ import {
   DEFAULT_WORKER_MAX_CONNECTIONS,
   RANDOM_PAIR_COOLDOWN_MS,
   UNKNOWN_COUNTRY_LABEL,
+  buildEcdsaSignedHeaders,
   buildSignedHeaders,
   clampMaxConnections,
   constantTimeEqualStrings,
@@ -13,20 +14,26 @@ import {
   detectCountryFromRequest,
   extractEnvWorkerConfigs,
   extractSessionTokenFromRequest,
+  generateEcdsaKeyPairJwks,
   getEnvValue,
   getWorker1UrlConfig,
   hashPasswordPbkdf2,
   hmacSha256Hex,
+  isValidEcdsaPublicKeyJwk,
   mintAdminToken,
   mintParticipantSessionToken,
   normalizeRandomPairKey,
   normalizeWorkerBaseUrl,
+  parseEnvWorkersHeader,
   randomHex,
   sanitizeParticipantKey,
   sanitizeWorkerLabel,
   selectWorkerCandidates,
+  signEcdsaPayload,
   signedWorkerFetch,
   verifyAdminToken,
+  verifyEcdsaPayload,
+  verifyEcdsaSignedRequest,
   verifyParticipantSessionToken,
   verifyPasswordPbkdf2,
   verifySignedRequest
@@ -240,8 +247,12 @@ export class DiscussionHub extends DurableObject {
 
   getClusterSecrets() {
     const secrets = [];
-    const primary = getEnvValue(this.env, 'WORKER_CLUSTER_SECRET');
-    if (primary) secrets.push(primary);
+    const envPrimary = getEnvValue(this.env, 'WORKER_CLUSTER_SECRET');
+    if (envPrimary) secrets.push(envPrimary);
+    const regTransport = this.getMeta('cluster_transport_secret');
+    if (regTransport && !secrets.includes(regTransport)) {
+      secrets.push(regTransport);
+    }
     const metaSecret = this.getMeta('registered_worker_secret');
     if (metaSecret && !secrets.includes(metaSecret)) {
       secrets.push(metaSecret);
@@ -252,9 +263,132 @@ export class DiscussionHub extends DurableObject {
   getPrimaryClusterSecret() {
     return (
       getEnvValue(this.env, 'WORKER_CLUSTER_SECRET') ||
+      this.getMeta('cluster_transport_secret') ||
       this.getMeta('registered_worker_secret') ||
       ''
     );
+  }
+
+  async ensureRegistryClusterAuth() {
+    const envTransport = getEnvValue(this.env, 'WORKER_CLUSTER_SECRET');
+    let clusterTransportSecret = envTransport || this.getMeta('cluster_transport_secret');
+    if (!clusterTransportSecret) {
+      clusterTransportSecret = randomHex(32);
+      this.setMeta('cluster_transport_secret', clusterTransportSecret);
+    }
+    let clusterParticipantKey = this.getMeta('cluster_participant_key');
+    if (!clusterParticipantKey) {
+      clusterParticipantKey = randomHex(32);
+      this.setMeta('cluster_participant_key', clusterParticipantKey);
+    }
+    let coordPrivateKeyJwk = null;
+    let coordPublicKeyJwk = null;
+    try {
+      const privRaw = this.getMeta('coord_ecdsa_private_jwk');
+      const pubRaw = this.getMeta('coord_ecdsa_public_jwk');
+      if (privRaw && pubRaw) {
+        coordPrivateKeyJwk = JSON.parse(privRaw);
+        coordPublicKeyJwk = JSON.parse(pubRaw);
+      }
+    } catch {
+      coordPrivateKeyJwk = null;
+      coordPublicKeyJwk = null;
+    }
+    if (!coordPrivateKeyJwk || !isValidEcdsaPublicKeyJwk(coordPublicKeyJwk)) {
+      const pair = await generateEcdsaKeyPairJwks();
+      coordPrivateKeyJwk = pair.privateKeyJwk;
+      coordPublicKeyJwk = pair.publicKeyJwk;
+      this.setMeta('coord_ecdsa_private_jwk', JSON.stringify(coordPrivateKeyJwk));
+      this.setMeta('coord_ecdsa_public_jwk', JSON.stringify(coordPublicKeyJwk));
+    }
+    return {
+      clusterTransportSecret,
+      clusterParticipantKey,
+      coordPrivateKeyJwk,
+      coordPublicKeyJwk
+    };
+  }
+
+  async ensureWorkerKeyPair() {
+    let privateKeyJwk = null;
+    let publicKeyJwk = null;
+    try {
+      const privRaw = this.getMeta('worker_ecdsa_private_jwk');
+      const pubRaw = this.getMeta('worker_ecdsa_public_jwk');
+      if (privRaw && pubRaw) {
+        privateKeyJwk = JSON.parse(privRaw);
+        publicKeyJwk = JSON.parse(pubRaw);
+      }
+    } catch {
+      privateKeyJwk = null;
+      publicKeyJwk = null;
+    }
+    if (!privateKeyJwk || !isValidEcdsaPublicKeyJwk(publicKeyJwk)) {
+      const pair = await generateEcdsaKeyPairJwks();
+      privateKeyJwk = pair.privateKeyJwk;
+      publicKeyJwk = pair.publicKeyJwk;
+      this.setMeta('worker_ecdsa_private_jwk', JSON.stringify(privateKeyJwk));
+      this.setMeta('worker_ecdsa_public_jwk', JSON.stringify(publicKeyJwk));
+    }
+    return { privateKeyJwk, publicKeyJwk };
+  }
+
+  getStoredCoordPublicKeyJwk() {
+    try {
+      const raw = this.getMeta('registered_coord_pubkey_jwk');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return isValidEcdsaPublicKeyJwk(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async syncPrimaryClusterKeysIfNeeded() {
+    if (this.role === 'registry') {
+      return this.ensureRegistryClusterAuth();
+    }
+    if (this.getMeta('coordinator_url')) {
+      return null;
+    }
+    if (this.role === 'edge' && this.getMeta('is_primary_node') !== '1') {
+      return null;
+    }
+    if (this.getPrimaryClusterSecret() && this.getMeta('registered_participant_key')) {
+      return null;
+    }
+    if (!this.env || !this.env.DISCUSSION_HUB) {
+      return null;
+    }
+    try {
+      const id = this.env.DISCUSSION_HUB.idFromName('coord:registry');
+      const stub = this.env.DISCUSSION_HUB.get(id);
+      const res = await stub.fetch(
+        new Request('https://registry.internal/internal/coord/cluster-keys', {
+          method: 'GET',
+          headers: {
+            'X-Afri-DO-Role': 'registry',
+            'X-Afri-Process-Cap': getRuntimeProcessCap(),
+            'X-Afri-Sender': this.role || 'edge'
+          }
+        })
+      );
+      if (!res.ok) return null;
+      const data = await res.json().catch(() => null);
+      if (!data || !data.ok) return null;
+      if (data.clusterTransportSecret) {
+        this.setMeta('registered_worker_secret', data.clusterTransportSecret);
+      }
+      if (data.clusterParticipantKey) {
+        this.setMeta('registered_participant_key', data.clusterParticipantKey);
+      }
+      if (data.coordPublicKeyJwk && isValidEcdsaPublicKeyJwk(data.coordPublicKeyJwk)) {
+        this.setMeta('registered_coord_pubkey_jwk', JSON.stringify(data.coordPublicKeyJwk));
+      }
+      return data;
+    } catch {
+      return null;
+    }
   }
 
   async getAdminSigningKey() {
@@ -271,8 +405,15 @@ export class DiscussionHub extends DurableObject {
   }
 
   async getParticipantTokenSecrets() {
-    const clusterSecrets = this.getClusterSecrets();
+    if (!this.getMeta('coordinator_url') && this.getMeta('is_primary_node') === '1') {
+      await this.syncPrimaryClusterKeysIfNeeded();
+    }
     const out = [];
+    const clusterPartKey = this.getMeta('registered_participant_key');
+    if (clusterPartKey) {
+      out.push(clusterPartKey);
+    }
+    const clusterSecrets = this.getClusterSecrets();
     for (const secret of clusterSecrets) {
       const derived = await deriveParticipantSessionKeyFromSecret(secret);
       if (derived && !out.includes(derived)) {
@@ -446,7 +587,7 @@ export class DiscussionHub extends DurableObject {
   async verifyInternalCaller(request, bodyText, allowServiceBindingHost = false) {
     const procCap = request.headers.get('x-afri-process-cap');
     if (procCap && constantTimeEqualStrings(procCap, getRuntimeProcessCap())) {
-      return { ok: true, sender: request.headers.get('x-afri-sender') || 'do-internal' };
+      return { ok: true, viaProcessCap: true, sender: request.headers.get('x-afri-sender') || 'do-internal' };
     }
     let reqHost = '';
     try {
@@ -454,28 +595,40 @@ export class DiscussionHub extends DurableObject {
     } catch {
       reqHost = '';
     }
-    const envClusterSecret = getEnvValue(this.env, 'WORKER_CLUSTER_SECRET');
-    const secrets = this.getClusterSecrets();
     if (
       allowServiceBindingHost &&
       reqHost === SERVICE_BINDING_HOST &&
       request.headers.get('x-afri-internal-binding') === '1'
     ) {
-      // Allow Pages Service Binding for initial dispatch/admin setup when WORKER_CLUSTER_SECRET is not yet set,
-      // and strictly enforce HMAC signature when WORKER_CLUSTER_SECRET is configured on the Worker.
-      if (!envClusterSecret) {
-        return { ok: true, sender: request.headers.get('x-afri-sender') || 'pages-binding' };
-      }
+      return { ok: true, viaServiceBinding: true, sender: request.headers.get('x-afri-sender') || 'pages-binding' };
     }
-    if (secrets.length === 0) {
-      return {
-        ok: false,
-        status: 503,
-        code: 'CLUSTER_SECRET_UNCONFIGURED',
-        error: 'WORKER_CLUSTER_SECRET is required on all Workers for authenticated multi-Worker traffic.'
-      };
+
+    if (this.role === 'registry' && !this.getMeta('cluster_transport_secret')) {
+      await this.ensureRegistryClusterAuth();
+    } else if (
+      (this.role === 'matchmaker' || this.role === 'public-room' || (this.role === 'edge' && this.getMeta('is_primary_node') === '1')) &&
+      !this.getMeta('coordinator_url') &&
+      this.getClusterSecrets().length === 0
+    ) {
+      await this.syncPrimaryClusterKeysIfNeeded();
     }
-    return verifySignedRequest(request, bodyText, secrets, (nonce, ts) => this.checkReplayNonce(nonce, ts));
+
+    const secrets = this.getClusterSecrets();
+    if (secrets.length > 0 && request.headers.get('x-afri-signature')) {
+      return verifySignedRequest(request, bodyText, secrets, (nonce, ts) => this.checkReplayNonce(nonce, ts));
+    }
+
+    const storedPubKey = this.getStoredCoordPublicKeyJwk();
+    if (storedPubKey && request.headers.get('x-afri-coord-sig')) {
+      return verifyEcdsaSignedRequest(request, bodyText, storedPubKey, (nonce, ts) => this.checkReplayNonce(nonce, ts));
+    }
+
+    return {
+      ok: false,
+      status: 401,
+      code: 'UNAUTHORIZED',
+      error: 'Worker authentication is required.'
+    };
   }
 
   rehydrateFromStorage() {
@@ -568,7 +721,18 @@ export class DiscussionHub extends DurableObject {
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS pending_pairings (
+        pair_nonce TEXT PRIMARY KEY,
+        worker_id TEXT NOT NULL,
+        worker_url TEXT NOT NULL,
+        expires_at INTEGER NOT NULL
+      );
     `);
+    try {
+      this.ctx.storage.sql.exec('ALTER TABLE worker_registry ADD COLUMN worker_public_key_jwk TEXT');
+    } catch {
+      // Column already exists
+    }
   }
 
   initMatchmakerTables() {
@@ -880,6 +1044,7 @@ export class DiscussionHub extends DurableObject {
       return { ok: response.ok, status: response.status, data };
     }
 
+    await this.syncPrimaryClusterKeysIfNeeded();
     const roleHeader =
       doName === 'coord:matchmaker' ? 'matchmaker' :
       doName === 'coord:room:public-lounge' ? 'public-room' : 'registry';
@@ -957,6 +1122,7 @@ export class DiscussionHub extends DurableObject {
       return { ok: res.ok, status: res.status, data };
     }
 
+    await this.syncPrimaryClusterKeysIfNeeded();
     const secret = this.getPrimaryClusterSecret();
     const res = await signedWorkerFetch(targetWorkerUrl, path, {
       method,
@@ -2791,8 +2957,178 @@ export class DiscussionHub extends DurableObject {
   async handleEdgeInternalRequest(request, url) {
     const { text, json: body } = await readJsonBody(request);
     const auth = await this.verifyInternalCaller(request, text, false);
+
+    if (url.pathname === '/internal/verify') {
+      if (!body || typeof body.challenge !== 'string' || !body.challenge) {
+        return jsonErrorResponse(400, 'BAD_REQUEST', 'Verification challenge required.');
+      }
+
+      const envSecret = getEnvValue(this.env, 'WORKER_CLUSTER_SECRET');
+      const isAlreadyPaired = Boolean(
+        envSecret ||
+        this.getMeta('is_primary_node') === '1' ||
+        this.getMeta('registered_worker_secret') ||
+        this.getMeta('registered_coord_pubkey_jwk')
+      );
+
+      let pairedPublicKeyJwk = null;
+      if (!auth.ok) {
+        if (isAlreadyPaired) {
+          return jsonErrorResponse(auth.status || 401, auth.code || 'UNAUTHORIZED', auth.error || 'Worker already paired.');
+        }
+
+        // First-time automatic pairing: require valid ECDSA signature, replay nonce, origin binding, and reverse pair-confirm
+        if (!isValidEcdsaPublicKeyJwk(body.coordPublicKeyJwk)) {
+          return jsonErrorResponse(401, 'UNAUTHORIZED', 'Valid Coordinator ECDSA public key required for pairing.');
+        }
+        const ecdsaAuth = await verifyEcdsaSignedRequest(
+          request,
+          text,
+          body.coordPublicKeyJwk,
+          (nonce, ts) => this.checkReplayNonce(nonce, ts)
+        );
+        if (!ecdsaAuth.ok) {
+          return jsonErrorResponse(ecdsaAuth.status, ecdsaAuth.code, ecdsaAuth.error);
+        }
+
+        const pairNonce = typeof body.pairNonce === 'string' ? body.pairNonce.trim() : '';
+        const incomingTransportSecret = typeof body.clusterTransportSecret === 'string' ? body.clusterTransportSecret.trim() : '';
+        const incomingParticipantKey = typeof body.clusterParticipantKey === 'string' ? body.clusterParticipantKey.trim() : '';
+        if (!/^[0-9a-f]{24,128}$/.test(pairNonce) || incomingTransportSecret.length < 32 || incomingParticipantKey.length < 32) {
+          return jsonErrorResponse(400, 'BAD_REQUEST', 'Valid pairing parameters required.');
+        }
+
+        const normSelf = normalizeWorkerBaseUrl(body.selfWorkerUrl, { allowInsecureLocalDev: false });
+        if (!normSelf.ok) {
+          return jsonErrorResponse(400, 'INVALID_WORKER_URL', normSelf.error);
+        }
+        let reqOrigin = '';
+        try {
+          reqOrigin = new URL(request.url).origin;
+        } catch {
+          reqOrigin = '';
+        }
+        if (!reqOrigin || reqOrigin !== new URL(normSelf.httpOrigin).origin) {
+          return jsonErrorResponse(400, 'ORIGIN_MISMATCH', 'selfWorkerUrl does not match Worker request origin.');
+        }
+
+        const normCoord = normalizeWorkerBaseUrl(body.coordinatorUrl, { allowInsecureLocalDev: false });
+        if (!normCoord.ok) {
+          return jsonErrorResponse(400, 'INVALID_COORDINATOR_URL', normCoord.error);
+        }
+
+        const workerKeys = await this.ensureWorkerKeyPair();
+        const confirmUrl = `${normCoord.httpOrigin.replace(/\/+$/, '')}/internal/coord/pair-confirm`;
+        let confirmData = null;
+        try {
+          const confirmRes = await fetch(confirmUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json; charset=utf-8' },
+            body: JSON.stringify({
+              pairNonce,
+              workerId: body.workerId || this.nodeConfig.workerId,
+              selfWorkerUrl: normSelf.httpOrigin,
+              workerPublicKeyJwk: workerKeys.publicKeyJwk
+            })
+          });
+          confirmData = await confirmRes.json().catch(() => null);
+          if (!confirmRes.ok || !confirmData || !confirmData.ok || confirmData.pairNonce !== pairNonce) {
+            return jsonErrorResponse(401, 'PAIR_CONFIRM_FAILED', (confirmData && confirmData.error) || 'Coordinator declined pairing confirmation.');
+          }
+        } catch {
+          return jsonErrorResponse(401, 'PAIR_CONFIRM_UNREACHABLE', 'Unable to verify pairing confirmation with Coordinator.');
+        }
+
+        const confirmMsg = `${pairNonce}:${body.workerId || this.nodeConfig.workerId}:${normSelf.httpOrigin}:${workerKeys.publicKeyJwk.x}:${workerKeys.publicKeyJwk.y}`;
+        const confirmSigValid = await verifyEcdsaPayload(body.coordPublicKeyJwk, confirmMsg, confirmData.sig);
+        if (!confirmSigValid) {
+          return jsonErrorResponse(401, 'PAIR_CONFIRM_INVALID_SIG', 'Coordinator confirmation signature failed verification.');
+        }
+
+        this.setMeta('registered_worker_secret', incomingTransportSecret);
+        this.setMeta('registered_participant_key', incomingParticipantKey);
+        this.setMeta('registered_coord_pubkey_jwk', JSON.stringify(body.coordPublicKeyJwk));
+        pairedPublicKeyJwk = workerKeys.publicKeyJwk;
+      } else {
+        if (auth.viaProcessCap && !body.coordinatorUrl && body.workerId === 'local-primary') {
+          this.setMeta('is_primary_node', '1');
+        }
+        if (typeof body.clusterTransportSecret === 'string' && body.clusterTransportSecret.trim().length >= 32) {
+          this.setMeta('registered_worker_secret', body.clusterTransportSecret.trim());
+        }
+        if (typeof body.clusterParticipantKey === 'string' && body.clusterParticipantKey.trim().length >= 32) {
+          this.setMeta('registered_participant_key', body.clusterParticipantKey.trim());
+        }
+        if (isValidEcdsaPublicKeyJwk(body.coordPublicKeyJwk)) {
+          this.setMeta('registered_coord_pubkey_jwk', JSON.stringify(body.coordPublicKeyJwk));
+        }
+      }
+
+      const nextWorkerId = body.workerId || this.nodeConfig.workerId;
+      const coordUrl = typeof body.coordinatorUrl === 'string' ? body.coordinatorUrl : this.nodeConfig.coordinatorUrl;
+      const selfUrl = typeof body.selfWorkerUrl === 'string' ? body.selfWorkerUrl : this.nodeConfig.selfWorkerUrl;
+      const wasCoordinated = this.isCoordinatedMode();
+
+      this.nodeConfig.workerId = nextWorkerId;
+      this.nodeConfig.coordinatorUrl = coordUrl;
+      this.nodeConfig.selfWorkerUrl = selfUrl;
+      this.nodeConfig.clusterActive = body.clusterActive !== false;
+
+      this.setMeta('worker_id', this.nodeConfig.workerId);
+      this.setMeta('coordinator_url', this.nodeConfig.coordinatorUrl);
+      this.setMeta('self_worker_url', this.nodeConfig.selfWorkerUrl);
+      this.setMeta('cluster_active', this.nodeConfig.clusterActive ? '1' : '0');
+
+      const workerKeys = pairedPublicKeyJwk
+        ? { ...(await this.ensureWorkerKeyPair()), publicKeyJwk: pairedPublicKeyJwk }
+        : await this.ensureWorkerKeyPair();
+      const usedSecret = this.getPrimaryClusterSecret();
+      const proof = usedSecret
+        ? await hmacSha256Hex(usedSecret, `${body.challenge}:${selfUrl}:${nextWorkerId}`)
+        : '';
+      const pairNonceStr = typeof body.pairNonce === 'string' ? body.pairNonce : '';
+      const workerProofSig = await signEcdsaPayload(
+        workerKeys.privateKeyJwk,
+        `${body.challenge}:${selfUrl}:${nextWorkerId}:${pairNonceStr}`
+      );
+
+      if (!wasCoordinated && this.isCoordinatedMode()) {
+        this.ctx.waitUntil(this.syncStateOnPromotion());
+      } else {
+        this.scheduleHeartbeat(true);
+      }
+
+      return jsonResponse({
+        ok: true,
+        challengeEcho: body.challenge,
+        proof,
+        workerPublicKeyJwk: workerKeys.publicKeyJwk,
+        workerProofSig,
+        workerId: this.nodeConfig.workerId,
+        instanceId: this.instanceId,
+        health: {
+          connections: this.clients.size,
+          maxConnections: MAX_CONNECTIONS,
+          rooms: Array.from(this.rooms.values()).filter((r) => r.mode === 'custom').length,
+          queueLength: this.randomQueue.length,
+          storageQuotaExceeded: this.storageQuotaExceeded
+        }
+      });
+    }
+
     if (!auth.ok) {
       return jsonErrorResponse(auth.status, auth.code, auth.error);
+    }
+
+    if (url.pathname === '/internal/unpair') {
+      this.nodeConfig.coordinatorUrl = '';
+      this.nodeConfig.clusterActive = false;
+      this.setMeta('coordinator_url', '');
+      this.setMeta('cluster_active', '0');
+      this.setMeta('registered_worker_secret', '');
+      this.setMeta('registered_participant_key', '');
+      this.setMeta('registered_coord_pubkey_jwk', '');
+      return jsonResponse({ ok: true });
     }
 
     if (url.pathname === '/internal/health') {
@@ -2809,52 +3145,6 @@ export class DiscussionHub extends DurableObject {
         storageQuotaExceeded: this.storageQuotaExceeded,
         mode: this.isCoordinatedMode() ? 'multi-worker' : 'standalone',
         ts: Date.now()
-      });
-    }
-
-    if (url.pathname === '/internal/verify') {
-      if (!body || typeof body.challenge !== 'string' || !body.challenge) {
-        return jsonErrorResponse(400, 'BAD_REQUEST', 'Verification challenge required.');
-      }
-      const nextWorkerId = body.workerId || this.nodeConfig.workerId;
-      const coordUrl = typeof body.coordinatorUrl === 'string' ? body.coordinatorUrl : this.nodeConfig.coordinatorUrl;
-      const selfUrl = typeof body.selfWorkerUrl === 'string' ? body.selfWorkerUrl : this.nodeConfig.selfWorkerUrl;
-      const wasCoordinated = this.isCoordinatedMode();
-
-      this.nodeConfig.workerId = nextWorkerId;
-      this.nodeConfig.coordinatorUrl = coordUrl;
-      this.nodeConfig.selfWorkerUrl = selfUrl;
-      this.nodeConfig.clusterActive = body.clusterActive !== false;
-
-      this.setMeta('worker_id', this.nodeConfig.workerId);
-      this.setMeta('coordinator_url', this.nodeConfig.coordinatorUrl);
-      this.setMeta('self_worker_url', this.nodeConfig.selfWorkerUrl);
-      this.setMeta('cluster_active', this.nodeConfig.clusterActive ? '1' : '0');
-
-      const usedSecret = this.getPrimaryClusterSecret();
-      const proof = usedSecret
-        ? await hmacSha256Hex(usedSecret, `${body.challenge}:${selfUrl}:${nextWorkerId}`)
-        : '';
-
-      if (!wasCoordinated && this.isCoordinatedMode()) {
-        this.ctx.waitUntil(this.syncStateOnPromotion());
-      } else {
-        this.scheduleHeartbeat(true);
-      }
-
-      return jsonResponse({
-        ok: true,
-        challengeEcho: body.challenge,
-        proof,
-        workerId: this.nodeConfig.workerId,
-        instanceId: this.instanceId,
-        health: {
-          connections: this.clients.size,
-          maxConnections: MAX_CONNECTIONS,
-          rooms: Array.from(this.rooms.values()).filter((r) => r.mode === 'custom').length,
-          queueLength: this.randomQueue.length,
-          storageQuotaExceeded: this.storageQuotaExceeded
-        }
       });
     }
 
@@ -3280,8 +3570,9 @@ export class DiscussionHub extends DurableObject {
 
   async broadcastPublicRoomEvent(event, peerRoutes, excludeWorkerId = null, excludeClientId = null) {
     const targets = this.getDistinctPublicRoomWorkers(excludeWorkerId);
-    const secret = this.getPrimaryClusterSecret();
     if (targets.length === 0) return;
+    await this.syncPrimaryClusterKeysIfNeeded();
+    const secret = this.getPrimaryClusterSecret();
 
     await Promise.allSettled(
       targets.map((t) => {
@@ -3305,6 +3596,7 @@ export class DiscussionHub extends DurableObject {
   }
 
   async syncPublicCountToRegistry(count) {
+    await this.syncPrimaryClusterKeysIfNeeded();
     const id = this.env.DISCUSSION_HUB.idFromName('coord:registry');
     const stub = this.env.DISCUSSION_HUB.get(id);
     const body = JSON.stringify({ publicRoomCount: count });
@@ -3513,6 +3805,7 @@ export class DiscussionHub extends DurableObject {
         .exec('SELECT * FROM random_queue_global ORDER BY queued_at ASC')
         .toArray();
 
+      await this.syncPrimaryClusterKeysIfNeeded();
       const secret = this.getPrimaryClusterSecret();
 
       for (const peerB of candidates) {
@@ -3753,7 +4046,8 @@ export class DiscussionHub extends DurableObject {
     const workers = this.getRegisteredWorkerRows().filter(
       (w) => w.enabled && w.status !== 'offline' && w.id !== excludeWorkerId && (w.active_connections > 0 || w.id === 'local-primary')
     );
-    const clusterSecret = this.getPrimaryClusterSecret();
+    const clusterAuth = await this.ensureRegistryClusterAuth();
+    const clusterSecret = clusterAuth.clusterTransportSecret;
 
     await Promise.allSettled(
       workers.map((w) => {
@@ -3773,15 +4067,23 @@ export class DiscussionHub extends DurableObject {
 
   async verifyExternalWorkerHandshake({ workerId, httpOrigin, coordinatorUrl }) {
     const challenge = randomHex(24);
+    const pairNonce = randomHex(24);
     const started = Date.now();
-    const authSecret = this.getPrimaryClusterSecret();
+    const clusterAuth = await this.ensureRegistryClusterAuth();
+    const authSecret = clusterAuth.clusterTransportSecret;
+    const now = Date.now();
 
-    if (!authSecret) {
-      return {
-        ok: false,
-        code: 'CLUSTER_SECRET_UNCONFIGURED',
-        error: 'Set WORKER_CLUSTER_SECRET on Cloudflare Pages & all participating Workers before registering external Workers.'
-      };
+    try {
+      this.ctx.storage.sql.exec('DELETE FROM pending_pairings WHERE expires_at <= ?', now);
+      this.ctx.storage.sql.exec(
+        'INSERT OR REPLACE INTO pending_pairings (pair_nonce, worker_id, worker_url, expires_at) VALUES (?, ?, ?, ?)',
+        pairNonce,
+        workerId,
+        httpOrigin,
+        now + 30000
+      );
+    } catch {
+      // ignore table write errors
     }
 
     try {
@@ -3789,12 +4091,17 @@ export class DiscussionHub extends DurableObject {
         method: 'POST',
         body: {
           challenge,
+          pairNonce,
           workerId,
           coordinatorUrl,
           selfWorkerUrl: httpOrigin,
-          clusterActive: true
+          clusterActive: true,
+          coordPublicKeyJwk: clusterAuth.coordPublicKeyJwk,
+          clusterTransportSecret: authSecret,
+          clusterParticipantKey: clusterAuth.clusterParticipantKey
         },
         secret: authSecret,
+        ecdsaPrivateKeyJwk: clusterAuth.coordPrivateKeyJwk,
         senderId: 'coord:registry',
         timeoutMs: 6500
       });
@@ -3830,9 +4137,34 @@ export class DiscussionHub extends DurableObject {
         };
       }
 
+      if (data.workerPublicKeyJwk || data.workerProofSig) {
+        if (!isValidEcdsaPublicKeyJwk(data.workerPublicKeyJwk) || typeof data.workerProofSig !== 'string') {
+          return {
+            ok: false,
+            latencyMs,
+            code: 'PROOF_INVALID',
+            error: 'Worker ECDSA ownership signature malformed.'
+          };
+        }
+        const sigValid = await verifyEcdsaPayload(
+          data.workerPublicKeyJwk,
+          `${challenge}:${httpOrigin}:${workerId}:${pairNonce}`,
+          data.workerProofSig
+        );
+        if (!sigValid) {
+          return {
+            ok: false,
+            latencyMs,
+            code: 'PROOF_INVALID',
+            error: 'Worker ECDSA ownership signature did not match.'
+          };
+        }
+      }
+
       return {
         ok: true,
         latencyMs,
+        workerPublicKeyJwk: data.workerPublicKeyJwk || null,
         health: data.health || {}
       };
     } catch (err) {
@@ -3844,6 +4176,12 @@ export class DiscussionHub extends DurableObject {
           ? 'Timed out waiting for Worker verification response.'
           : (err && err.message ? err.message : 'Unable to reach Worker URL.')
       };
+    } finally {
+      try {
+        this.ctx.storage.sql.exec('DELETE FROM pending_pairings WHERE pair_nonce = ?', pairNonce);
+      } catch {
+        // ignore cleanup failure
+      }
     }
   }
 
@@ -3854,6 +4192,7 @@ export class DiscussionHub extends DurableObject {
     const clusterActive = extRows && Number(extRows.cnt) > 0;
     const resolvedW1 = w1Origin || this.resolveWorker1Origin();
     const primarySelf = resolvedW1 || (pagesOrigin ? `${pagesOrigin.replace(/\/+$/, '')}/api/discussion/edge/primary` : '');
+    const clusterAuth = await this.ensureRegistryClusterAuth();
 
     if (pagesOrigin) {
       this.setMeta('pages_origin', pagesOrigin.replace(/\/+$/, ''));
@@ -3864,21 +4203,40 @@ export class DiscussionHub extends DurableObject {
       workerId: 'local-primary',
       coordinatorUrl: '',
       selfWorkerUrl: primarySelf,
-      clusterActive
+      clusterActive,
+      coordPublicKeyJwk: clusterAuth.coordPublicKeyJwk,
+      clusterTransportSecret: clusterAuth.clusterTransportSecret,
+      clusterParticipantKey: clusterAuth.clusterParticipantKey
     });
   }
 
-  async syncEnvWorkersIfNeeded(pagesOrigin = '', w1Origin = '') {
+  async syncEnvWorkersIfNeeded(pagesOrigin = '', w1Origin = '', forwardedEnvWorkers = []) {
+    const localEnvWorkers = extractEnvWorkerConfigs(this.env, { allowInsecureLocalDev: false })
+      .filter((ew) => ew.workerNumber >= 2);
+    const mergedMap = new Map();
+    for (const ew of localEnvWorkers) {
+      mergedMap.set(ew.httpOrigin, ew);
+    }
+    for (const fw of Array.isArray(forwardedEnvWorkers) ? forwardedEnvWorkers : []) {
+      if (fw && fw.httpOrigin && !mergedMap.has(fw.httpOrigin)) {
+        mergedMap.set(fw.httpOrigin, fw);
+      }
+    }
+    const envWorkers = Array.from(mergedMap.values()).sort((a, b) => a.workerNumber - b.workerNumber);
+    const hasUnregisteredEnv = envWorkers.some((ew) => {
+      if (pagesOrigin && ew.httpOrigin === pagesOrigin.replace(/\/+$/, '')) return false;
+      if (w1Origin && ew.httpOrigin === w1Origin) return false;
+      const existing = this.ctx.storage.sql.exec('SELECT id FROM worker_registry WHERE url = ?', ew.httpOrigin).toArray()[0];
+      return !existing;
+    });
+
     const now = Date.now();
     const lastSync = Number(this.getMeta('last_env_sync_at') || 0);
-    if (now - lastSync < 15000) return;
+    if (!hasUnregisteredEnv && now - lastSync < 15000) return;
     this.setMeta('last_env_sync_at', String(now));
 
     const resolvedW1 = w1Origin || this.resolveWorker1Origin();
     const coordUrl = resolvedW1 || (pagesOrigin ? `${pagesOrigin.replace(/\/+$/, '')}/api/discussion/coord` : '');
-
-    const envWorkers = extractEnvWorkerConfigs(this.env, { allowInsecureLocalDev: false })
-      .filter((ew) => ew.workerNumber >= 2);
     const envOriginSet = new Set(envWorkers.map((w) => w.httpOrigin));
 
     for (const ew of envWorkers) {
@@ -3894,13 +4252,14 @@ export class DiscussionHub extends DurableObject {
         });
         this.ctx.storage.sql.exec(
           `INSERT INTO worker_registry
-           (id, url, ws_url, label, source, env_key, secret_override, enabled, status, active_connections, max_connections, latency_ms, consecutive_errors, recent_errors, last_error, last_error_at, last_heartbeat_at, last_checked_at, verified_at, created_at, updated_at)
-           VALUES (?, ?, ?, ?, 'env', ?, NULL, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           (id, url, ws_url, label, source, env_key, secret_override, worker_public_key_jwk, enabled, status, active_connections, max_connections, latency_ms, consecutive_errors, recent_errors, last_error, last_error_at, last_heartbeat_at, last_checked_at, verified_at, created_at, updated_at)
+           VALUES (?, ?, ?, ?, 'env', ?, NULL, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           workerId,
           ew.httpOrigin,
           ew.wsUrl,
           ew.label,
           ew.envKey,
+          res.workerPublicKeyJwk ? JSON.stringify(res.workerPublicKeyJwk) : null,
           res.ok ? 'online' : 'offline',
           res.ok ? Number(res.health.connections || 0) : 0,
           ew.maxConnections,
@@ -3929,10 +4288,22 @@ export class DiscussionHub extends DurableObject {
 
     // Remove stale env workers no longer in environment config
     const existingEnvRows = this.ctx.storage.sql.exec("SELECT id, url FROM worker_registry WHERE source = 'env'").toArray();
+    const clusterAuth = existingEnvRows.length > 0 ? await this.ensureRegistryClusterAuth() : null;
     for (const row of existingEnvRows) {
       if (!envOriginSet.has(row.url) || (resolvedW1 && row.url === resolvedW1)) {
         this.ctx.storage.sql.exec('DELETE FROM worker_registry WHERE id = ?', row.id);
         this.ctx.storage.sql.exec('DELETE FROM room_directory WHERE worker_id = ?', row.id);
+        await this.pruneDeadWorkerState(row.id);
+        if (row.url && row.url.startsWith('http') && clusterAuth) {
+          signedWorkerFetch(row.url, '/internal/unpair', {
+            method: 'POST',
+            body: { workerId: row.id },
+            secret: clusterAuth.clusterTransportSecret,
+            ecdsaPrivateKeyJwk: clusterAuth.coordPrivateKeyJwk,
+            senderId: 'coord:registry',
+            timeoutMs: 3000
+          }).catch(() => {});
+        }
       }
     }
 
@@ -3942,7 +4313,8 @@ export class DiscussionHub extends DurableObject {
 
   async pruneDeadWorkerState(workerId) {
     this.ctx.storage.sql.exec('DELETE FROM room_directory WHERE worker_id = ?', workerId);
-    const secret = this.getPrimaryClusterSecret();
+    const clusterAuth = await this.ensureRegistryClusterAuth();
+    const secret = clusterAuth.clusterTransportSecret;
 
     const mStub = this.env.DISCUSSION_HUB.get(this.env.DISCUSSION_HUB.idFromName('coord:matchmaker'));
     const pStub = this.env.DISCUSSION_HUB.get(this.env.DISCUSSION_HUB.idFromName('coord:room:public-lounge'));
@@ -3963,9 +4335,10 @@ export class DiscussionHub extends DurableObject {
 
   async probeWorkerRow(row) {
     const now = Date.now();
+    const clusterAuth = await this.ensureRegistryClusterAuth();
     if (row.id === 'local-primary') {
       const stub = this.env.DISCUSSION_HUB.get(this.env.DISCUSSION_HUB.idFromName('global'));
-      const secret = this.getPrimaryClusterSecret();
+      const secret = clusterAuth.clusterTransportSecret;
       const headers = { 'X-Afri-DO-Role': 'edge', 'X-Afri-Process-Cap': getRuntimeProcessCap(), 'X-Afri-Sender': 'coord:registry' };
       if (secret) {
         Object.assign(headers, await buildSignedHeaders({ secret, senderId: 'coord:registry', method: 'GET', pathAndQuery: '/internal/health', bodyText: '' }));
@@ -3994,7 +4367,7 @@ export class DiscussionHub extends DurableObject {
     const pagesOrigin = this.getMeta('pages_origin');
     const resolvedW1 = this.resolveWorker1Origin();
     const coordUrl = resolvedW1 || (pagesOrigin ? `${pagesOrigin}/api/discussion/coord` : '');
-    const authSecret = this.getPrimaryClusterSecret();
+    const authSecret = clusterAuth.clusterTransportSecret;
 
     // If never verified yet, run verify handshake so recovering workers get coord credentials cleanly
     if (!row.verified_at || row.status === 'offline') {
@@ -4215,6 +4588,66 @@ export class DiscussionHub extends DurableObject {
     const pagesOrigin = request.headers.get('x-afri-pages-origin') || '';
     const w1Origin = this.resolveWorker1Origin(request);
     this.ensureLocalPrimaryRow(pagesOrigin, w1Origin);
+    if (!this.getMeta('primary_notified')) {
+      this.setMeta('primary_notified', '1');
+      this.ctx.waitUntil(this.notifyPrimaryOfClusterState(pagesOrigin, w1Origin).catch(() => {}));
+    }
+
+    // Strictly internal in-process DO endpoint for sharing cluster keys across primary DOs
+    if (url.pathname === '/internal/coord/cluster-keys' && request.method === 'GET') {
+      const procCap = request.headers.get('x-afri-process-cap');
+      if (!procCap || !constantTimeEqualStrings(procCap, getRuntimeProcessCap())) {
+        return jsonErrorResponse(401, 'UNAUTHORIZED', 'In-process capability required.');
+      }
+      const auth = await this.ensureRegistryClusterAuth();
+      return jsonResponse({
+        ok: true,
+        clusterTransportSecret: auth.clusterTransportSecret,
+        clusterParticipantKey: auth.clusterParticipantKey,
+        coordPublicKeyJwk: auth.coordPublicKeyJwk
+      });
+    }
+
+    // Pending pairing confirmation callback invoked by an enrolling Worker
+    if (url.pathname === '/internal/coord/pair-confirm' && request.method === 'POST') {
+      const { json: body } = await readJsonBody(request);
+      const pairNonce = body && typeof body.pairNonce === 'string' ? body.pairNonce.trim() : '';
+      const workerId = body && typeof body.workerId === 'string' ? body.workerId.trim() : '';
+      const selfWorkerUrl = body && typeof body.selfWorkerUrl === 'string' ? body.selfWorkerUrl.trim() : '';
+      const workerPublicKeyJwk = body ? body.workerPublicKeyJwk : null;
+
+      if (!/^[0-9a-f]{24,128}$/.test(pairNonce) || !workerId || !isValidEcdsaPublicKeyJwk(workerPublicKeyJwk)) {
+        return jsonErrorResponse(400, 'BAD_REQUEST', 'Invalid pairing confirmation payload.');
+      }
+
+      const normSelf = normalizeWorkerBaseUrl(selfWorkerUrl, { allowInsecureLocalDev: false });
+      if (!normSelf.ok) {
+        return jsonErrorResponse(400, 'INVALID_WORKER_URL', normSelf.error);
+      }
+
+      const now = Date.now();
+      this.ctx.storage.sql.exec('DELETE FROM pending_pairings WHERE expires_at <= ?', now);
+      const row = this.ctx.storage.sql
+        .exec('SELECT * FROM pending_pairings WHERE pair_nonce = ?', pairNonce)
+        .toArray()[0];
+
+      if (!row || Number(row.expires_at) <= now || row.worker_id !== workerId || row.worker_url !== normSelf.httpOrigin) {
+        return jsonErrorResponse(401, 'PAIR_CONFIRM_REJECTED', 'No active pairing challenge matches this Worker.');
+      }
+
+      this.ctx.storage.sql.exec('DELETE FROM pending_pairings WHERE pair_nonce = ?', pairNonce);
+      const clusterAuth = await this.ensureRegistryClusterAuth();
+      const confirmMsg = `${pairNonce}:${workerId}:${normSelf.httpOrigin}:${workerPublicKeyJwk.x}:${workerPublicKeyJwk.y}`;
+      const sig = await signEcdsaPayload(clusterAuth.coordPrivateKeyJwk, confirmMsg);
+
+      return jsonResponse({
+        ok: true,
+        pairNonce,
+        workerId,
+        selfWorkerUrl: normSelf.httpOrigin,
+        sig
+      });
+    }
 
     // Public dispatch endpoint called internally by Pages /api/discussion/ice-config
     if (url.pathname === '/internal/coord/dispatch') {
@@ -4222,7 +4655,11 @@ export class DiscussionHub extends DurableObject {
       if (!dispatchAuth.ok) {
         return jsonErrorResponse(dispatchAuth.status, dispatchAuth.code || 'FORBIDDEN', 'Internal dispatch only.');
       }
-      await this.syncEnvWorkersIfNeeded(pagesOrigin, w1Origin);
+      const forwardedEnvWorkers = parseEnvWorkersHeader(
+        request.headers.get('x-afri-env-workers'),
+        { allowInsecureLocalDev: false }
+      );
+      await this.syncEnvWorkersIfNeeded(pagesOrigin, w1Origin, forwardedEnvWorkers);
 
       const allWorkers = this.getRegisteredWorkerRows().map((r) => this.mapWorkerRowForLogic(r));
       const externalEnabled = allWorkers.filter((w) => w.id !== 'local-primary' && w.enabled);
@@ -4277,12 +4714,13 @@ export class DiscussionHub extends DurableObject {
       if (url.pathname === '/internal/admin/status' && request.method === 'GET') {
         const cfg = this.isAdminConfigured();
         const sessionCheck = await this.requireAdminAuth(request);
-        const clusterSecretSet = Boolean(this.getPrimaryClusterSecret());
+        await this.ensureRegistryClusterAuth();
         return jsonResponse({
           adminConfigured: cfg.configured,
           authSource: cfg.source,
           authenticated: sessionCheck.ok,
-          clusterSecretConfigured: clusterSecretSet
+          clusterSecretConfigured: true,
+          clusterAuthMode: 'auto-ecdsa-hmac'
         });
       }
 
@@ -4333,7 +4771,11 @@ export class DiscussionHub extends DurableObject {
       }
 
       if (url.pathname === '/internal/admin/workers' && request.method === 'GET') {
-        await this.syncEnvWorkersIfNeeded(pagesOrigin, w1Origin);
+        const forwardedEnvWorkers = parseEnvWorkersHeader(
+          request.headers.get('x-afri-env-workers'),
+          { allowInsecureLocalDev: false }
+        );
+        await this.syncEnvWorkersIfNeeded(pagesOrigin, w1Origin, forwardedEnvWorkers);
         // Probe local-primary fresh stats quickly
         const lpRow = this.ctx.storage.sql.exec("SELECT * FROM worker_registry WHERE id = 'local-primary'").toArray()[0];
         if (lpRow) await this.probeWorkerRow(lpRow);
@@ -4384,12 +4826,13 @@ export class DiscussionHub extends DurableObject {
         const now = Date.now();
         this.ctx.storage.sql.exec(
           `INSERT INTO worker_registry
-           (id, url, ws_url, label, source, secret_override, enabled, status, active_connections, max_connections, rooms_count, queue_length, latency_ms, consecutive_errors, recent_errors, quota_warning, last_heartbeat_at, last_checked_at, verified_at, created_at, updated_at)
-           VALUES (?, ?, ?, ?, 'runtime', NULL, 1, 'online', ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?)`,
+           (id, url, ws_url, label, source, secret_override, worker_public_key_jwk, enabled, status, active_connections, max_connections, rooms_count, queue_length, latency_ms, consecutive_errors, recent_errors, quota_warning, last_heartbeat_at, last_checked_at, verified_at, created_at, updated_at)
+           VALUES (?, ?, ?, ?, 'runtime', NULL, ?, 1, 'online', ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?)`,
           workerId,
           norm.httpOrigin,
           norm.wsUrl,
           label,
+          verifyRes.workerPublicKeyJwk ? JSON.stringify(verifyRes.workerPublicKeyJwk) : null,
           Number(verifyRes.health.connections || 0),
           maxConnections,
           Number(verifyRes.health.rooms || 0),
@@ -4430,6 +4873,17 @@ export class DiscussionHub extends DurableObject {
 
         this.ctx.storage.sql.exec('DELETE FROM worker_registry WHERE id = ?', targetId);
         await this.pruneDeadWorkerState(targetId);
+        if (row.url && row.url.startsWith('http')) {
+          const clusterAuth = await this.ensureRegistryClusterAuth();
+          signedWorkerFetch(row.url, '/internal/unpair', {
+            method: 'POST',
+            body: { workerId: row.id },
+            secret: clusterAuth.clusterTransportSecret,
+            ecdsaPrivateKeyJwk: clusterAuth.coordPrivateKeyJwk,
+            senderId: 'coord:registry',
+            timeoutMs: 3000
+          }).catch(() => {});
+        }
         await this.notifyPrimaryOfClusterState(pagesOrigin, w1Origin);
         await this.scheduleAdaptiveHealthAlarm();
         await this.pushClusterLobbyToWorkers();
@@ -4608,6 +5062,9 @@ export class DiscussionHub extends DurableObject {
       return jsonErrorResponse(426, 'UPGRADE_REQUIRED', 'Expected Upgrade: websocket', {
         Upgrade: 'websocket'
       });
+    }
+    if (url.hostname.toLowerCase() === SERVICE_BINDING_HOST && this.getMeta('is_primary_node') !== '1') {
+      this.setMeta('is_primary_node', '1');
     }
 
     if (this.storageQuotaExceeded) {

@@ -4,16 +4,20 @@ import express from 'express';
 import WebSocket from 'ws';
 import {
   RANDOM_PAIR_COOLDOWN_MS,
+  buildEcdsaSignedHeaders,
   buildSignedHeaders,
   deriveParticipantSessionKeyFromSecret,
   deriveSessionKeyFromSecret,
   extractEnvWorkerConfigs,
+  generateEcdsaKeyPairJwks,
   getWorker1UrlConfig,
   mintParticipantSessionToken,
   normalizeRandomPairKey,
   normalizeWorkerBaseUrl,
+  parseEnvWorkersHeader,
   resolveCountryNameFromCode,
-  selectWorkerCandidates
+  selectWorkerCandidates,
+  verifyEcdsaSignedRequest
 } from '../lib/multi-worker-shared.js';
 import { attachDiscussionServer } from '../lib/discussion-server.js';
 
@@ -158,9 +162,47 @@ async function runTests() {
   const w1Cfg = getWorker1UrlConfig(dynamicEnv);
   assert.equal(w1Cfg.ok, true);
   assert.equal(w1Cfg.httpOrigin, 'https://w1.acct1.workers.dev');
+  const parsedHeaderWorkers = parseEnvWorkersHeader(JSON.stringify([
+    { workerNumber: 2, httpOrigin: 'https://w2.acct2.workers.dev', label: 'W2' },
+    { workerNumber: 9, httpOrigin: 'http://169.254.169.254', label: 'Blocked SSRF' }
+  ]));
+  assert.equal(parsedHeaderWorkers.length, 1);
+  assert.equal(parsedHeaderWorkers[0].httpOrigin, 'https://w2.acct2.workers.dev');
+
   const derivedSessionKey = await deriveSessionKeyFromSecret(SHARED_SECRET);
   assert.equal(typeof derivedSessionKey, 'string');
   assert.equal(derivedSessionKey.length, 64);
+
+  // Verify ECDSA request signing + replay rejection directly
+  const testPair = await generateEcdsaKeyPairJwks();
+  const seenTestNonces = new Set();
+  const checkTestNonce = (n) => {
+    if (seenTestNonces.has(n)) return false;
+    seenTestNonces.add(n);
+    return true;
+  };
+  const ecdsaHdrs = await buildEcdsaSignedHeaders({
+    privateKeyJwk: testPair.privateKeyJwk,
+    senderId: 'coord:test',
+    method: 'POST',
+    pathAndQuery: '/internal/verify',
+    bodyText: '{"hello":1}'
+  });
+  const ecdsaReq1 = new Request('https://w2.example.workers.dev/internal/verify', {
+    method: 'POST',
+    headers: { ...ecdsaHdrs, 'Content-Type': 'application/json' },
+    body: '{"hello":1}'
+  });
+  const ecdsaRes1 = await verifyEcdsaSignedRequest(ecdsaReq1, '{"hello":1}', testPair.publicKeyJwk, checkTestNonce);
+  assert.equal(ecdsaRes1.ok, true);
+  const ecdsaReqReplay = new Request('https://w2.example.workers.dev/internal/verify', {
+    method: 'POST',
+    headers: { ...ecdsaHdrs, 'Content-Type': 'application/json' },
+    body: '{"hello":1}'
+  });
+  const ecdsaResReplay = await verifyEcdsaSignedRequest(ecdsaReqReplay, '{"hello":1}', testPair.publicKeyJwk, checkTestNonce);
+  assert.equal(ecdsaResReplay.ok, false);
+  assert.equal(ecdsaResReplay.code, 'REPLAY_DETECTED');
 
   assert.equal(resolveCountryNameFromCode('GH'), 'Ghana');
   assert.equal(resolveCountryNameFromCode('ng'), 'Nigeria');
@@ -178,25 +220,21 @@ async function runTests() {
   assert.equal(picks[0].id, 'w2', 'Least loaded healthy worker should be chosen first');
   assert.equal(picks.some((p) => p.id === 'w3'), false, 'Offline worker must be excluded');
 
-  console.log('2. Starting 4-node multi-Worker cluster (Coordinator/Primary + Workers 2, 3, 4)...');
+  console.log('2. Starting 4-node multi-Worker cluster (zero WORKER_CLUSTER_SECRET)...');
   const coordNode = await startNodeClusterMember({
     workerId: 'local-primary',
     isCoordinator: true,
-    clusterSecret: SHARED_SECRET,
     allowInsecureLocalDev: true
   });
-  coordNode.cluster.attachRoutes; // already attached
 
   const w2Node = await startNodeClusterMember({
     workerId: 'w2_temp',
     isCoordinator: false,
-    clusterSecret: SHARED_SECRET,
     allowInsecureLocalDev: true
   });
   const w3Node = await startNodeClusterMember({
     workerId: 'w3_temp',
     isCoordinator: false,
-    clusterSecret: SHARED_SECRET,
     allowInsecureLocalDev: true
   });
   const rogueNode = await startNodeClusterMember({
@@ -207,9 +245,11 @@ async function runTests() {
   });
 
   try {
-    console.log('3. Testing admin auth gate, bootstrap lock, login, & cryptographic Worker verification...');
+    console.log('3. Testing admin auth gate, bootstrap lock, login, & zero-secret ECDSA Worker pairing...');
     const statusBefore = await fetch(`${coordNode.baseUrl}/api/discussion/admin/status`).then((r) => r.json());
     assert.equal(statusBefore.adminConfigured, false);
+    assert.equal(statusBefore.clusterSecretConfigured, true);
+    assert.equal(statusBefore.clusterAuthMode, 'auto-ecdsa-hmac');
 
     // Unauthenticated access rejected
     const unauthRes = await fetch(`${coordNode.baseUrl}/api/discussion/workers`);
@@ -246,7 +286,7 @@ async function runTests() {
       'Authorization': `Bearer ${bootData.token}`
     };
 
-    // Unauthenticated /internal/* rejection & replay attack rejection
+    // Unauthenticated /internal/* & /internal/unpair rejection + spoofed pairing rejection
     const unsignedVerify = await fetch(`${w2Node.baseUrl}/internal/verify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -254,28 +294,63 @@ async function runTests() {
     });
     assert.equal(unsignedVerify.status, 401, 'Unsigned /internal/verify must be rejected');
 
-    const replayBody = JSON.stringify({ challenge: 'replay-test', workerId: 't', coordinatorUrl: '', selfWorkerUrl: w2Node.baseUrl });
+    const unauthUnpair = await fetch(`${w2Node.baseUrl}/internal/unpair`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}'
+    });
+    assert.equal(unauthUnpair.status, 401, 'Unauthenticated /internal/unpair must be rejected');
+
+    // Attacker tries to spoof pairing against w2Node claiming coordNode is coordinator -> coordNode denies pair-confirm!
+    const attackerKeys = await generateEcdsaKeyPairJwks();
+    const spoofBody = JSON.stringify({
+      challenge: 'spoof-chal-123',
+      pairNonce: 'abcdef0123456789abcdef0123456789',
+      workerId: 'w_fake',
+      coordinatorUrl: coordNode.baseUrl,
+      selfWorkerUrl: w2Node.baseUrl,
+      clusterActive: true,
+      coordPublicKeyJwk: attackerKeys.publicKeyJwk,
+      clusterTransportSecret: '0123456789abcdef0123456789abcdef0123456789abcdef',
+      clusterParticipantKey: 'fedcba9876543210fedcba9876543210fedcba9876543210'
+    });
+    const spoofHeaders = await buildEcdsaSignedHeaders({
+      privateKeyJwk: attackerKeys.privateKeyJwk,
+      senderId: 'attacker',
+      method: 'POST',
+      pathAndQuery: '/internal/verify',
+      bodyText: spoofBody
+    });
+    const spoofAttempt = await fetch(`${w2Node.baseUrl}/internal/verify`, {
+      method: 'POST',
+      headers: { ...spoofHeaders, 'Content-Type': 'application/json' },
+      body: spoofBody
+    });
+    assert.equal(spoofAttempt.status, 401, 'Spoofed pairing against real Coordinator must be rejected');
+
+    // Replay attack rejection on signed internal endpoint
+    const replayBody = JSON.stringify({ challenge: 'replay-test', workerId: 't', coordinatorUrl: '', selfWorkerUrl: rogueNode.baseUrl });
     const signedOnce = await buildSignedHeaders({
-      secret: SHARED_SECRET,
+      secret: WRONG_SECRET,
       senderId: 'test',
       method: 'POST',
       pathAndQuery: '/internal/health',
       bodyText: replayBody
     });
-    const health1 = await fetch(`${w2Node.baseUrl}/internal/health`, { method: 'POST', headers: { ...signedOnce, 'Content-Type': 'application/json' }, body: replayBody });
+    const health1 = await fetch(`${rogueNode.baseUrl}/internal/health`, { method: 'POST', headers: { ...signedOnce, 'Content-Type': 'application/json' }, body: replayBody });
     assert.equal(health1.status, 200);
-    const healthReplay = await fetch(`${w2Node.baseUrl}/internal/health`, { method: 'POST', headers: { ...signedOnce, 'Content-Type': 'application/json' }, body: replayBody });
+    const healthReplay = await fetch(`${rogueNode.baseUrl}/internal/health`, { method: 'POST', headers: { ...signedOnce, 'Content-Type': 'application/json' }, body: replayBody });
     assert.equal(healthReplay.status, 401, 'Replayed HMAC nonce must be rejected');
 
-    // Registering rogue worker with wrong secret fails verification and stays unactivated
+    // Registering rogue worker configured with wrong explicit secret fails verification and stays unactivated
     const rogueAdd = await fetch(`${coordNode.baseUrl}/api/discussion/workers`, {
       method: 'POST',
       headers: adminHeaders,
       body: JSON.stringify({ url: rogueNode.baseUrl, label: 'Rogue Worker' })
     });
-    assert.equal(rogueAdd.status, 422, 'Rogue Worker with wrong secret must fail ownership verification');
+    assert.equal(rogueAdd.status, 422, 'Rogue Worker with mismatched credentials must fail verification');
 
-    // Register Workers 2 and 3 legitimately
+    // Register Workers 2 and 3 automatically with zero shared secrets
     const addW2 = await fetch(`${coordNode.baseUrl}/api/discussion/workers`, {
       method: 'POST',
       headers: adminHeaders,
@@ -284,6 +359,21 @@ async function runTests() {
     assert.equal(addW2.status, 201);
     const w2Reg = (await addW2.json()).worker;
     assert.equal(w2Reg.status, 'online');
+
+    // Once paired, an unauthorized ECDSA key attempting to re-pair w2Node must be rejected!
+    const hijackHeaders = await buildEcdsaSignedHeaders({
+      privateKeyJwk: attackerKeys.privateKeyJwk,
+      senderId: 'attacker',
+      method: 'POST',
+      pathAndQuery: '/internal/verify',
+      bodyText: spoofBody
+    });
+    const hijackAttempt = await fetch(`${w2Node.baseUrl}/internal/verify`, {
+      method: 'POST',
+      headers: { ...hijackHeaders, 'Content-Type': 'application/json' },
+      body: spoofBody
+    });
+    assert.equal(hijackAttempt.status, 401, 'Already-paired Worker must reject unauthorized re-pairing');
 
     const addW3 = await fetch(`${coordNode.baseUrl}/api/discussion/workers`, {
       method: 'POST',
@@ -294,11 +384,12 @@ async function runTests() {
     const w3Reg = (await addW3.json()).worker;
     assert.equal(w3Reg.status, 'online');
 
-    // ice-config dispatches across multiple workers & never leaks secrets
+    // ice-config dispatches across multiple workers & never leaks private keys or secrets
     const iceCfg = await fetch(`${coordNode.baseUrl}/api/discussion/ice-config`).then((r) => r.json());
     assert.equal(iceCfg.wsMode, 'multi-worker');
     assert.ok(iceCfg.wsCandidates.length >= 2);
-    assert.equal(JSON.stringify(iceCfg).includes(SHARED_SECRET), false);
+    const iceText = JSON.stringify(iceCfg);
+    assert.equal(iceText.includes('privateKeyJwk') || iceText.includes('clusterTransportSecret') || iceText.includes('clusterParticipantKey'), false);
 
     console.log('4. Testing optional Anonymous Random Connect, partner-only country visibility & cross-Worker signaling...');
     console.log('  4a: connecting Anonymous Random Connect clients with Cloudflare country headers...');
@@ -491,7 +582,7 @@ async function runTests() {
     const recoveredW3 = afterRecover.workers.find((w) => w.id === w3Reg.id);
     assert.equal(recoveredW3.status, 'online');
 
-    // Remove W2 via Admin API
+    // Remove W2 via Admin API -> triggers clean unpair so W2 can be re-registered cleanly
     const delRes = await fetch(`${coordNode.baseUrl}/api/discussion/workers/${w2Reg.id}`, {
       method: 'DELETE',
       headers: adminHeaders
@@ -500,10 +591,17 @@ async function runTests() {
     const delData = await delRes.json();
     assert.equal(delData.workers.some((w) => w.id === w2Reg.id), false);
 
+    const reAddW2 = await fetch(`${coordNode.baseUrl}/api/discussion/workers`, {
+      method: 'POST',
+      headers: adminHeaders,
+      body: JSON.stringify({ url: w2Node.baseUrl, label: 'Re-paired Account 2', maxConnections: 250 })
+    });
+    assert.equal(reAddW2.status, 201, 'Unpaired Worker should re-pair cleanly via Admin API');
+
     await userA.close();
     await observerC.close();
 
-    console.log('7. Testing Random Connect 5-min repeat-partner restriction across Workers...');
+    console.log('7. Testing Random Connect 5-min repeat-partner restriction across Workers (zero shared secret)...');
     assert.equal(RANDOM_PAIR_COOLDOWN_MS, 5 * 60 * 1000, 'Default repeat-partner cooldown must be exactly 5 minutes');
     assert.deepEqual(
       normalizeRandomPairKey('p_bbbb', 'p_aaaa'),
@@ -511,17 +609,15 @@ async function runTests() {
       'Cooldown pair keys must be canonical and bidirectional'
     );
 
-    // Start a dedicated 2-Worker cluster with short cooldown (350ms) to verify both enforcement & auto-expiry in real time
+    // Start a dedicated 2-Worker cluster with short cooldown (350ms) and ZERO clusterSecret
     const cdCoord = await startNodeClusterMember({
       workerId: 'local-primary',
-      clusterSecret: SHARED_SECRET,
       allowInsecureLocalDev: true,
       randomCooldownMs: 350
     });
     const cdWorker2 = await startNodeClusterMember({
       workerId: 'cd-worker-2',
       coordinatorUrl: cdCoord.baseUrl,
-      clusterSecret: SHARED_SECRET,
       allowInsecureLocalDev: true,
       isCoordinator: false,
       randomCooldownMs: 350
@@ -664,6 +760,31 @@ async function runTests() {
       await Promise.allSettled([
         new Promise((r) => { cdCoord.cluster.shutdown(); cdCoord.server.closeAllConnections?.(); cdCoord.server.close(r); }),
         new Promise((r) => { cdWorker2.cluster.shutdown(); cdWorker2.server.closeAllConnections?.(); cdWorker2.server.close(r); })
+      ]);
+    }
+
+    console.log('8. Testing WORKER_1_URL & WORKER_2_URL automatic env pairing with zero shared secret...');
+    const envWorker2 = await startNodeClusterMember({
+      workerId: 'env-w2-temp',
+      isCoordinator: false,
+      allowInsecureLocalDev: true
+    });
+    const envCoord = await startNodeClusterMember({
+      workerId: 'local-primary',
+      isCoordinator: true,
+      allowInsecureLocalDev: true,
+      env: {
+        WORKER_2_URL: envWorker2.baseUrl
+      }
+    });
+    try {
+      const envIce = await fetch(`${envCoord.baseUrl}/api/discussion/ice-config`).then((r) => r.json());
+      assert.equal(envIce.wsMode, 'multi-worker', 'WORKER_2_URL should auto-pair into multi-worker mode without any clusterSecret');
+      assert.ok(envIce.wsCandidates.some((c) => c.wsUrl === envWorker2.wsUrl), 'WORKER_2_URL must appear in wsCandidates after zero-secret auto-pairing');
+    } finally {
+      await Promise.allSettled([
+        new Promise((r) => { envCoord.cluster.shutdown(); envCoord.server.closeAllConnections?.(); envCoord.server.close(r); }),
+        new Promise((r) => { envWorker2.cluster.shutdown(); envWorker2.server.closeAllConnections?.(); envWorker2.server.close(r); })
       ]);
     }
 
