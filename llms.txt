@@ -146,9 +146,10 @@ AfriWidget provides fast, browser-based tools with zero account registration. St
 - [AI Text Summarizer](https://afriwidget.com/ai-text-summarizer): Condenses lengthy articles, research documents, and essays into executive summaries and bullet points.
 
 ## Live Community & Discussion Rooms
+AfriWidget Discussion is a browser-based social communication platform (not a dating website or matchmaking service) designed to help people connect, communicate, share ideas, and meet others from different parts of the world.
 - [Discussion & Chat Rooms Hub](https://afriwidget.com/discussion/): Entry hub for free browser voice and text chat rooms with no sign-up or download, comparing the Public Lounge, 1-on-1 Random Connect, and custom rooms.
 - [Public Voice & Text Chat Room](https://afriwidget.com/discussion/public-room/): Always-open public browser chat lounge with live voice speaking indicators, active participant roster, and real-time text messaging without registration.
-- [Random 1-on-1 Voice & Text Connect](https://afriwidget.com/discussion/random-connect/): Opt-in 1-on-1 random matchmaking queue displaying real-time online users, pairing active participants into an isolated voice and text session with automatic peer reconnection, a 5-minute repeat-partner cooldown, mute, messaging drawer, Next Match, and End Call controls.
+- [Random 1-on-1 Voice & Text Connect](https://afriwidget.com/discussion/random-connect/): Opt-in 1-on-1 global conversation queue displaying real-time online users, connecting active participants into an isolated voice and text session to share ideas and talk worldwide—with automatic peer reconnection, a 5-minute repeat-partner cooldown, mute, messaging drawer, Next Match, and End Call controls.
 - [Create Free Private & Group Chat Rooms](https://afriwidget.com/discussion/rooms/): Create temporary public or private group voice and text chat rooms with shareable invite links and built-in host mute and remove controls.
 
 ## Core Platform & Category Hubs

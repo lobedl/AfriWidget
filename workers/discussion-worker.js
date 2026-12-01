@@ -52,7 +52,13 @@ const HEARTBEAT_STALE_MS = 40000;
 const HEALTH_ALARM_ONLINE_MS = 35000;
 const HEALTH_ALARM_OFFLINE_MS = 30000;
 const HEALTH_ALARM_MAX_MS = 120000;
-const RUNTIME_PROCESS_CAP = randomHex(24);
+let runtimeProcessCap = null;
+function getRuntimeProcessCap() {
+  if (!runtimeProcessCap) {
+    runtimeProcessCap = randomHex(24);
+  }
+  return runtimeProcessCap;
+}
 const SERVICE_BINDING_HOST = 'pages-binding.afri-internal';
 
 function isAllowedWorkerOrigin(origin) {
@@ -439,7 +445,7 @@ export class DiscussionHub extends DurableObject {
 
   async verifyInternalCaller(request, bodyText, allowServiceBindingHost = false) {
     const procCap = request.headers.get('x-afri-process-cap');
-    if (procCap && constantTimeEqualStrings(procCap, RUNTIME_PROCESS_CAP)) {
+    if (procCap && constantTimeEqualStrings(procCap, getRuntimeProcessCap())) {
       return { ok: true, sender: request.headers.get('x-afri-sender') || 'do-internal' };
     }
     let reqHost = '';
@@ -883,7 +889,7 @@ export class DiscussionHub extends DurableObject {
     const secret = this.getPrimaryClusterSecret();
     const headers = {
       'X-Afri-DO-Role': roleHeader,
-      'X-Afri-Process-Cap': RUNTIME_PROCESS_CAP,
+      'X-Afri-Process-Cap': getRuntimeProcessCap(),
       'X-Afri-Sender': sender
     };
     if (bodyText) {
@@ -918,7 +924,7 @@ export class DiscussionHub extends DurableObject {
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
           'X-Afri-DO-Role': 'edge',
-          'X-Afri-Process-Cap': RUNTIME_PROCESS_CAP,
+          'X-Afri-Process-Cap': getRuntimeProcessCap(),
           'X-Afri-Sender': this.nodeConfig.workerId
         },
         body: body !== null && body !== undefined && method !== 'GET' ? JSON.stringify(body) : undefined
@@ -935,7 +941,7 @@ export class DiscussionHub extends DurableObject {
       const bodyText = body !== null && body !== undefined && method !== 'GET' ? JSON.stringify(body) : '';
       const headers = {
         'X-Afri-DO-Role': 'edge',
-        'X-Afri-Process-Cap': RUNTIME_PROCESS_CAP,
+        'X-Afri-Process-Cap': getRuntimeProcessCap(),
         'X-Afri-Sender': this.nodeConfig.workerId
       };
       if (bodyText) headers['Content-Type'] = 'application/json; charset=utf-8';
@@ -3306,7 +3312,7 @@ export class DiscussionHub extends DurableObject {
     const headers = {
       'Content-Type': 'application/json; charset=utf-8',
       'X-Afri-DO-Role': 'registry',
-      'X-Afri-Process-Cap': RUNTIME_PROCESS_CAP,
+      'X-Afri-Process-Cap': getRuntimeProcessCap(),
       'X-Afri-Sender': 'coord:public-room'
     };
     if (secret) {
@@ -3322,7 +3328,7 @@ export class DiscussionHub extends DurableObject {
     const headers = {
       'Content-Type': 'application/json; charset=utf-8',
       'X-Afri-DO-Role': 'edge',
-      'X-Afri-Process-Cap': RUNTIME_PROCESS_CAP,
+      'X-Afri-Process-Cap': getRuntimeProcessCap(),
       'X-Afri-Sender': 'coord'
     };
     if (secret) {
@@ -3942,8 +3948,8 @@ export class DiscussionHub extends DurableObject {
     const pStub = this.env.DISCUSSION_HUB.get(this.env.DISCUSSION_HUB.idFromName('coord:room:public-lounge'));
 
     const mBody = JSON.stringify({ workerId });
-    const mHeaders = { 'Content-Type': 'application/json', 'X-Afri-DO-Role': 'matchmaker', 'X-Afri-Process-Cap': RUNTIME_PROCESS_CAP, 'X-Afri-Sender': 'coord:registry' };
-    const pHeaders = { 'Content-Type': 'application/json', 'X-Afri-DO-Role': 'public-room', 'X-Afri-Process-Cap': RUNTIME_PROCESS_CAP, 'X-Afri-Sender': 'coord:registry' };
+    const mHeaders = { 'Content-Type': 'application/json', 'X-Afri-DO-Role': 'matchmaker', 'X-Afri-Process-Cap': getRuntimeProcessCap(), 'X-Afri-Sender': 'coord:registry' };
+    const pHeaders = { 'Content-Type': 'application/json', 'X-Afri-DO-Role': 'public-room', 'X-Afri-Process-Cap': getRuntimeProcessCap(), 'X-Afri-Sender': 'coord:registry' };
     if (secret) {
       Object.assign(mHeaders, await buildSignedHeaders({ secret, senderId: 'coord:registry', method: 'POST', pathAndQuery: '/internal/coord/match/prune-worker', bodyText: mBody }));
       Object.assign(pHeaders, await buildSignedHeaders({ secret, senderId: 'coord:registry', method: 'POST', pathAndQuery: '/internal/coord/public-room/prune-worker', bodyText: mBody }));
@@ -3960,7 +3966,7 @@ export class DiscussionHub extends DurableObject {
     if (row.id === 'local-primary') {
       const stub = this.env.DISCUSSION_HUB.get(this.env.DISCUSSION_HUB.idFromName('global'));
       const secret = this.getPrimaryClusterSecret();
-      const headers = { 'X-Afri-DO-Role': 'edge', 'X-Afri-Process-Cap': RUNTIME_PROCESS_CAP, 'X-Afri-Sender': 'coord:registry' };
+      const headers = { 'X-Afri-DO-Role': 'edge', 'X-Afri-Process-Cap': getRuntimeProcessCap(), 'X-Afri-Sender': 'coord:registry' };
       if (secret) {
         Object.assign(headers, await buildSignedHeaders({ secret, senderId: 'coord:registry', method: 'GET', pathAndQuery: '/internal/health', bodyText: '' }));
       }
