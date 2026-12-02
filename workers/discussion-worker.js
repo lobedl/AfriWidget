@@ -83,6 +83,15 @@ function getRuntimeProcessCap() {
   return runtimeProcessCap;
 }
 const SERVICE_BINDING_HOST = 'pages-binding.afri-internal';
+const INTERNAL_DO_ONLY_HOSTS = new Set([
+  'primary.internal',
+  'primary-edge.internal',
+  'registry.internal',
+  'coordinator.internal',
+  'edge.internal',
+  'matchmaker.internal',
+  'public-room.internal'
+]);
 
 function isAllowedWorkerOrigin(origin) {
   if (!origin) return false;
@@ -372,7 +381,7 @@ export class DiscussionHub extends DurableObject {
     }
   }
 
-  async syncPrimaryClusterKeysIfNeeded() {
+  async syncPrimaryClusterKeysIfNeeded(forceRefresh = false) {
     if (this.role === 'registry') {
       return this.ensureRegistryClusterAuth();
     }
@@ -382,7 +391,12 @@ export class DiscussionHub extends DurableObject {
     if (this.role === 'edge' && this.getMeta('is_primary_node') !== '1') {
       return null;
     }
-    if (this.getPrimaryClusterSecret() && this.getMeta('registered_participant_key')) {
+    if (
+      !forceRefresh &&
+      this.getPrimaryClusterSecret() &&
+      this.getMeta('registered_participant_key') &&
+      this.getStoredCoordPublicKeyJwk()
+    ) {
       return null;
     }
     if (!this.env || !this.env.DISCUSSION_HUB) {
@@ -396,6 +410,7 @@ export class DiscussionHub extends DurableObject {
           method: 'GET',
           headers: {
             'X-Afri-DO-Role': 'registry',
+            'X-Afri-DO-Bridge': '1',
             'X-Afri-Process-Cap': getRuntimeProcessCap(),
             'X-Afri-Sender': this.role || 'edge'
           }
@@ -624,6 +639,12 @@ export class DiscussionHub extends DurableObject {
       reqHost = '';
     }
     if (
+      INTERNAL_DO_ONLY_HOSTS.has(reqHost) &&
+      request.headers.get('x-afri-do-bridge') === '1'
+    ) {
+      return { ok: true, viaDoBridge: true, viaProcessCap: true, sender: request.headers.get('x-afri-sender') || 'do-internal' };
+    }
+    if (
       allowServiceBindingHost &&
       reqHost === SERVICE_BINDING_HOST &&
       request.headers.get('x-afri-internal-binding') === '1'
@@ -631,19 +652,34 @@ export class DiscussionHub extends DurableObject {
       return { ok: true, viaServiceBinding: true, sender: request.headers.get('x-afri-sender') || 'pages-binding' };
     }
 
+    const isPrimaryManagedDo =
+      this.role === 'matchmaker' ||
+      this.role === 'public-room' ||
+      (this.role === 'edge' && this.getMeta('is_primary_node') === '1');
+
     if (this.role === 'registry' && !this.getMeta('cluster_transport_secret')) {
       await this.ensureRegistryClusterAuth();
     } else if (
-      (this.role === 'matchmaker' || this.role === 'public-room' || (this.role === 'edge' && this.getMeta('is_primary_node') === '1')) &&
+      isPrimaryManagedDo &&
       !this.getMeta('coordinator_url') &&
       this.getClusterSecrets().length === 0
     ) {
       await this.syncPrimaryClusterKeysIfNeeded();
     }
 
-    const secrets = this.getClusterSecrets();
+    let secrets = this.getClusterSecrets();
     if (secrets.length > 0 && request.headers.get('x-afri-signature')) {
-      return verifySignedRequest(request, bodyText, secrets, (nonce, ts) => this.checkReplayNonce(nonce, ts));
+      const hmacRes = await verifySignedRequest(request, bodyText, secrets, (nonce, ts) => this.checkReplayNonce(nonce, ts));
+      if (hmacRes.ok) return hmacRes;
+      if (isPrimaryManagedDo && !this.getMeta('coordinator_url')) {
+        await this.syncPrimaryClusterKeysIfNeeded(true);
+        secrets = this.getClusterSecrets();
+        if (secrets.length > 0) {
+          const retryRes = await verifySignedRequest(request, bodyText, secrets, (nonce, ts) => this.checkReplayNonce(nonce, ts));
+          if (retryRes.ok) return retryRes;
+        }
+      }
+      return hmacRes;
     }
 
     const storedPubKey = this.getStoredCoordPublicKeyJwk();
@@ -1197,6 +1233,7 @@ export class DiscussionHub extends DurableObject {
     const secret = this.getPrimaryClusterSecret();
     const headers = {
       'X-Afri-DO-Role': roleHeader,
+      'X-Afri-DO-Bridge': '1',
       'X-Afri-Process-Cap': getRuntimeProcessCap(),
       'X-Afri-Sender': sender
     };
@@ -1249,6 +1286,7 @@ export class DiscussionHub extends DurableObject {
       const bodyText = body !== null && body !== undefined && method !== 'GET' ? JSON.stringify(body) : '';
       const headers = {
         'X-Afri-DO-Role': 'edge',
+        'X-Afri-DO-Bridge': '1',
         'X-Afri-Process-Cap': getRuntimeProcessCap(),
         'X-Afri-Sender': this.nodeConfig.workerId
       };
@@ -3506,6 +3544,10 @@ export class DiscussionHub extends DurableObject {
     }
 
     if (url.pathname === '/internal/health') {
+      if (auth.viaDoBridge && !this.getMeta('coordinator_url') && this.getMeta('is_primary_node') !== '1') {
+        this.setMeta('is_primary_node', '1');
+        this.ctx.waitUntil(this.syncPrimaryClusterKeysIfNeeded().catch(() => {}));
+      }
       const snap = await this.getEdgeTelemetrySnapshot();
       return jsonResponse({
         ok: true,
@@ -4003,6 +4045,7 @@ export class DiscussionHub extends DurableObject {
     const headers = {
       'Content-Type': 'application/json; charset=utf-8',
       'X-Afri-DO-Role': 'registry',
+      'X-Afri-DO-Bridge': '1',
       'X-Afri-Process-Cap': getRuntimeProcessCap(),
       'X-Afri-Sender': 'coord:public-room'
     };
@@ -4027,6 +4070,7 @@ export class DiscussionHub extends DurableObject {
       const headers = {
         'Content-Type': 'application/json; charset=utf-8',
         'X-Afri-DO-Role': 'registry',
+        'X-Afri-DO-Bridge': '1',
         'X-Afri-Process-Cap': getRuntimeProcessCap(),
         'X-Afri-Sender': senderId
       };
@@ -4046,6 +4090,7 @@ export class DiscussionHub extends DurableObject {
     const headers = {
       'Content-Type': 'application/json; charset=utf-8',
       'X-Afri-DO-Role': 'edge',
+      'X-Afri-DO-Bridge': '1',
       'X-Afri-Process-Cap': getRuntimeProcessCap(),
       'X-Afri-Sender': 'coord'
     };
@@ -4888,8 +4933,8 @@ export class DiscussionHub extends DurableObject {
     const pStub = this.env.DISCUSSION_HUB.get(this.env.DISCUSSION_HUB.idFromName('coord:room:public-lounge'));
 
     const mBody = JSON.stringify({ workerId });
-    const mHeaders = { 'Content-Type': 'application/json', 'X-Afri-DO-Role': 'matchmaker', 'X-Afri-Process-Cap': getRuntimeProcessCap(), 'X-Afri-Sender': 'coord:registry' };
-    const pHeaders = { 'Content-Type': 'application/json', 'X-Afri-DO-Role': 'public-room', 'X-Afri-Process-Cap': getRuntimeProcessCap(), 'X-Afri-Sender': 'coord:registry' };
+    const mHeaders = { 'Content-Type': 'application/json', 'X-Afri-DO-Role': 'matchmaker', 'X-Afri-DO-Bridge': '1', 'X-Afri-Process-Cap': getRuntimeProcessCap(), 'X-Afri-Sender': 'coord:registry' };
+    const pHeaders = { 'Content-Type': 'application/json', 'X-Afri-DO-Role': 'public-room', 'X-Afri-DO-Bridge': '1', 'X-Afri-Process-Cap': getRuntimeProcessCap(), 'X-Afri-Sender': 'coord:registry' };
     if (secret) {
       Object.assign(mHeaders, await buildSignedHeaders({ secret, senderId: 'coord:registry', method: 'POST', pathAndQuery: '/internal/coord/match/prune-worker', bodyText: mBody }));
       Object.assign(pHeaders, await buildSignedHeaders({ secret, senderId: 'coord:registry', method: 'POST', pathAndQuery: '/internal/coord/public-room/prune-worker', bodyText: mBody }));
@@ -4907,13 +4952,22 @@ export class DiscussionHub extends DurableObject {
     if (row.id === 'local-primary') {
       const stub = this.env.DISCUSSION_HUB.get(this.env.DISCUSSION_HUB.idFromName('global'));
       const secret = clusterAuth.clusterTransportSecret;
-      const headers = { 'X-Afri-DO-Role': 'edge', 'X-Afri-Process-Cap': getRuntimeProcessCap(), 'X-Afri-Sender': 'coord:registry' };
+      const headers = {
+        'X-Afri-DO-Role': 'edge',
+        'X-Afri-DO-Bridge': '1',
+        'X-Afri-Process-Cap': getRuntimeProcessCap(),
+        'X-Afri-Sender': 'coord:registry'
+      };
       if (secret) {
         Object.assign(headers, await buildSignedHeaders({ secret, senderId: 'coord:registry', method: 'GET', pathAndQuery: '/internal/health', bodyText: '' }));
       }
       const started = Date.now();
       try {
-        const res = await stub.fetch(new Request('https://primary.internal/internal/health', { method: 'GET', headers }));
+        let res = await stub.fetch(new Request('https://primary.internal/internal/health', { method: 'GET', headers }));
+        if (res.status === 401) {
+          await this.notifyPrimaryOfClusterState(this.getMeta('pages_origin') || '', this.resolveWorker1Origin()).catch(() => {});
+          res = await stub.fetch(new Request('https://primary.internal/internal/health', { method: 'GET', headers }));
+        }
         const data = await res.json().catch(() => ({}));
         const latency = Date.now() - started;
         if (res.ok && data && data.ok) {
@@ -4926,7 +4980,7 @@ export class DiscussionHub extends DurableObject {
                  custom_private_clients = ?, public_custom_rooms_count = ?, private_rooms_count = ?, voice_joined_count = ?, text_conversations_count = ?,
                  started_at = CASE WHEN ? > 0 THEN ? ELSE started_at END,
                  uptime_ms = ?, requests_handled = ?, worker_error_count = ?, error_count = ?, failed_connections = ?,
-                 latency_ms = ?, quota_warning = ?, consecutive_errors = 0, last_error = NULL, last_checked_at = ?, last_heartbeat_at = ?, last_telemetry_at = ?, updated_at = ?
+                 latency_ms = ?, quota_warning = ?, consecutive_errors = 0, recent_errors = 0, last_error = NULL, last_checked_at = ?, last_heartbeat_at = ?, last_telemetry_at = ?, updated_at = ?
              WHERE id = 'local-primary'`,
             data.storageQuotaExceeded ? 'degraded' : 'online',
             Number(data.connections || 0),
@@ -5309,6 +5363,7 @@ export class DiscussionHub extends DurableObject {
     const bodyText = body !== null && body !== undefined && method !== 'GET' ? JSON.stringify(body) : '';
     const headers = {
       'X-Afri-DO-Role': role,
+      'X-Afri-DO-Bridge': '1',
       'X-Afri-Process-Cap': getRuntimeProcessCap(),
       'X-Afri-Sender': 'coord:registry'
     };
@@ -5825,8 +5880,11 @@ export class DiscussionHub extends DurableObject {
     // Strictly internal in-process DO endpoint for sharing cluster keys across primary DOs
     if (url.pathname === '/internal/coord/cluster-keys' && request.method === 'GET') {
       const procCap = request.headers.get('x-afri-process-cap');
-      if (!procCap || !constantTimeEqualStrings(procCap, getRuntimeProcessCap())) {
-        return jsonErrorResponse(401, 'UNAUTHORIZED', 'In-process capability required.');
+      const isSameWorkerDo =
+        (procCap && constantTimeEqualStrings(procCap, getRuntimeProcessCap())) ||
+        (url.hostname.toLowerCase() === 'registry.internal' && request.headers.get('x-afri-do-bridge') === '1');
+      if (!isSameWorkerDo) {
+        return jsonErrorResponse(401, 'UNAUTHORIZED', 'In-process DO binding required.');
       }
       const auth = await this.ensureRegistryClusterAuth();
       return jsonResponse({
@@ -6636,6 +6694,10 @@ export default {
 
     // Internal cluster coordination & health/relay endpoints (authenticated inside DO)
     if (url.pathname.startsWith('/internal/')) {
+      const ingressHost = url.hostname.toLowerCase();
+      if (INTERNAL_DO_ONLY_HOSTS.has(ingressHost) || (ingressHost.endsWith('.internal') && ingressHost !== SERVICE_BINDING_HOST)) {
+        return jsonErrorResponse(403, 'FORBIDDEN', 'Internal DO host cannot be called externally.');
+      }
       try {
         let doName = 'global';
         if (url.pathname.startsWith('/internal/coord/match/')) {
@@ -6645,11 +6707,12 @@ export default {
         } else if (url.pathname.startsWith('/internal/coord/') || url.pathname.startsWith('/internal/admin/')) {
           doName = 'coord:registry';
         }
-        // Strip spoofable process capability header on all network ingress;
+        // Strip spoofable process capability and internal DO bridge headers on all network ingress;
         // only trust Service Binding host when request arrived on SERVICE_BINDING_HOST.
         const sanitizedHeaders = new Headers(request.headers);
         sanitizedHeaders.delete('x-afri-process-cap');
-        if (url.hostname.toLowerCase() !== SERVICE_BINDING_HOST) {
+        sanitizedHeaders.delete('x-afri-do-bridge');
+        if (ingressHost !== SERVICE_BINDING_HOST) {
           sanitizedHeaders.delete('x-afri-internal-binding');
         }
         const forwardReq = new Request(request.url, {
@@ -6685,6 +6748,7 @@ export default {
       try {
         const sanitizedHeaders = new Headers(request.headers);
         sanitizedHeaders.delete('x-afri-process-cap');
+        sanitizedHeaders.delete('x-afri-do-bridge');
         sanitizedHeaders.set('x-afri-do-role', 'admin-ws');
         const id = env.DISCUSSION_HUB.idFromName('coord:registry');
         const stub = env.DISCUSSION_HUB.get(id);
