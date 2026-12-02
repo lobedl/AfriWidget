@@ -210,6 +210,8 @@
         font-weight: 500;
         color: #334155;
         line-height: 1.35;
+        word-break: normal;
+        overflow-wrap: break-word;
       }
       .afri-fr-support-val {
         font-size: 1rem;
@@ -218,8 +220,10 @@
         line-height: 1.3;
         font-variant-numeric: tabular-nums;
         text-align: right;
-        flex-shrink: 0;
-        max-width: 52%;
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: 54%;
+        word-break: normal;
         overflow-wrap: break-word;
       }
 

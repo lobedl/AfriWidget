@@ -11,7 +11,10 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /*.js
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+
+/tools-index.json
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
 /.netlify/*
   X-Robots-Tag: noindex, nofollow
@@ -63,40 +66,56 @@
 
 /*.png
   Access-Control-Allow-Origin: *
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 
 /*.jpg
   Access-Control-Allow-Origin: *
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/*.jpeg
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 
 /*.webp
   Access-Control-Allow-Origin: *
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/*.avif
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/*.svg
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/*.woff2
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=2592000, immutable
 
 /og-image.*
   Access-Control-Allow-Origin: *
-  Cache-Control: public, max-age=86400, must-revalidate
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /favicon.svg
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /favicon.ico
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /favicon-16.png
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /favicon-32.png
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /favicon-180.png
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /favicon-192.png
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /favicon-512.png
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /manifest.json
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

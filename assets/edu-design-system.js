@@ -97,6 +97,27 @@
     return '';
   }
 
+  function updateStatCardSizing(statGrid) {
+    if (!statGrid) return;
+    Array.from(statGrid.querySelectorAll('.stat-card')).forEach(function (card) {
+      var val = card.querySelector('.stat-value');
+      if (!val) return;
+      var valText = (val.textContent || '').trim();
+      var isTextStat = valText.length > 12 || /[a-zA-Z]{4,}\s+[a-zA-Z]{3,}/.test(valText);
+      var isLongStat = valText.length >= 18;
+      var isXlStat = valText.length >= 34;
+      if (val.classList.contains('is-text-value') !== isTextStat) {
+        val.classList.toggle('is-text-value', isTextStat);
+      }
+      if (card.classList.contains('edu-stat-long') !== isLongStat) {
+        card.classList.toggle('edu-stat-long', isLongStat);
+      }
+      if (card.classList.contains('edu-stat-xl') !== isXlStat) {
+        card.classList.toggle('edu-stat-xl', isXlStat);
+      }
+    });
+  }
+
   function normalizeOneHeroHead(head) {
     if (!head) return;
 
@@ -238,6 +259,14 @@
         });
         if (visibleCards.length) {
           visibleCards[visibleCards.length - 1].classList.add('edu-last-visible');
+        }
+        updateStatCardSizing(statGrid);
+        if (!statGrid.dataset.eduObserved && typeof MutationObserver !== 'undefined') {
+          statGrid.dataset.eduObserved = '1';
+          var sgObs = new MutationObserver(function () {
+            updateStatCardSizing(statGrid);
+          });
+          sgObs.observe(statGrid, { childList: true, characterData: true, subtree: true });
         }
       }
 

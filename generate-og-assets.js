@@ -17,10 +17,13 @@ const copyFiles = [
   "favicon.ico", "favicon.svg", "favicon-16.png", "favicon-32.png",
   "favicon-180.png", "favicon-192.png", "favicon-512.png", "manifest.json",
   "favorites.js", "share-results.js",
-  "assets/afriwidget-logo.png", "assets/afriwidget-icon.png",
-  "assets/hero-calculator.jpg",
+  "assets/afriwidget-logo.png", "assets/afriwidget-logo.webp",
+  "assets/afriwidget-icon.png", "assets/hero-calculator.jpg",
   "assets/edu-design-system.css", "assets/edu-design-system.js",
-  "assets/site-header.css"
+  "assets/site-header.css",
+  "src/assets/images/afriwidget_ecosystem_hero_1796223875644-600.webp",
+  "src/assets/images/afriwidget_ecosystem_hero_1796223875644.webp",
+  "src/assets/images/afriwidget_ecosystem_hero_1796223875644.jpg"
 ];
 
 copyFiles.forEach(f => {

@@ -48,7 +48,7 @@ const server = http.createServer(app);
 const PORT = 3000;
 const discussionCluster = attachDiscussionServer(server);
 
-app.use(compression());
+app.use(compression({ threshold: 512 }));
 app.use(express.json());
 
 // Set X-Robots-Tag on non-indexable system directories, APIs, and private/temporary discussion sessions
@@ -186,6 +186,9 @@ for (const route of discussionPageRoutes) {
   });
 
   app.get(canonicalPath, (req, res) => {
+    if (!res.getHeader('Cache-Control')) {
+      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+    }
     res.sendFile(path.join(__dirname, route.dir, 'index.html'));
   });
 }
@@ -312,14 +315,35 @@ try {
   console.error('Error loading _redirects:', err);
 }
 
-// Serve static files with html extension fallback
-app.use(express.static(__dirname, { extensions: ['html'] }));
+// Serve static files with html extension fallback and cache headers
+app.use(express.static(__dirname, {
+  extensions: ['html'],
+  setHeaders: (res, filePath) => {
+    if (res.getHeader('Cache-Control')) return;
+    const ext = path.extname(filePath).toLowerCase();
+    if (ext === '.html') {
+      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+    } else if (ext === '.css' || ext === '.js' || ext === '.json') {
+      res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=604800');
+    } else if (ext === '.woff2' || ext === '.woff') {
+      res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
+    } else if (
+      ext === '.webp' || ext === '.avif' || ext === '.png' ||
+      ext === '.jpg' || ext === '.jpeg' || ext === '.svg' || ext === '.ico'
+    ) {
+      res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=2592000');
+    }
+  }
+}));
 
 // Clean URL routing fallback for HTML pages (e.g. /bmi-calculator -> /bmi-calculator.html)
 app.use((req, res, next) => {
   if (req.method === 'GET' && !path.extname(req.path)) {
     const filePath = path.join(__dirname, req.path + '.html');
     if (fs.existsSync(filePath)) {
+      if (!res.getHeader('Cache-Control')) {
+        res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+      }
       return res.sendFile(filePath);
     }
   }
