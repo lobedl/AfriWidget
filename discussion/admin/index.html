@@ -3,309 +3,1557 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Worker Cluster Management – AfriWidget Discussion</title>
+<title>Cluster Control Plane – AfriWidget Discussion Admin</title>
 <meta name="robots" content="noindex, nofollow" />
 <link rel="icon" href="/favicon.ico?v=2" sizes="any" />
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <style>
+:root{
+  --aw-canvas:#F8FAFC;
+  --aw-surface:#FFFFFF;
+  --aw-surface-muted:#F1F5F9;
+  --aw-navy:#0B1F3A;
+  --aw-navy-hover:#152E52;
+  --aw-ink:#0F172A;
+  --aw-muted:#64748B;
+  --aw-subtle:#475569;
+  --aw-border:#E2E8F0;
+  --aw-border-strong:#CBD5E1;
+  --aw-yellow:#FFD500;
+  --aw-yellow-hover:#F5C400;
+  --aw-green:#16A34A;
+  --aw-green-bg:#DCFCE7;
+  --aw-green-ink:#166534;
+  --aw-amber:#D97706;
+  --aw-amber-bg:#FEF3C7;
+  --aw-amber-ink:#92400E;
+  --aw-red:#DC2626;
+  --aw-red-bg:#FEE2E2;
+  --aw-red-ink:#991B1B;
+  --aw-info-bg:#EFF6FF;
+  --aw-info-border:#BFDBFE;
+  --aw-info-ink:#1E3A8A;
+  --aw-sidebar-w:256px;
+  --aw-radius:12px;
+  --aw-radius-sm:8px;
+}
+
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-body{min-height:100vh;background:#f8fafc;color:#0f172a;font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+html{max-width:100%;overflow-x:clip;-webkit-text-size-adjust:100%}
+body{
+  min-height:100vh;
+  background:var(--aw-canvas);
+  color:var(--aw-ink);
+  font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-size:14px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+}
 a{color:inherit;text-decoration:none}
-button,input{font-family:inherit}
-.top-nav{background:#000000;color:#ffffff;border-bottom:1px solid #1e293b}
-.top-nav-inner{max-width:1120px;margin:0 auto;padding:0.875rem 1.25rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
-.brand{display:inline-flex;align-items:center;gap:0.75rem}
-.brand img{height:36px;width:auto;display:block}
-.nav-right{display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap}
-.nav-link{font-size:0.8125rem;font-weight:700;color:#cbd5e1;padding:0.45rem 0.75rem;border-radius:0.5rem;border:1px solid #1e293b}
-.nav-link:hover{color:#fde047;border-color:#fde047}
-.container{max-width:1120px;margin:0 auto;padding:1.75rem 1.25rem 3.5rem}
-.page-header{margin-bottom:1.5rem}
-.eyebrow{display:inline-block;background:#FFD500;color:#000000;font-size:0.7rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;padding:0.2rem 0.6rem;border-radius:0.375rem;margin-bottom:0.5rem}
-.page-title{font-size:1.75rem;font-weight:800;letter-spacing:-0.03em;color:#000000;line-height:1.15}
-.page-sub{font-size:0.9375rem;color:#475569;margin-top:0.25rem}
+button,input,select{font-family:inherit}
+button{cursor:pointer;background:none;border:none}
+ul,ol{list-style:none}
 
-.card{background:#ffffff;border:1px solid #e2e8f0;border-radius:0.875rem;padding:1.25rem 1.5rem}
-.card-accent{border-top:3px solid #FFD500}
-.auth-wrap{max-width:440px;margin:2rem auto}
-.auth-title{font-size:1.25rem;font-weight:800;color:#000000;margin-bottom:0.35rem}
-.auth-sub{font-size:0.875rem;color:#475569;margin-bottom:1.25rem}
-.field{display:flex;flex-direction:column;gap:0.35rem;margin-bottom:0.875rem}
-.field label{font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#0f172a}
-.field input{min-height:44px;padding:0.5rem 0.75rem;border:1px solid #cbd5e1;border-radius:0.5rem;font-size:15px;background:#ffffff;color:#000000}
-.field input:focus{outline:none;border-color:#000000;box-shadow:0 0 0 2px #fde047}
-.btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:0.5rem;min-height:44px;padding:0.6rem 1.25rem;background:#FFD500;color:#000000;font-weight:800;font-size:0.875rem;border:none;border-radius:0.5rem;cursor:pointer;transition:background 0.15s ease}
-.btn-primary:hover{background:#fde047}
-.btn-primary:disabled{opacity:0.6;cursor:not-allowed}
-.btn-secondary{display:inline-flex;align-items:center;justify-content:center;gap:0.5rem;min-height:40px;padding:0.5rem 1rem;background:#ffffff;color:#0f172a;font-weight:700;font-size:0.8125rem;border:1px solid #cbd5e1;border-radius:0.5rem;cursor:pointer}
-.btn-secondary:hover{border-color:#000000;background:#f8fafc}
-.btn-secondary:disabled{opacity:0.6;cursor:not-allowed}
-.btn-dark{display:inline-flex;align-items:center;justify-content:center;gap:0.5rem;min-height:40px;padding:0.5rem 1rem;background:#000000;color:#fde047;font-weight:700;font-size:0.8125rem;border:none;border-radius:0.5rem;cursor:pointer}
-.btn-dark:hover{background:#1e293b}
+.mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+.tnum{font-variant-numeric:tabular-nums}
 
-.feedback-banner{display:none;padding:0.75rem 1rem;border-radius:0.5rem;font-size:0.875rem;font-weight:600;margin-top:0.875rem;border:1px solid transparent}
-.feedback-banner.error{background:#fef2f2;color:#991b1b;border-color:#fecaca}
-.feedback-banner.success{background:#fefce8;color:#713f12;border-color:#fde047}
-.secret-warning{display:none;background:#fffbeb;border:1px solid #f59e0b;color:#78350f;padding:0.875rem 1rem;border-radius:0.75rem;font-size:0.875rem;margin-bottom:1.25rem}
+/* Focus Accessibility */
+:focus-visible{
+  outline:2px solid var(--aw-navy);
+  outline-offset:2px;
+}
 
-.toolbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.25rem}
-.toolbar-left{display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;font-size:0.8125rem;color:#475569}
-.toolbar-actions{display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap}
-.auto-toggle{display:inline-flex;align-items:center;gap:0.4rem;font-size:0.8125rem;font-weight:600;color:#334155;cursor:pointer}
+/* ==================== AUTH SCREEN ==================== */
+.auth-shell{
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:1.5rem 1rem;
+  background:var(--aw-canvas);
+}
+.auth-brand{
+  display:flex;
+  align-items:center;
+  gap:0.75rem;
+  margin-bottom:1.5rem;
+}
+.auth-brand img{width:40px;height:40px;object-fit:contain;display:block}
+.auth-brand-text{display:flex;flex-direction:column}
+.auth-brand-name{font-size:1.375rem;font-weight:800;letter-spacing:-0.03em;color:var(--aw-navy);line-height:1.1}
+.auth-brand-name span{color:#E5A800}
+.auth-brand-sub{font-size:0.75rem;font-weight:600;color:var(--aw-muted)}
 
-.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem;margin-bottom:1.5rem}
-.stat-card{background:#ffffff;border:1px solid #e2e8f0;border-radius:0.875rem;padding:1rem 1.25rem}
-.stat-label{font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:#64748b}
-.stat-value{font-size:1.625rem;font-weight:800;color:#000000;letter-spacing:-0.03em;margin-top:0.25rem;font-variant-numeric:tabular-nums}
+.auth-card{
+  width:100%;
+  max-width:420px;
+  background:var(--aw-surface);
+  border:1px solid var(--aw-border);
+  border-top:3px solid var(--aw-yellow);
+  border-radius:var(--aw-radius);
+  padding:1.75rem;
+}
+.auth-title{font-size:1.25rem;font-weight:800;color:var(--aw-navy);letter-spacing:-0.02em;margin-bottom:0.375rem}
+.auth-sub{font-size:0.875rem;color:var(--aw-subtle);margin-bottom:1.25rem;line-height:1.5}
+.auth-sub code{
+  font-family:"JetBrains Mono",monospace;
+  font-size:0.75rem;
+  background:var(--aw-surface-muted);
+  padding:0.125rem 0.375rem;
+  border-radius:4px;
+  color:var(--aw-navy);
+}
+.auth-footer-links{
+  margin-top:1.25rem;
+  display:flex;
+  align-items:center;
+  gap:1rem;
+  font-size:0.8125rem;
+  font-weight:600;
+  color:var(--aw-muted);
+}
+.auth-footer-links a:hover{color:var(--aw-navy);text-decoration:underline}
 
-.layout-grid{display:grid;grid-template-columns:1fr;gap:1.5rem;align-items:start}
-@media (min-width:960px){.layout-grid{grid-template-columns:340px 1fr}}
+/* ==================== FORM CONTROLS & BUTTONS ==================== */
+.field{display:flex;flex-direction:column;gap:0.375rem;margin-bottom:1rem}
+.field label{
+  font-size:0.75rem;
+  font-weight:700;
+  color:var(--aw-ink);
+}
+.field input{
+  min-height:42px;
+  padding:0.5rem 0.75rem;
+  border:1px solid var(--aw-border-strong);
+  border-radius:var(--aw-radius-sm);
+  font-size:14px;
+  background:var(--aw-surface);
+  color:var(--aw-ink);
+  transition:border-color 0.15s ease,box-shadow 0.15s ease;
+}
+.field input:focus{
+  outline:none;
+  border-color:var(--aw-navy);
+  box-shadow:0 0 0 3px rgba(255,213,0,0.35);
+}
+.field-hint{font-size:0.75rem;color:var(--aw-muted);line-height:1.4}
 
-.section-heading{display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:1rem}
-.section-heading h2{font-size:1.0625rem;font-weight:800;color:#000000}
-.count-pill{background:#f1f5f9;color:#0f172a;font-size:0.75rem;font-weight:800;padding:0.2rem 0.6rem;border-radius:9999px}
+.btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:0.5rem;
+  min-height:40px;
+  padding:0.5rem 1rem;
+  border-radius:var(--aw-radius-sm);
+  font-size:0.8125rem;
+  font-weight:700;
+  white-space:nowrap;
+  flex-shrink:0;
+  transition:background-color 0.15s ease,border-color 0.15s ease,color 0.15s ease,transform 0.15s ease;
+}
+.btn:disabled{opacity:0.55;cursor:not-allowed}
+.btn svg{width:16px;height:16px;flex-shrink:0}
 
-.workers-list{display:flex;flex-direction:column;gap:0.875rem}
-.worker-card{background:#ffffff;border:1px solid #e2e8f0;border-radius:0.875rem;padding:1rem 1.25rem;display:flex;flex-direction:column;gap:0.875rem}
-.worker-card.status-online{border-left:4px solid #16a34a}
-.worker-card.status-degraded{border-left:4px solid #d97706}
-.worker-card.status-offline{border-left:4px solid #dc2626}
-.worker-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:0.75rem;flex-wrap:wrap}
-.worker-title-group{min-width:0;flex:1}
-.worker-name-row{display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap}
-.worker-name{font-size:1rem;font-weight:800;color:#000000}
-.worker-url{font-size:0.8125rem;font-weight:600;color:#334155;word-break:break-all;margin-top:0.15rem}
-.worker-id-line{font-size:0.72rem;color:#64748b;margin-top:0.15rem;word-break:break-all}
-.badge{display:inline-flex;align-items:center;font-size:0.65rem;font-weight:800;letter-spacing:0.05em;padding:0.15rem 0.5rem;border-radius:0.375rem}
-.badge-online{background:#dcfce7;color:#166534}
-.badge-degraded{background:#fef3c7;color:#92400e}
-.badge-offline{background:#fee2e2;color:#991b1b}
-.badge-source{background:#f1f5f9;color:#334155}
-.btn-remove-worker{padding:0.35rem 0.7rem;font-size:0.75rem;font-weight:700;color:#991b1b;background:#fef2f2;border:1px solid #fecaca;border-radius:0.375rem;cursor:pointer}
-.btn-remove-worker:hover{background:#fee2e2}
+.btn-navy{background:var(--aw-navy);color:#FFFFFF;border:1px solid var(--aw-navy)}
+.btn-navy:hover:not(:disabled){background:var(--aw-navy-hover)}
 
-.worker-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0.625rem}
-.metric-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:0.5rem;padding:0.5rem 0.625rem}
-.metric-label{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#64748b}
-.metric-val{font-size:0.8125rem;font-weight:700;color:#0f172a;margin-top:0.125rem;font-variant-numeric:tabular-nums}
-.cap-bar{height:5px;background:#e2e8f0;border-radius:9999px;overflow:hidden;margin-top:0.35rem}
-.cap-fill{height:100%;background:#FFD500;border-radius:9999px}
-.worker-error-box{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:0.5rem;padding:0.55rem 0.75rem;font-size:0.8125rem;font-weight:600}
-.empty-state{background:#ffffff;border:1px dashed #cbd5e1;border-radius:0.875rem;padding:2rem;text-align:center;color:#64748b}
-.help-note{font-size:0.78rem;color:#64748b;margin-top:0.5rem;line-height:1.45}
+.btn-yellow{background:var(--aw-yellow);color:var(--aw-navy);border:1px solid #EAB308}
+.btn-yellow:hover:not(:disabled){background:var(--aw-yellow-hover)}
 
-.privacy-note{background:#ffffff;border:1px solid #cbd5e1;border-left:4px solid #000000;border-radius:0.75rem;padding:0.75rem 1rem;font-size:0.8125rem;color:#334155;margin-bottom:1.25rem}
-.privacy-note strong{color:#000000}
-.stream-pill{display:inline-flex;align-items:center;gap:0.4rem;font-size:0.75rem;font-weight:800;padding:0.25rem 0.65rem;border-radius:9999px;border:1px solid #cbd5e1;background:#ffffff;color:#334155}
-.stream-dot{width:8px;height:8px;border-radius:9999px;background:#94a3b8;display:inline-block}
-.stream-pill.live{background:#dcfce7;border-color:#86efac;color:#166534}
-.stream-pill.live .stream-dot{background:#16a34a}
-.stream-pill.connecting{background:#fefce8;border-color:#fde047;color:#713f12}
-.stream-pill.connecting .stream-dot{background:#eab308}
-.stream-pill.polling{background:#fffbeb;border-color:#fcd34d;color:#92400e}
-.stream-pill.polling .stream-dot{background:#d97706}
+.btn-outline{background:var(--aw-surface);color:var(--aw-ink);border:1px solid var(--aw-border-strong)}
+.btn-outline:hover:not(:disabled){background:var(--aw-surface-muted);border-color:var(--aw-navy)}
 
-.activity-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:0.75rem;margin-bottom:1.5rem}
-.activity-box{background:#ffffff;border:1px solid #e2e8f0;border-radius:0.75rem;padding:0.75rem 0.9rem}
-.activity-label{font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#64748b}
-.activity-value{font-size:1.25rem;font-weight:800;color:#000000;margin-top:0.15rem;font-variant-numeric:tabular-nums}
-.activity-sub{font-size:0.72rem;color:#64748b;margin-top:0.1rem}
+.btn-danger-outline{background:var(--aw-surface);color:var(--aw-red-ink);border:1px solid #FECACA}
+.btn-danger-outline:hover:not(:disabled){background:var(--aw-red-bg);border-color:#FCA5A5}
 
-.public-spaces-card{margin-top:1.5rem}
-.public-rooms-list{display:flex;flex-direction:column;gap:0.625rem}
-.public-room-row{display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;background:#f8fafc;border:1px solid #e2e8f0;border-radius:0.625rem;padding:0.7rem 0.9rem}
+.btn-danger{background:var(--aw-red);color:#FFFFFF;border:1px solid var(--aw-red)}
+.btn-danger:hover:not(:disabled){background:#B91C1C}
+
+.btn-sm{min-height:34px;padding:0.35rem 0.75rem;font-size:0.75rem}
+
+.feedback-banner{
+  display:none;
+  padding:0.75rem 1rem;
+  border-radius:var(--aw-radius-sm);
+  font-size:0.8125rem;
+  font-weight:600;
+  margin-top:0.875rem;
+  border:1px solid transparent;
+}
+.feedback-banner.error{background:var(--aw-red-bg);color:var(--aw-red-ink);border-color:#FECACA}
+.feedback-banner.success{background:var(--aw-green-bg);color:var(--aw-green-ink);border-color:#BBF7D0}
+.feedback-banner.warning{background:var(--aw-amber-bg);color:var(--aw-amber-ink);border-color:#FDE68A}
+
+/* ==================== APP SHELL (SIDEBAR + WORKSPACE) ==================== */
+.app-shell{
+  display:flex;
+  min-height:100vh;
+  background:var(--aw-canvas);
+}
+
+/* Desktop Sidebar */
+.sidebar{
+  width:var(--aw-sidebar-w);
+  flex-shrink:0;
+  background:var(--aw-surface);
+  border-right:1px solid var(--aw-border);
+  display:flex;
+  flex-direction:column;
+  position:sticky;
+  top:0;
+  height:100vh;
+  z-index:40;
+}
+.sidebar-brand{
+  display:flex;
+  align-items:center;
+  gap:0.75rem;
+  padding:1.25rem 1.25rem 1rem;
+  border-bottom:1px solid var(--aw-border);
+}
+.sidebar-brand img{width:36px;height:36px;object-fit:contain;flex-shrink:0}
+.sidebar-brand-copy{min-width:0}
+.sidebar-brand-title{font-size:1.125rem;font-weight:800;letter-spacing:-0.025em;color:var(--aw-navy);line-height:1.15}
+.sidebar-brand-title span{color:#E5A800}
+.sidebar-brand-sub{font-size:0.75rem;font-weight:600;color:var(--aw-muted)}
+
+.sidebar-nav{
+  flex:1;
+  overflow-y:auto;
+  padding:0.875rem 0.75rem;
+  display:flex;
+  flex-direction:column;
+  gap:0.25rem;
+}
+.nav-section-label{
+  font-size:0.6875rem;
+  font-weight:700;
+  color:var(--aw-muted);
+  padding:0.625rem 0.75rem 0.25rem;
+  letter-spacing:0.02em;
+}
+.sidebar-item{
+  width:100%;
+  min-height:40px;
+  display:flex;
+  align-items:center;
+  gap:0.6875rem;
+  padding:0.5rem 0.75rem;
+  border-radius:var(--aw-radius-sm);
+  font-size:0.875rem;
+  font-weight:600;
+  color:var(--aw-subtle);
+  text-align:left;
+  white-space:nowrap;
+  transition:background-color 0.15s ease,color 0.15s ease;
+}
+.sidebar-item svg{width:18px;height:18px;flex-shrink:0;color:currentColor}
+.sidebar-item:hover{background:var(--aw-surface-muted);color:var(--aw-navy)}
+.sidebar-item.active{
+  background:var(--aw-yellow);
+  color:var(--aw-navy);
+  font-weight:700;
+}
+.sidebar-item-ext-hint{
+  margin-left:auto;
+  width:14px;
+  height:14px;
+  opacity:0.45;
+}
+.sidebar-divider{
+  height:1px;
+  background:var(--aw-border);
+  margin:0.5rem 0.5rem;
+}
+.sidebar-footer{
+  padding:0.75rem;
+  border-top:1px solid var(--aw-border);
+}
+.sidebar-item-logout{color:var(--aw-subtle)}
+.sidebar-item-logout:hover{background:var(--aw-red-bg);color:var(--aw-red-ink)}
+
+/* Mobile Header & Drawer */
+.mobile-topbar{
+  display:none;
+  position:sticky;
+  top:0;
+  z-index:35;
+  height:56px;
+  background:var(--aw-surface);
+  border-bottom:1px solid var(--aw-border);
+  padding:0 1rem;
+  align-items:center;
+  justify-content:space-between;
+  gap:0.75rem;
+}
+.mobile-topbar-left{display:flex;align-items:center;gap:0.625rem;min-width:0}
+.mobile-menu-trigger{
+  width:44px;
+  height:44px;
+  margin-left:-0.5rem;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:var(--aw-radius-sm);
+  color:var(--aw-navy);
+}
+.mobile-menu-trigger:hover{background:var(--aw-surface-muted)}
+.mobile-brand-compact{display:flex;align-items:center;gap:0.5rem;min-width:0}
+.mobile-brand-compact img{width:26px;height:26px;object-fit:contain;flex-shrink:0}
+.mobile-brand-title{font-size:0.9375rem;font-weight:800;color:var(--aw-navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.sidebar-backdrop{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(15,23,42,0.45);
+  z-index:38;
+}
+.sidebar-backdrop.open{display:block}
+.sidebar-close-btn{
+  display:none;
+  margin-left:auto;
+  width:40px;
+  height:40px;
+  align-items:center;
+  justify-content:center;
+  border-radius:var(--aw-radius-sm);
+  color:var(--aw-subtle);
+}
+.sidebar-close-btn:hover{background:var(--aw-surface-muted);color:var(--aw-navy)}
+
+@media (max-width:1023px){
+  .mobile-topbar{display:flex}
+  .sidebar{
+    position:fixed;
+    left:0;
+    top:0;
+    bottom:0;
+    transform:translateX(-100%);
+    transition:transform 0.2s cubic-bezier(0.16,1,0.3,1);
+    z-index:45;
+  }
+  .sidebar.open{transform:translateX(0)}
+  .sidebar-close-btn{display:inline-flex}
+  .sidebar-item{min-height:44px}
+}
+
+/* ==================== MAIN WORKSPACE ==================== */
+.main-workspace{
+  flex:1;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+}
+.workspace-inner{
+  width:100%;
+  max-width:1180px;
+  margin:0 auto;
+  padding:1.5rem 1.75rem 3rem;
+}
+@media (max-width:767px){
+  .workspace-inner{padding:1rem 1rem 2.5rem}
+}
+
+/* Top Workspace Header */
+.workspace-header{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:1rem;
+  flex-wrap:wrap;
+  margin-bottom:1.25rem;
+}
+.workspace-title{
+  font-size:1.625rem;
+  font-weight:800;
+  letter-spacing:-0.03em;
+  color:var(--aw-navy);
+  line-height:1.15;
+}
+.workspace-title span{color:#E5A800}
+.workspace-subtitle{
+  font-size:0.875rem;
+  color:var(--aw-subtle);
+  margin-top:0.25rem;
+}
+.workspace-header-meta{
+  display:flex;
+  align-items:center;
+  gap:0.75rem;
+  flex-wrap:wrap;
+}
+
+/* Status Indicators */
+.status-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:0.4rem;
+  padding:0.35rem 0.75rem;
+  border-radius:6px;
+  font-size:0.75rem;
+  font-weight:700;
+  white-space:nowrap;
+}
+.status-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.status-online{background:var(--aw-green-bg);color:var(--aw-green-ink)}
+.status-online .status-dot{background:var(--aw-green)}
+.status-degraded{background:var(--aw-amber-bg);color:var(--aw-amber-ink)}
+.status-degraded .status-dot{background:var(--aw-amber)}
+.status-offline{background:var(--aw-red-bg);color:var(--aw-red-ink)}
+.status-offline .status-dot{background:var(--aw-red)}
+.status-neutral{background:var(--aw-surface-muted);color:var(--aw-subtle)}
+.status-neutral .status-dot{background:var(--aw-muted)}
+
+/* Stream Status Indicator (real telemetry) */
+.stream-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:0.4rem;
+  font-size:0.75rem;
+  font-weight:700;
+  padding:0.35rem 0.7rem;
+  border-radius:6px;
+  border:1px solid var(--aw-border);
+  background:var(--aw-surface);
+  color:var(--aw-subtle);
+  white-space:nowrap;
+}
+.stream-dot{width:7px;height:7px;border-radius:50%;background:var(--aw-muted);flex-shrink:0}
+.stream-pill.live{background:var(--aw-green-bg);border-color:#BBF7D0;color:var(--aw-green-ink)}
+.stream-pill.live .stream-dot{background:var(--aw-green)}
+.stream-pill.connecting{background:#FEFCE8;border-color:#FDE047;color:#854D0E}
+.stream-pill.connecting .stream-dot{background:#EAB308}
+.stream-pill.polling{background:var(--aw-amber-bg);border-color:#FDE68A;color:var(--aw-amber-ink)}
+.stream-pill.polling .stream-dot{background:var(--aw-amber)}
+
+.header-timestamp{
+  font-size:0.75rem;
+  font-weight:600;
+  color:var(--aw-muted);
+  white-space:nowrap;
+}
+
+.secret-warning{
+  display:none;
+  background:var(--aw-amber-bg);
+  border:1px solid #FDE68A;
+  color:var(--aw-amber-ink);
+  padding:0.875rem 1rem;
+  border-radius:var(--aw-radius-sm);
+  font-size:0.8125rem;
+  font-weight:600;
+  margin-bottom:1rem;
+}
+
+/* ==================== CARDS & GRIDS ==================== */
+.card{
+  background:var(--aw-surface);
+  border:1px solid var(--aw-border);
+  border-radius:var(--aw-radius);
+  padding:1.25rem;
+}
+.card + .card,
+.section-stack > * + *{
+  margin-top:1rem;
+}
+.card-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:0.75rem;
+  flex-wrap:wrap;
+  margin-bottom:0.875rem;
+}
+.card-title-group{display:flex;align-items:center;gap:0.5rem}
+.card-title-icon{width:18px;height:18px;color:var(--aw-navy);flex-shrink:0}
+.card-title-icon.accent{color:#E5A800}
+.card-title{font-size:1rem;font-weight:800;color:var(--aw-navy);letter-spacing:-0.015em}
+.card-link-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:0.35rem;
+  font-size:0.8125rem;
+  font-weight:700;
+  color:#1D4ED8;
+  padding:0.25rem 0.5rem;
+  border-radius:6px;
+}
+.card-link-btn:hover{background:var(--aw-info-bg);text-decoration:underline}
+
+/* KPI Grid (4 compact cards) */
+.kpi-grid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:0.875rem;
+  margin-bottom:1rem;
+}
+@media (max-width:900px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.kpi-grid{grid-template-columns:1fr 1fr;gap:0.625rem}}
+
+.kpi-card{
+  background:var(--aw-surface);
+  border:1px solid var(--aw-border);
+  border-top:3px solid var(--aw-navy);
+  border-radius:var(--aw-radius);
+  padding:1rem 1.125rem;
+  display:flex;
+  flex-direction:column;
+  gap:0.375rem;
+}
+.kpi-card.accent-green{border-top-color:var(--aw-green)}
+.kpi-card.accent-yellow{border-top-color:var(--aw-yellow)}
+.kpi-card.accent-navy{border-top-color:var(--aw-navy)}
+.kpi-icon-row{display:flex;align-items:center;justify-content:space-between;gap:0.5rem}
+.kpi-icon{width:20px;height:20px;color:var(--aw-navy)}
+.kpi-value{
+  font-size:1.625rem;
+  font-weight:800;
+  color:var(--aw-navy);
+  letter-spacing:-0.03em;
+  line-height:1.15;
+}
+.kpi-label{font-size:0.78rem;font-weight:600;color:var(--aw-subtle)}
+.kpi-sub{font-size:0.72rem;color:var(--aw-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Progress Bars */
+.health-metric-row{display:flex;flex-direction:column;gap:0.375rem}
+.health-metric-row + .health-metric-row{margin-top:0.875rem}
+.health-metric-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:0.5rem;
+  font-size:0.8125rem;
+}
+.health-metric-label{font-weight:600;color:var(--aw-ink)}
+.health-metric-val{font-weight:700;color:var(--aw-green-ink)}
+.health-metric-val.degraded{color:var(--aw-amber-ink)}
+.health-metric-val.offline{color:var(--aw-red-ink)}
+.health-metric-val.neutral{color:var(--aw-navy)}
+.progress-track{
+  width:100%;
+  height:8px;
+  background:var(--aw-surface-muted);
+  border-radius:9999px;
+  overflow:hidden;
+}
+.progress-fill{
+  height:100%;
+  border-radius:9999px;
+  background:var(--aw-green);
+  transition:width 0.25s ease;
+}
+.progress-fill.navy{background:var(--aw-navy)}
+.progress-fill.yellow{background:var(--aw-yellow)}
+.progress-fill.degraded{background:var(--aw-amber)}
+.progress-fill.offline{background:var(--aw-red)}
+
+.meta-inline-row{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:0.5rem;
+  margin-top:0.875rem;
+  padding-top:0.75rem;
+  border-top:1px solid var(--aw-border);
+  font-size:0.75rem;
+  color:var(--aw-muted);
+}
+.meta-inline-row strong{color:var(--aw-ink);font-weight:700}
+
+/* Worker Nodes List (Overview & Full Management) */
+.worker-list{display:flex;flex-direction:column;gap:0.625rem}
+.worker-row-card{
+  background:var(--aw-surface);
+  border:1px solid var(--aw-border);
+  border-radius:var(--aw-radius-sm);
+  overflow:hidden;
+}
+.worker-row-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:0.75rem;
+  padding:0.875rem 1rem;
+  flex-wrap:wrap;
+}
+.worker-row-left{display:flex;align-items:center;gap:0.75rem;min-width:0;flex:1}
+.worker-index-badge{
+  width:32px;
+  height:32px;
+  border-radius:50%;
+  background:#EFF6FF;
+  color:#1D4ED8;
+  font-weight:800;
+  font-size:0.8125rem;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+}
+.worker-title-block{min-width:0;flex:1}
+.worker-name{font-size:0.9375rem;font-weight:700;color:var(--aw-navy);line-height:1.25}
+.worker-submeta{
+  font-size:0.78rem;
+  color:var(--aw-muted);
+  margin-top:0.125rem;
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:0.375rem;
+}
+.worker-row-right{
+  display:flex;
+  align-items:center;
+  gap:0.5rem;
+  flex-shrink:0;
+}
+.expand-btn{
+  width:34px;
+  height:34px;
+  border-radius:6px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  color:var(--aw-subtle);
+  border:1px solid transparent;
+  transition:background-color 0.15s ease,transform 0.15s ease;
+}
+.expand-btn:hover{background:var(--aw-surface-muted);color:var(--aw-navy)}
+.expand-btn svg{width:16px;height:16px;transition:transform 0.15s ease}
+.expand-btn[aria-expanded="true"] svg{transform:rotate(180deg)}
+
+/* Worker Card Extended Details & Stats */
+.worker-stats-grid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:0.75rem;
+  padding:0.75rem 1rem;
+  background:#FAFBFC;
+  border-top:1px solid var(--aw-border);
+}
+@media (max-width:767px){.worker-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.w-stat-label{font-size:0.6875rem;font-weight:700;color:var(--aw-muted);margin-bottom:0.125rem}
+.w-stat-val{font-size:0.8125rem;font-weight:700;color:var(--aw-ink)}
+
+.worker-tech-drawer{
+  display:none;
+  padding:0.875rem 1rem;
+  background:var(--aw-surface);
+  border-top:1px solid var(--aw-border);
+}
+.worker-tech-drawer.open{display:block}
+.tech-kv-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:0.625rem 1rem;
+}
+@media (max-width:640px){.tech-kv-grid{grid-template-columns:1fr}}
+.tech-kv-item{min-width:0}
+.tech-kv-label{font-size:0.7rem;font-weight:700;color:var(--aw-muted)}
+.tech-kv-value{
+  font-size:0.78rem;
+  color:var(--aw-ink);
+  word-break:break-all;
+  margin-top:0.1rem;
+}
+
+.worker-error-banner{
+  margin:0 1rem 0.875rem;
+  padding:0.625rem 0.75rem;
+  background:var(--aw-red-bg);
+  border:1px solid #FECACA;
+  border-radius:6px;
+  color:var(--aw-red-ink);
+  font-size:0.78rem;
+  font-weight:600;
+}
+.worker-actions-bar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:0.5rem;
+  flex-wrap:wrap;
+  padding:0.625rem 1rem;
+  border-top:1px solid var(--aw-border);
+  background:var(--aw-surface);
+}
+.worker-actions-group{display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap}
+
+/* Active Spaces */
+.spaces-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:0.75rem;
+  margin-bottom:0.875rem;
+}
+@media (max-width:767px){.spaces-grid{grid-template-columns:1fr}}
+.space-summary-tile{
+  border:1px solid var(--aw-border);
+  border-radius:var(--aw-radius-sm);
+  padding:0.875rem 1rem;
+  background:#FAFBFC;
+}
+.space-summary-head{display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.25rem}
+.space-summary-title{font-size:0.8125rem;font-weight:700;color:var(--aw-navy)}
+.space-summary-count{font-size:1.25rem;font-weight:800;color:var(--aw-navy)}
+.space-summary-desc{font-size:0.75rem;color:var(--aw-muted)}
+
+.public-rooms-list{display:flex;flex-direction:column;gap:0.5rem}
+.public-room-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:0.75rem;
+  flex-wrap:wrap;
+  padding:0.75rem 0.875rem;
+  border:1px solid var(--aw-border);
+  border-radius:var(--aw-radius-sm);
+  background:var(--aw-surface);
+}
 .public-room-main{min-width:0;flex:1}
-.public-room-name{font-size:0.9rem;font-weight:800;color:#000000}
-.public-room-topic{font-size:0.78rem;color:#475569;margin-top:0.1rem}
-.public-room-meta{display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap}
+.public-room-name{font-size:0.875rem;font-weight:700;color:var(--aw-navy)}
+.public-room-topic{font-size:0.75rem;color:var(--aw-muted);margin-top:0.1rem}
+.public-room-meta{
+  display:flex;
+  align-items:center;
+  gap:0.625rem;
+  font-size:0.75rem;
+  color:var(--aw-subtle);
+  flex-wrap:wrap;
+}
+
+/* Quick Actions Bar */
+.quick-actions-row{
+  display:flex;
+  align-items:center;
+  gap:0.625rem;
+  flex-wrap:wrap;
+}
+.quick-actions-row .btn{min-height:42px}
+.live-toggle-label{
+  margin-left:auto;
+  display:inline-flex;
+  align-items:center;
+  gap:0.45rem;
+  font-size:0.8125rem;
+  font-weight:600;
+  color:var(--aw-subtle);
+  cursor:pointer;
+}
+.live-toggle-label input{width:16px;height:16px;accent-color:var(--aw-navy);cursor:pointer}
+@media (max-width:640px){.live-toggle-label{margin-left:0;width:100%;padding-top:0.25rem}}
+
+/* Privacy Info Box */
+.info-callout{
+  display:flex;
+  align-items:flex-start;
+  gap:0.75rem;
+  background:var(--aw-info-bg);
+  border:1px solid var(--aw-info-border);
+  border-radius:var(--aw-radius);
+  padding:0.875rem 1rem;
+  color:var(--aw-info-ink);
+  font-size:0.8125rem;
+  line-height:1.5;
+}
+.info-callout svg{width:18px;height:18px;flex-shrink:0;margin-top:0.1rem}
+.info-callout strong{display:block;font-weight:800;margin-bottom:0.125rem}
+
+/* Filter Toolbar & Segmented Controls */
+.filter-toolbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:0.75rem;
+  flex-wrap:wrap;
+  margin-bottom:1rem;
+}
+.search-input-wrap{
+  position:relative;
+  flex:1;
+  min-width:210px;
+  max-width:340px;
+}
+.search-input-wrap svg{
+  position:absolute;
+  left:0.75rem;
+  top:50%;
+  transform:translateY(-50%);
+  width:16px;
+  height:16px;
+  color:var(--aw-muted);
+  pointer-events:none;
+}
+.search-input{
+  width:100%;
+  min-height:38px;
+  padding:0.4rem 0.75rem 0.4rem 2.25rem;
+  border:1px solid var(--aw-border-strong);
+  border-radius:var(--aw-radius-sm);
+  font-size:0.8125rem;
+  background:var(--aw-surface);
+  color:var(--aw-ink);
+}
+.search-input:focus{outline:none;border-color:var(--aw-navy)}
+
+.segmented-group{
+  display:inline-flex;
+  align-items:center;
+  gap:0.25rem;
+  padding:0.2rem;
+  background:var(--aw-surface-muted);
+  border-radius:var(--aw-radius-sm);
+  border:1px solid var(--aw-border);
+  flex-wrap:wrap;
+}
+.seg-btn{
+  min-height:30px;
+  padding:0.25rem 0.6875rem;
+  border-radius:6px;
+  font-size:0.75rem;
+  font-weight:600;
+  color:var(--aw-subtle);
+  white-space:nowrap;
+}
+.seg-btn:hover{color:var(--aw-navy)}
+.seg-btn.active{
+  background:var(--aw-surface);
+  color:var(--aw-navy);
+  font-weight:700;
+  border:1px solid var(--aw-border);
+}
+
+/* Analytics & Tables */
+.analytics-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:1rem;
+  margin-bottom:1rem;
+}
+@media (max-width:900px){.analytics-grid{grid-template-columns:1fr}}
+
+.dist-list{display:flex;flex-direction:column;gap:0.75rem}
+.dist-row{display:flex;flex-direction:column;gap:0.3rem}
+.dist-head{display:flex;align-items:center;justify-content:space-between;font-size:0.8125rem}
+.dist-label{font-weight:600;color:var(--aw-ink)}
+.dist-val{font-weight:700;color:var(--aw-navy)}
+
+.table-scroll{width:100%;overflow-x:auto}
+.data-table{width:100%;border-collapse:collapse;font-size:0.8125rem}
+.data-table th{
+  text-align:left;
+  padding:0.625rem 0.75rem;
+  font-size:0.72rem;
+  font-weight:700;
+  color:var(--aw-muted);
+  border-bottom:1px solid var(--aw-border);
+  white-space:nowrap;
+}
+.data-table td{
+  padding:0.6875rem 0.75rem;
+  border-bottom:1px solid var(--aw-border);
+  color:var(--aw-ink);
+  white-space:nowrap;
+}
+.data-table tbody tr:last-child td{border-bottom:none}
+.data-table tbody tr:hover{background:#FAFBFC}
+.data-table th.num,.data-table td.num{text-align:right}
+
+/* Settings Key-Value List */
+.settings-list{display:flex;flex-direction:column}
+.settings-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:1rem;
+  flex-wrap:wrap;
+  padding:0.875rem 0;
+  border-bottom:1px solid var(--aw-border);
+}
+.settings-row:first-child{padding-top:0}
+.settings-row:last-child{padding-bottom:0;border-bottom:none}
+.settings-key{font-size:0.875rem;font-weight:700;color:var(--aw-navy)}
+.settings-desc{font-size:0.78rem;color:var(--aw-muted);margin-top:0.125rem}
+.settings-val{font-size:0.8125rem;font-weight:700;color:var(--aw-ink)}
+
+/* Logs Table */
+.log-level{
+  display:inline-block;
+  font-size:0.6875rem;
+  font-weight:700;
+  padding:0.15rem 0.45rem;
+  border-radius:4px;
+}
+.log-level-info{background:var(--aw-surface-muted);color:var(--aw-subtle)}
+.log-level-ok{background:var(--aw-green-bg);color:var(--aw-green-ink)}
+.log-level-warn{background:var(--aw-amber-bg);color:var(--aw-amber-ink)}
+.log-level-error{background:var(--aw-red-bg);color:var(--aw-red-ink)}
+
+.empty-state{
+  border:1px dashed var(--aw-border-strong);
+  border-radius:var(--aw-radius-sm);
+  padding:1.75rem 1rem;
+  text-align:center;
+  color:var(--aw-muted);
+  font-size:0.8125rem;
+}
+
+/* Modal Dialog */
+.modal-backdrop{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(15,23,42,0.5);
+  z-index:60;
+  align-items:center;
+  justify-content:center;
+  padding:1rem;
+}
+.modal-backdrop.open{display:flex}
+.modal-dialog{
+  width:100%;
+  max-width:480px;
+  background:var(--aw-surface);
+  border:1px solid var(--aw-border);
+  border-top:3px solid var(--aw-yellow);
+  border-radius:var(--aw-radius);
+  padding:1.5rem;
+  max-height:90vh;
+  overflow-y:auto;
+}
+.modal-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:0.75rem;
+  margin-bottom:1rem;
+}
+.modal-title{font-size:1.125rem;font-weight:800;color:var(--aw-navy)}
+.modal-close{
+  width:36px;
+  height:36px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:6px;
+  color:var(--aw-subtle);
+}
+.modal-close:hover{background:var(--aw-surface-muted);color:var(--aw-navy)}
+.modal-actions{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:0.625rem;
+  margin-top:1.25rem;
+}
+
+/* View Panels */
+.view-panel{display:none}
+.view-panel.active{display:block}
 </style>
 </head>
 <body>
-<nav class="top-nav">
-  <div class="top-nav-inner">
-    <a href="/discussion/" class="brand" aria-label="AfriWidget Discussion">
-      <img src="/assets/afriwidget-logo.png" alt="AfriWidget" width="150" height="33" />
-    </a>
-    <div class="nav-right">
-      <a href="/discussion/" class="nav-link">Discussion Hub</a>
-      <a href="/discussion/random-connect/" class="nav-link">Random Connect</a>
-      <a href="/discussion/rooms/" class="nav-link">Rooms</a>
+
+<!-- ==================== AUTHENTICATION VIEW ==================== -->
+<section id="authSection" class="auth-shell" style="display:none">
+  <div class="auth-brand">
+    <img src="/assets/afriwidget-icon.png" alt="AfriWidget" width="40" height="40" />
+    <div class="auth-brand-text">
+      <div class="auth-brand-name">Afri<span>Widget</span></div>
+      <div class="auth-brand-sub">Discussion Infrastructure Admin</div>
     </div>
   </div>
-</nav>
 
-<main class="container">
-  <header class="page-header">
-    <span class="eyebrow">Cluster Control Plane</span>
-    <h1 class="page-title">Multi-Worker Network Management</h1>
-    <p class="page-sub">Register Cloudflare Workers across independent accounts, monitor live capacity, and balance Random Connect &amp; Discussion rooms automatically.</p>
-  </header>
+  <div id="setupCard" class="auth-card" style="display:none">
+    <h1 class="auth-title">First-Run Admin Setup</h1>
+    <p class="auth-sub">Create a management password to protect Worker registration and cluster telemetry endpoints. You can also configure <code>DISCUSSION_ADMIN_PASSWORD</code> in Cloudflare Pages.</p>
+    <form id="setupForm">
+      <div class="field">
+        <label for="setupPassword">Admin Password (min 10 characters)</label>
+        <input id="setupPassword" type="password" autocomplete="new-password" required minlength="10" maxlength="128" />
+      </div>
+      <div class="field">
+        <label for="setupPasswordConfirm">Confirm Password</label>
+        <input id="setupPasswordConfirm" type="password" autocomplete="new-password" required minlength="10" maxlength="128" />
+      </div>
+      <button type="submit" class="btn btn-navy" style="width:100%">Create Admin Password</button>
+      <div id="setupError" class="feedback-banner error" role="alert"></div>
+    </form>
+  </div>
 
-  <section id="authSection" class="auth-wrap" style="display:none">
-    <div id="setupCard" class="card card-accent" style="display:none">
-      <h2 class="auth-title">First-Run Admin Setup</h2>
-      <p class="auth-sub">Create a management password to protect Worker registration and monitoring endpoints. You can also manage access via <code>DISCUSSION_ADMIN_PASSWORD</code> in Cloudflare Pages.</p>
-      <form id="setupForm">
-        <div class="field">
-          <label for="setupPassword">Admin Password (min 10 chars)</label>
-          <input id="setupPassword" type="password" autocomplete="new-password" required minlength="10" maxlength="128" />
+  <div id="loginCard" class="auth-card" style="display:none">
+    <h1 class="auth-title">Admin Sign In</h1>
+    <p id="loginSourceHint" class="auth-sub">Sign in to manage registered Cloudflare Worker endpoints and cluster telemetry.</p>
+    <form id="loginForm">
+      <div class="field">
+        <label for="loginPassword">Admin Password</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" required />
+      </div>
+      <button type="submit" class="btn btn-navy" style="width:100%">Sign In to Control Plane</button>
+      <div id="loginError" class="feedback-banner error" role="alert"></div>
+    </form>
+  </div>
+
+  <div class="auth-footer-links">
+    <a href="/discussion/">Discussion Hub</a>
+    <span aria-hidden="true">·</span>
+    <a href="/discussion/random-connect/">Random Connect</a>
+    <span aria-hidden="true">·</span>
+    <a href="/discussion/rooms/">Rooms</a>
+  </div>
+</section>
+
+<!-- ==================== DASHBOARD SHELL ==================== -->
+<div id="dashboardSection" class="app-shell" style="display:none">
+  <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+  <aside id="adminSidebar" class="sidebar" aria-label="Admin navigation">
+    <div class="sidebar-brand">
+      <img src="/assets/afriwidget-icon.png" alt="AfriWidget" width="36" height="36" />
+      <div class="sidebar-brand-copy">
+        <div class="sidebar-brand-title">Afri<span>Widget</span></div>
+        <div class="sidebar-brand-sub">Admin Panel</div>
+      </div>
+      <button id="closeSidebarBtn" type="button" class="sidebar-close-btn" aria-label="Close navigation menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button type="button" class="sidebar-item active" data-nav-view="overview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+        <span>Dashboard</span>
+      </button>
+
+      <a href="/discussion/" class="sidebar-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Discussion Hub</span>
+        <svg class="sidebar-item-ext-hint" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+      </a>
+
+      <a href="/discussion/random-connect/" class="sidebar-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg>
+        <span>Random Connect</span>
+        <svg class="sidebar-item-ext-hint" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+      </a>
+
+      <a href="/discussion/rooms/" class="sidebar-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg>
+        <span>Rooms</span>
+        <svg class="sidebar-item-ext-hint" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+      </a>
+
+      <div class="sidebar-divider" role="separator"></div>
+
+      <button type="button" class="sidebar-item" data-nav-view="workers">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg>
+        <span>Worker Management</span>
+      </button>
+
+      <button type="button" class="sidebar-item" data-nav-view="analytics">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+        <span>Analytics</span>
+      </button>
+
+      <button type="button" class="sidebar-item" data-nav-view="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>System Settings</span>
+      </button>
+
+      <button type="button" class="sidebar-item" data-nav-view="logs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>
+        <span>Logs</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button id="logoutBtn" type="button" class="sidebar-item sidebar-item-logout">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+        <span>Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-workspace">
+    <!-- Mobile Top Bar -->
+    <header class="mobile-topbar">
+      <div class="mobile-topbar-left">
+        <button id="openSidebarBtn" type="button" class="mobile-menu-trigger" aria-label="Open navigation menu" aria-controls="adminSidebar" aria-expanded="false">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+        </button>
+        <div class="mobile-brand-compact">
+          <img src="/assets/afriwidget-icon.png" alt="AfriWidget" width="26" height="26" />
+          <span id="mobileSectionLabel" class="mobile-brand-title">AfriWidget Admin</span>
         </div>
-        <div class="field">
-          <label for="setupPasswordConfirm">Confirm Password</label>
-          <input id="setupPasswordConfirm" type="password" autocomplete="new-password" required minlength="10" maxlength="128" />
+      </div>
+      <span id="mobileHealthChip" class="status-chip status-online">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>Healthy</span>
+      </span>
+    </header>
+
+    <main class="workspace-inner">
+      <!-- Top Workspace Header -->
+      <div class="workspace-header">
+        <div>
+          <h1 id="workspaceHeading" class="workspace-title">Afri<span>Widget</span></h1>
+          <p id="workspaceSubheading" class="workspace-subtitle">Monitor and manage your discussion infrastructure.</p>
         </div>
-        <button type="submit" class="btn-primary" style="width:100%">Create Admin Password</button>
-        <div id="setupError" class="feedback-banner error" role="alert"></div>
-      </form>
-    </div>
-
-    <div id="loginCard" class="card card-accent" style="display:none">
-      <h2 class="auth-title">Admin Sign In</h2>
-      <p id="loginSourceHint" class="auth-sub">Sign in to manage registered Cloudflare Worker endpoints.</p>
-      <form id="loginForm">
-        <div class="field">
-          <label for="loginPassword">Admin Password</label>
-          <input id="loginPassword" type="password" autocomplete="current-password" required />
+        <div class="workspace-header-meta">
+          <span id="systemHealthBadge" class="status-chip status-online">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="systemHealthText">System Healthy</span>
+          </span>
+          <span id="monitoringStatusBadge" class="status-chip status-neutral">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="monitoringStatusText">Checking Monitoring...</span>
+          </span>
+          <span id="liveStreamBadge" class="stream-pill connecting">
+            <span class="stream-dot" aria-hidden="true"></span>
+            <span id="liveStreamText">Connecting Live Stream...</span>
+          </span>
+          <span id="lastScanText" class="header-timestamp tnum">Checking cluster status...</span>
         </div>
-        <button type="submit" class="btn-primary" style="width:100%">Sign In</button>
-        <div id="loginError" class="feedback-banner error" role="alert"></div>
-      </form>
-    </div>
-  </section>
+      </div>
 
-  <section id="dashboardSection" style="display:none">
-    <div id="secretWarningBanner" class="secret-warning" role="status" style="display:none"></div>
+      <div id="secretWarningBanner" class="secret-warning" role="status" style="display:none"></div>
+      <div id="actionFeedback" class="feedback-banner error" style="margin-top:0;margin-bottom:1rem" role="alert"></div>
 
-    <div class="privacy-note" role="note">
-      <strong>Privacy Notice:</strong> Live telemetry displays aggregated connection counts, session states, and active public spaces only. Private conversations, chat messages, WebRTC voice audio, Random Connect pairings, private room details, usernames, and user IP addresses are never sent to Admin.
-    </div>
+      <!-- ==================== VIEW 1: DASHBOARD OVERVIEW ==================== -->
+      <div id="view-overview" class="view-panel active section-stack">
+        <!-- Infrastructure Overview KPIs -->
+        <section aria-label="Infrastructure overview">
+          <div class="kpi-grid">
+            <div class="kpi-card accent-green">
+              <div class="kpi-icon-row">
+                <svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg>
+              </div>
+              <div id="statWorkersStatus" class="kpi-value tnum">0 / 0</div>
+              <div class="kpi-label">Healthy Workers</div>
+              <div id="statWorkersSub" class="kpi-sub tnum">0 online · 0 offline</div>
+            </div>
 
-    <div class="toolbar">
-      <div class="toolbar-left">
-        <span id="liveStreamBadge" class="stream-pill connecting">
-          <span class="stream-dot" aria-hidden="true"></span>
-          <span id="liveStreamText">Connecting Live Stream...</span>
-        </span>
-        <span id="lastScanText">Checking cluster status...</span>
-        <label class="auto-toggle">
-          <input id="autoRefreshToggle" type="checkbox" checked />
-          Live telemetry stream
-        </label>
-      </div>
-      <div class="toolbar-actions">
-        <button id="refreshBtn" type="button" class="btn-secondary">Refresh</button>
-        <button id="healthCheckBtn" type="button" class="btn-dark">Run Health Check</button>
-        <button id="logoutBtn" type="button" class="btn-secondary">Sign Out</button>
-      </div>
-    </div>
+            <div class="kpi-card accent-navy">
+              <div class="kpi-icon-row">
+                <svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </div>
+              <div id="statOnlineUsers" class="kpi-value tnum">0</div>
+              <div class="kpi-label">Online Users</div>
+              <div id="statOnlineUsersSub" class="kpi-sub tnum">0 in voice · 0 queued</div>
+            </div>
 
-    <div class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-label">Total Online Users</div>
-        <div id="statOnlineUsers" class="stat-value">0</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Healthy Workers</div>
-        <div id="statWorkersStatus" class="stat-value">0 / 0</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Cluster Capacity</div>
-        <div id="statCapacity" class="stat-value">0%</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Active Public Spaces</div>
-        <div id="statRooms" class="stat-value">0</div>
-      </div>
-    </div>
+            <div class="kpi-card accent-yellow">
+              <div class="kpi-icon-row">
+                <svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg>
+              </div>
+              <div id="statCapacity" class="kpi-value tnum">0%</div>
+              <div class="kpi-label">Cluster Capacity</div>
+              <div id="statCapacitySub" class="kpi-sub tnum">0 / 0 connections</div>
+            </div>
 
-    <div class="activity-strip" aria-label="Live user placement summary">
-      <div class="activity-box">
-        <div class="activity-label">In Lobby</div>
-        <div id="statLobbyUsers" class="activity-value">0</div>
-        <div class="activity-sub">Browsing / idle</div>
-      </div>
-      <div class="activity-box">
-        <div class="activity-label">Random Queue</div>
-        <div id="statQueuedUsers" class="activity-value">0</div>
-        <div class="activity-sub">Waiting to match</div>
-      </div>
-      <div class="activity-box">
-        <div class="activity-label">1-on-1 Sessions</div>
-        <div id="statRandomUsers" class="activity-value">0</div>
-        <div class="activity-sub">Random Connect calls</div>
-      </div>
-      <div class="activity-box">
-        <div class="activity-label">Public Lounge</div>
-        <div id="statPublicLoungeUsers" class="activity-value">0</div>
-        <div class="activity-sub">Open lounge users</div>
-      </div>
-      <div class="activity-box">
-        <div class="activity-label">Public Rooms</div>
-        <div id="statPublicCustomSummary" class="activity-value">0</div>
-        <div class="activity-sub">Open custom rooms</div>
-      </div>
-      <div class="activity-box">
-        <div class="activity-label">Private Rooms</div>
-        <div id="statPrivateRoomsSummary" class="activity-value">0</div>
-        <div class="activity-sub">Details hidden</div>
-      </div>
-      <div class="activity-box">
-        <div class="activity-label">Voice Active</div>
-        <div id="statVoiceUsers" class="activity-value">0</div>
-        <div class="activity-sub">Connected to audio</div>
-      </div>
-    </div>
-
-    <div class="layout-grid">
-      <section class="card card-accent">
-        <div class="section-heading">
-          <h2>Add Worker Node</h2>
-        </div>
-        <form id="addWorkerForm">
-          <div class="field">
-            <label for="workerUrlInput">Worker Endpoint URL</label>
-            <input id="workerUrlInput" type="url" placeholder="https://afriwidget-discussion-ws.acct.workers.dev" required />
+            <div class="kpi-card accent-navy">
+              <div class="kpi-icon-row">
+                <svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg>
+              </div>
+              <div id="statRooms" class="kpi-value tnum">1</div>
+              <div class="kpi-label">Active Public Spaces</div>
+              <div id="statRoomsSub" class="kpi-sub tnum">0 public · 0 lounge</div>
+            </div>
           </div>
-          <div class="field">
-            <label for="workerLabelInput">Display Label (optional)</label>
-            <input id="workerLabelInput" type="text" placeholder="e.g. Cloudflare Account 2" maxlength="64" />
-          </div>
-          <div class="field">
-            <label for="workerMaxConnInput">Max Concurrent Connections</label>
-            <input id="workerMaxConnInput" type="number" min="10" max="10000" value="250" />
-          </div>
-          <button id="addWorkerBtn" type="submit" class="btn-primary" style="width:100%">Verify &amp; Add Worker</button>
-          <div id="addWorkerFeedback" class="feedback-banner error" role="status"></div>
-        </form>
-        <p class="help-note">
-          Registration automatically verifies HTTPS validity, ECDSA P-256 cryptographic pairing, and Durable Object readiness across Cloudflare accounts before routing live users. Or configure optional <code>WORKER_2_URL</code>, <code>WORKER_3_URL</code>, ... in Pages environment settings.
-        </p>
-      </section>
-
-      <div>
-        <section>
-          <div class="section-heading">
-            <h2>Registered Workers</h2>
-            <span id="workersCountBadge" class="count-pill">0 nodes</span>
-          </div>
-          <div id="actionFeedback" class="feedback-banner error" style="margin-bottom:0.875rem;margin-top:0" role="alert"></div>
-          <div id="workersListContainer" class="workers-list"></div>
         </section>
 
-        <section class="card public-spaces-card">
-          <div class="section-heading">
-            <h2>Active Public Spaces</h2>
-            <span id="publicSpacesBadge" class="count-pill">0 open</span>
+        <!-- Cluster Health -->
+        <section class="card" aria-labelledby="clusterHealthHeading">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+              <h2 id="clusterHealthHeading" class="card-title">Cluster Health</h2>
+            </div>
+            <span id="clusterOperationalBadge" class="status-chip status-online">
+              <span id="clusterOperationalText">All Systems Operational</span>
+            </span>
           </div>
+
+          <div class="health-metric-row">
+            <div class="health-metric-head">
+              <span class="health-metric-label">Worker availability</span>
+              <span id="healthAvailabilityLabel" class="health-metric-val tnum">0 of 0 online</span>
+            </div>
+            <div class="progress-track">
+              <div id="healthAvailabilityBar" class="progress-fill" style="width:0%"></div>
+            </div>
+          </div>
+
+          <div class="health-metric-row">
+            <div class="health-metric-head">
+              <span class="health-metric-label">Connection capacity</span>
+              <span id="healthCapacityLabel" class="health-metric-val neutral tnum">0 / 0 active (0%)</span>
+            </div>
+            <div class="progress-track">
+              <div id="healthCapacityBar" class="progress-fill navy" style="width:0%"></div>
+            </div>
+          </div>
+
+          <div class="meta-inline-row tnum">
+            <span>Mode: <strong id="healthClusterMode">Single Primary Node</strong></span>
+            <span aria-hidden="true">·</span>
+            <span>Lobby: <strong id="statLobbyUsers">0</strong></span>
+            <span aria-hidden="true">·</span>
+            <span>Random Queue: <strong id="statQueuedUsers">0</strong></span>
+            <span aria-hidden="true">·</span>
+            <span>1-on-1 Sessions: <strong id="statRandomSessions">0</strong> (<strong id="statRandomUsers">0</strong> users)</span>
+            <span aria-hidden="true">·</span>
+            <span>Voice Active: <strong id="statVoiceUsers">0</strong></span>
+            <span aria-hidden="true">·</span>
+            <span>Text Chats: <strong id="statTextChats">0</strong></span>
+            <span aria-hidden="true">·</span>
+            <span>Requests: <strong id="statTotalRequests">0</strong></span>
+            <span aria-hidden="true">·</span>
+            <span>Errors / Failed: <strong id="statTotalErrors">0</strong></span>
+          </div>
+        </section>
+
+        <!-- Worker Nodes Overview -->
+        <section class="card" aria-labelledby="overviewWorkersHeading">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg>
+              <h2 id="overviewWorkersHeading" class="card-title">Worker Nodes</h2>
+            </div>
+            <button id="manageWorkersNavBtn" type="button" class="card-link-btn">
+              <span>Manage Workers</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </button>
+          </div>
+          <div id="overviewWorkersList" class="worker-list"></div>
+        </section>
+
+        <!-- Active Spaces -->
+        <section class="card" aria-labelledby="activeSpacesHeading">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg>
+              <h2 id="activeSpacesHeading" class="card-title">Active Spaces</h2>
+            </div>
+            <span id="publicSpacesBadge" class="status-chip status-neutral tnum">1 open space</span>
+          </div>
+
+          <div class="spaces-grid">
+            <div class="space-summary-tile">
+              <div class="space-summary-head">
+                <span class="space-summary-title">Public Lounge</span>
+                <span class="status-chip status-online">Always Open</span>
+              </div>
+              <div id="statPublicLoungeUsers" class="space-summary-count tnum">0</div>
+              <div class="space-summary-desc">Active users in global lounge</div>
+            </div>
+
+            <div class="space-summary-tile">
+              <div class="space-summary-head">
+                <span class="space-summary-title">Public Rooms</span>
+                <span class="status-chip status-neutral">Directory</span>
+              </div>
+              <div id="statPublicCustomSummary" class="space-summary-count tnum">0</div>
+              <div id="statPublicCustomUsersSub" class="space-summary-desc tnum">0 active members</div>
+            </div>
+
+            <div class="space-summary-tile">
+              <div class="space-summary-head">
+                <span class="space-summary-title">Private Rooms</span>
+                <span class="status-chip status-neutral">Protected</span>
+              </div>
+              <div id="statPrivateRoomsSummary" class="space-summary-count tnum">0</div>
+              <div id="statPrivateUsersSub" class="space-summary-desc tnum">0 members · Details hidden</div>
+            </div>
+          </div>
+
           <div id="publicRoomsListContainer" class="public-rooms-list"></div>
         </section>
+
+        <!-- Quick Actions -->
+        <section class="card" aria-labelledby="quickActionsHeading">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg class="card-title-icon accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <h2 id="quickActionsHeading" class="card-title">Quick Actions</h2>
+            </div>
+          </div>
+          <div class="quick-actions-row">
+            <button id="openAddWorkerModalBtn" type="button" class="btn btn-navy">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+              <span>Add Worker</span>
+            </button>
+            <button id="healthCheckBtn" type="button" class="btn btn-outline">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+              <span>Health Check</span>
+            </button>
+            <button id="refreshBtn" type="button" class="btn btn-outline">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+              <span>Refresh Status</span>
+            </button>
+            <label class="live-toggle-label">
+              <input id="autoRefreshToggle" type="checkbox" checked />
+              <span>Live telemetry stream</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Privacy & Panel Info -->
+        <aside class="info-callout" role="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          <div>
+            <strong>About This Panel &amp; Privacy Boundary</strong>
+            <span>Live telemetry displays aggregated connection counts, session states, and active public spaces only. Private conversations, chat messages, WebRTC voice audio, Random Connect pairings, private room details, usernames, and user IP addresses are never sent to Admin.</span>
+          </div>
+        </aside>
       </div>
+
+      <!-- ==================== VIEW 2: WORKER MANAGEMENT ==================== -->
+      <div id="view-workers" class="view-panel section-stack">
+        <div class="card">
+          <div class="card-header" style="margin-bottom:1rem">
+            <div class="card-title-group">
+              <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg>
+              <h2 class="card-title">Registered Worker Nodes</h2>
+              <span id="workersCountBadge" class="status-chip status-neutral tnum">0 nodes</span>
+            </div>
+            <div class="worker-actions-group">
+              <button id="workersViewHealthBtn" type="button" class="btn btn-outline btn-sm">Run Health Check</button>
+              <button id="workersViewRefreshBtn" type="button" class="btn btn-outline btn-sm">Refresh</button>
+              <button id="workersViewAddBtn" type="button" class="btn btn-navy btn-sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                <span>Add Worker</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="filter-toolbar">
+            <div class="search-input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="workerSearchInput" type="search" class="search-input" placeholder="Search by worker label, ID, or URL..." aria-label="Search workers" />
+            </div>
+            <div class="segmented-group" role="group" aria-label="Filter workers by status">
+              <button type="button" class="seg-btn active" data-worker-filter="all">All</button>
+              <button type="button" class="seg-btn" data-worker-filter="online">Online</button>
+              <button type="button" class="seg-btn" data-worker-filter="degraded">Degraded</button>
+              <button type="button" class="seg-btn" data-worker-filter="offline">Offline</button>
+            </div>
+          </div>
+
+          <div id="workersListContainer" class="worker-list"></div>
+        </div>
+      </div>
+
+      <!-- ==================== VIEW 3: ANALYTICS ==================== -->
+      <div id="view-analytics" class="view-panel section-stack">
+        <div class="analytics-grid">
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+                <h2 class="card-title">Live User Placement Distribution</h2>
+              </div>
+              <span id="analyticsTotalBadge" class="status-chip status-neutral tnum">0 total</span>
+            </div>
+            <div id="analyticsDistributionList" class="dist-list"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg>
+                <h2 class="card-title">Voice &amp; Room Utilization</h2>
+              </div>
+            </div>
+            <div id="analyticsSummaryMetrics" class="dist-list"></div>
+          </section>
+        </div>
+
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Per-Node Telemetry Breakdown</h2>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Worker Node</th>
+                  <th>Status</th>
+                  <th>Monitoring</th>
+                  <th class="num">Connections</th>
+                  <th class="num">Capacity</th>
+                  <th class="num">Lobby</th>
+                  <th class="num">Queue</th>
+                  <th class="num">1-on-1</th>
+                  <th class="num">Pub / Priv</th>
+                  <th class="num">Voice</th>
+                  <th class="num">Text</th>
+                  <th class="num">Requests</th>
+                  <th class="num">Errors</th>
+                  <th class="num">Uptime</th>
+                  <th class="num">Latency</th>
+                  <th class="num">Last Heartbeat</th>
+                </tr>
+              </thead>
+              <tbody id="analyticsWorkersTbody" class="tnum"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- ==================== VIEW 4: SYSTEM SETTINGS ==================== -->
+      <div id="view-settings" class="view-panel section-stack">
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+              <h2 class="card-title">Cluster Configuration &amp; Security</h2>
+            </div>
+            <button id="settingsHealthBtn" type="button" class="btn btn-outline btn-sm">Verify Cluster Health</button>
+          </div>
+          <div class="settings-list">
+            <div class="settings-row">
+              <div>
+                <div class="settings-key">Admin Authentication Source</div>
+                <div class="settings-desc">Controlled by environment variable or first-run PBKDF2 setup password.</div>
+              </div>
+              <div id="settingAuthSource" class="settings-val mono">—</div>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="settings-key">Worker Pairing &amp; Transport Security</div>
+                <div class="settings-desc">Cryptographic handshake and signed request verification across nodes.</div>
+              </div>
+              <div id="settingClusterAuthMode" class="settings-val mono">auto-ecdsa-hmac</div>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="settings-key">Cluster Routing Topology</div>
+                <div class="settings-desc">Balances Discussion &amp; Random Connect WebSocket traffic across healthy Workers.</div>
+              </div>
+              <div id="settingClusterMode" class="settings-val">Single Primary Node</div>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="settings-key">Live Telemetry Transport</div>
+                <div class="settings-desc">WebSocket push stream (/ws/discussion-admin) with 10s HTTP polling fallback.</div>
+              </div>
+              <div id="settingStreamMode" class="settings-val">Connecting...</div>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="settings-key">Environment Worker Provisioning</div>
+                <div class="settings-desc">Optional Cloudflare Pages / Node environment variables for static node binding.</div>
+              </div>
+              <div class="settings-val mono">WORKER_1_URL, WORKER_2_URL...</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="info-callout" role="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <div>
+            <strong>Zero-Content Telemetry Policy</strong>
+            <span>This control plane has no access to chat message bodies, WebRTC audio media, participant usernames, private room names/topics, invite codes, or client IP logs.</span>
+          </div>
+        </section>
+      </div>
+
+      <!-- ==================== VIEW 5: LOGS & MONITORING ==================== -->
+      <div id="view-logs" class="view-panel section-stack">
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>
+              <h2 class="card-title">Operational Events &amp; Probe Logs</h2>
+            </div>
+            <button id="clearLogsBtn" type="button" class="btn btn-outline btn-sm">Clear Session Log</button>
+          </div>
+
+          <div class="filter-toolbar">
+            <div class="search-input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="logSearchInput" type="search" class="search-input" placeholder="Filter events by message or worker..." aria-label="Filter logs" />
+            </div>
+            <div class="segmented-group" role="group" aria-label="Filter logs by category">
+              <button type="button" class="seg-btn active" data-log-filter="all">All</button>
+              <button type="button" class="seg-btn" data-log-filter="health">Health</button>
+              <button type="button" class="seg-btn" data-log-filter="workers">Workers</button>
+              <button type="button" class="seg-btn" data-log-filter="stream">Stream</button>
+              <button type="button" class="seg-btn" data-log-filter="error">Errors</button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Category</th>
+                  <th>Level</th>
+                  <th>Event Details</th>
+                </tr>
+              </thead>
+              <tbody id="logsTableBody"></tbody>
+            </table>
+          </div>
+          <div id="logsEmptyState" class="empty-state" style="display:none;margin-top:0.75rem">No operational events match the current filter.</div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ==================== ADD / EDIT WORKER MODAL ==================== -->
+<div id="workerModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="workerModalTitle">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h2 id="workerModalTitle" class="modal-title">Add Worker Node</h2>
+      <button id="closeWorkerModalBtn" type="button" class="modal-close" aria-label="Close dialog">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
     </div>
-  </section>
-</main>
+
+    <form id="addWorkerForm">
+      <div class="field">
+        <label for="workerUrlInput">Worker Endpoint URL</label>
+        <input id="workerUrlInput" type="url" placeholder="https://afriwidget-discussion-ws.acct.workers.dev" required />
+        <div class="field-hint">HTTPS URL of the deployed Cloudflare Worker running Durable Objects.</div>
+      </div>
+
+      <div class="field">
+        <label for="workerLabelInput">Display Label (optional)</label>
+        <input id="workerLabelInput" type="text" placeholder="e.g. Cloudflare Account 2" maxlength="64" />
+      </div>
+
+      <div class="field">
+        <label for="workerMaxConnInput">Max Concurrent Connections</label>
+        <input id="workerMaxConnInput" type="number" min="10" max="10000" value="250" required />
+      </div>
+
+      <p id="workerModalNote" class="field-hint">
+        Registration automatically verifies HTTPS validity, ECDSA P-256 cryptographic pairing, and Durable Object readiness before routing live users.
+      </p>
+
+      <div id="addWorkerFeedback" class="feedback-banner error" role="status"></div>
+
+      <div class="modal-actions">
+        <button id="cancelWorkerModalBtn" type="button" class="btn btn-outline">Cancel</button>
+        <button id="addWorkerBtn" type="submit" class="btn btn-navy">Verify &amp; Add Worker</button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <script src="/discussion/admin/admin.js"></script>
 </body>

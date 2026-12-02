@@ -29,6 +29,7 @@ import {
   sanitizeParticipantKey,
   sanitizeWorkerLabel,
   selectWorkerCandidates,
+  sha256Hex,
   signEcdsaPayload,
   signedWorkerFetch,
   verifyAdminToken,
@@ -56,10 +57,25 @@ const DEFAULT_STUN_URLS = [
   'stun:stun1.l.google.com:19302'
 ];
 const HEARTBEAT_STALE_MS = 40000;
+const EDGE_HEARTBEAT_INTERVAL_MS = 15000;
 const HEALTH_ALARM_ONLINE_MS = 35000;
 const HEALTH_ALARM_OFFLINE_MS = 30000;
 const HEALTH_ALARM_MAX_MS = 120000;
 let runtimeProcessCap = null;
+function sanitizeSessionHashList(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const item of list) {
+    if (typeof item !== 'string') continue;
+    const clean = item.trim().toLowerCase();
+    if (!/^[0-9a-f]{8,32}$/.test(clean) || seen.has(clean)) continue;
+    seen.add(clean);
+    out.push(clean);
+    if (out.length >= 500) break;
+  }
+  return out;
+}
 function getRuntimeProcessCap() {
   if (!runtimeProcessCap) {
     runtimeProcessCap = randomHex(24);
@@ -216,6 +232,10 @@ export class DiscussionHub extends DurableObject {
     this.storageQuotaExceeded = false;
 
     // Edge Hub state
+    this.startedAt = Date.now();
+    this.requestsHandled = 0;
+    this.errorCount = 0;
+    this.failedConnections = 0;
     this.clients = new Map();
     this.ipConnectionCounts = new Map();
     this.rooms = new Map();
@@ -691,6 +711,17 @@ export class DiscussionHub extends DurableObject {
         return;
       }
 
+      const savedStartedAt = Number(this.getMeta('started_at') || 0);
+      if (savedStartedAt > 0) {
+        this.startedAt = savedStartedAt;
+      } else {
+        this.startedAt = Date.now();
+        this.setMeta('started_at', String(this.startedAt));
+      }
+      this.requestsHandled = Number(this.getMeta('requests_handled') || 0) || 0;
+      this.errorCount = Number(this.getMeta('error_count') || 0) || 0;
+      this.failedConnections = Number(this.getMeta('failed_connections') || 0) || 0;
+
       // Default / edge tables
       this.initEdgeTables();
       this.rehydrateEdgeState(existingSockets);
@@ -733,6 +764,12 @@ export class DiscussionHub extends DurableObject {
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS worker_session_refs (
+        worker_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        session_hash TEXT NOT NULL,
+        PRIMARY KEY (worker_id, kind, session_hash)
+      );
       CREATE TABLE IF NOT EXISTS room_directory (
         room_id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
@@ -766,7 +803,17 @@ export class DiscussionHub extends DurableObject {
       'custom_private_clients INTEGER NOT NULL DEFAULT 0',
       'public_custom_rooms_count INTEGER NOT NULL DEFAULT 0',
       'private_rooms_count INTEGER NOT NULL DEFAULT 0',
-      'voice_joined_count INTEGER NOT NULL DEFAULT 0'
+      'voice_joined_count INTEGER NOT NULL DEFAULT 0',
+      'started_at INTEGER NOT NULL DEFAULT 0',
+      'uptime_ms INTEGER NOT NULL DEFAULT 0',
+      'requests_handled INTEGER NOT NULL DEFAULT 0',
+      'worker_error_count INTEGER NOT NULL DEFAULT 0',
+      'probe_error_count INTEGER NOT NULL DEFAULT 0',
+      'error_count INTEGER NOT NULL DEFAULT 0',
+      'failed_connections INTEGER NOT NULL DEFAULT 0',
+      'active_random_sessions INTEGER NOT NULL DEFAULT 0',
+      'text_conversations_count INTEGER NOT NULL DEFAULT 0',
+      'last_telemetry_at INTEGER NOT NULL DEFAULT 0'
     ];
     for (const colDef of telemetryColumns) {
       try {
@@ -992,6 +1039,7 @@ export class DiscussionHub extends DurableObject {
         muted: meta.muted !== false,
         hostMuted: Boolean(meta.hostMuted),
         speaking: false,
+        textChatActive: Boolean(meta.textChatActive),
         joinedAt: meta.joinedAt || Date.now(),
         createRoomTimestamps: [],
         signalTimestamps: []
@@ -1096,6 +1144,22 @@ export class DiscussionHub extends DurableObject {
     return this.nodeConfig.workerId === 'local-primary' && !this.nodeConfig.coordinatorUrl;
   }
 
+  persistEdgeCounters() {
+    try {
+      this.setMeta('requests_handled', String(this.requestsHandled));
+      this.setMeta('error_count', String(this.errorCount));
+      this.setMeta('failed_connections', String(this.failedConnections));
+    } catch {
+      // ignore meta write errors
+    }
+  }
+
+  recordEdgeError(isConnectionFailure = false) {
+    this.errorCount += 1;
+    if (isConnectionFailure) this.failedConnections += 1;
+    this.persistEdgeCounters();
+  }
+
   async callCoordinatorDo(doName, path, method = 'POST', body = null, senderWorkerId = null) {
     const sender = senderWorkerId || this.nodeConfig.workerId || 'local-primary';
     const bodyText = body !== null && body !== undefined && method !== 'GET' ? JSON.stringify(body) : '';
@@ -1104,15 +1168,23 @@ export class DiscussionHub extends DurableObject {
     // External Workers talk to Coordinator via HTTPS; local-primary can invoke Coordinator DO directly in-process
     if (coordUrl && !this.isPrimaryNode()) {
       const secret = this.getPrimaryClusterSecret();
-      const response = await signedWorkerFetch(coordUrl, path, {
-        method,
-        body: bodyText || undefined,
-        secret,
-        senderId: sender,
-        timeoutMs: 6500
-      });
-      const data = await response.json().catch(() => ({}));
-      return { ok: response.ok, status: response.status, data };
+      try {
+        const response = await signedWorkerFetch(coordUrl, path, {
+          method,
+          body: bodyText || undefined,
+          secret,
+          senderId: sender,
+          timeoutMs: 6500
+        });
+        if (!response.ok && response.status >= 500) {
+          this.recordEdgeError(true);
+        }
+        const data = await response.json().catch(() => ({}));
+        return { ok: response.ok, status: response.status, data };
+      } catch (err) {
+        this.recordEdgeError(true);
+        return { ok: false, status: 503, data: { error: err && err.message ? err.message : 'Coordinator unreachable', code: 'COORDINATOR_UNREACHABLE' } };
+      }
     }
 
     await this.syncPrimaryClusterKeysIfNeeded();
@@ -1195,15 +1267,23 @@ export class DiscussionHub extends DurableObject {
 
     await this.syncPrimaryClusterKeysIfNeeded();
     const secret = this.getPrimaryClusterSecret();
-    const res = await signedWorkerFetch(targetWorkerUrl, path, {
-      method,
-      body,
-      secret,
-      senderId: this.nodeConfig.workerId,
-      timeoutMs: 6000
-    });
-    const data = await res.json().catch(() => ({}));
-    return { ok: res.ok, status: res.status, data };
+    try {
+      const res = await signedWorkerFetch(targetWorkerUrl, path, {
+        method,
+        body,
+        secret,
+        senderId: this.nodeConfig.workerId,
+        timeoutMs: 6000
+      });
+      if (!res.ok && res.status >= 500) {
+        this.recordEdgeError(true);
+      }
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok, status: res.status, data };
+    } catch (err) {
+      this.recordEdgeError(true);
+      return { ok: false, status: 503, data: { error: err && err.message ? err.message : 'Peer Worker unreachable', code: 'PEER_UNREACHABLE' } };
+    }
   }
 
   isAdminWatchActive(now = Date.now()) {
@@ -1221,7 +1301,7 @@ export class DiscussionHub extends DurableObject {
     }
   }
 
-  getEdgeTelemetrySnapshot() {
+  async getEdgeTelemetrySnapshot() {
     let lobbyCount = 0;
     let queuedCount = 0;
     let publicRoomLocalCount = 0;
@@ -1230,9 +1310,14 @@ export class DiscussionHub extends DurableObject {
     let customPublicClients = 0;
     let customPrivateClients = 0;
     let voiceJoinedCount = 0;
+    const randomRoomIdsToHash = new Set();
+    const textRoomIdsToHash = new Set();
 
     for (const c of this.clients.values()) {
       if (c.voiceJoined) voiceJoinedCount += 1;
+      if (c.roomId && c.textChatActive) {
+        textRoomIdsToHash.add(c.roomId);
+      }
       if (!c.roomId) {
         if (c.inRandomQueue) queuedCount += 1;
         else lobbyCount += 1;
@@ -1244,6 +1329,7 @@ export class DiscussionHub extends DurableObject {
       }
       if (c.remoteMode === 'random') {
         randomSessionCount += 1;
+        randomRoomIdsToHash.add(c.roomId);
         continue;
       }
       if (c.remoteMode === 'custom') {
@@ -1257,6 +1343,7 @@ export class DiscussionHub extends DurableObject {
       const localRoom = this.rooms.get(c.roomId);
       if (localRoom && localRoom.mode === 'random') {
         randomSessionCount += 1;
+        randomRoomIdsToHash.add(c.roomId);
       } else if (localRoom && localRoom.mode === 'custom') {
         customClientCount += 1;
         if (localRoom.access === 'public') customPublicClients += 1;
@@ -1292,13 +1379,28 @@ export class DiscussionHub extends DurableObject {
       }
     }
 
+    const randomRoomHashes = await Promise.all(
+      Array.from(randomRoomIdsToHash).map(async (id) => (await sha256Hex(id)).slice(0, 16))
+    );
+    const textSessionHashes = await Promise.all(
+      Array.from(textRoomIdsToHash).map(async (id) => (await sha256Hex(id)).slice(0, 16))
+    );
+    const now = Date.now();
+
     return {
+      startedAt: this.startedAt,
+      uptimeMs: Math.max(0, now - this.startedAt),
+      requestsHandled: this.requestsHandled,
+      errorCount: this.errorCount,
+      failedConnections: this.failedConnections,
       connections: this.clients.size,
       maxConnections: MAX_CONNECTIONS,
       lobbyCount,
       queuedCount,
       publicRoomLocalCount,
       randomSessionCount,
+      activeRandomSessions: randomRoomHashes.length,
+      randomRoomHashes,
       customClientCount,
       customPublicClients,
       customPrivateClients,
@@ -1306,8 +1408,23 @@ export class DiscussionHub extends DurableObject {
       publicCustomRoomsCount,
       privateRoomsCount,
       voiceJoinedCount,
+      textConversationsCount: textSessionHashes.length,
+      textSessionHashes,
       localCustomRooms
     };
+  }
+
+  async scheduleEdgeHeartbeatAlarm() {
+    if (this.role !== 'edge') return;
+    try {
+      if (this.isCoordinatedMode() && (this.clients.size > 0 || this.isAdminWatchActive())) {
+        await this.ctx.storage.setAlarm(Date.now() + EDGE_HEARTBEAT_INTERVAL_MS);
+      } else {
+        await this.ctx.storage.deleteAlarm();
+      }
+    } catch {
+      // ignore alarm scheduling failures
+    }
   }
 
   scheduleHeartbeat(immediate = false) {
@@ -1330,6 +1447,7 @@ export class DiscussionHub extends DurableObject {
           this.heartbeatDirty = false;
           await this.sendHeartbeatNow();
         } while (this.heartbeatDirty && (this.isCoordinatedMode() || this.isAdminWatchActive()));
+        await this.scheduleEdgeHeartbeatAlarm();
       } finally {
         this.heartbeatInFlight = null;
       }
@@ -1343,11 +1461,17 @@ export class DiscussionHub extends DurableObject {
     if (!this.isCoordinatedMode() && !adminWatching) return;
     try {
       this.lastHeartbeatSentAt = Date.now();
-      const snap = this.getEdgeTelemetrySnapshot();
+      this.persistEdgeCounters();
+      const snap = await this.getEdgeTelemetrySnapshot();
       const res = await this.callCoordinatorDo('coord:registry', '/internal/coord/heartbeat', 'POST', {
         telemetryVersion: 2,
         workerId: this.nodeConfig.workerId,
         workerUrl: this.nodeConfig.selfWorkerUrl,
+        startedAt: snap.startedAt,
+        uptimeMs: snap.uptimeMs,
+        requestsHandled: snap.requestsHandled,
+        errorCount: snap.errorCount,
+        failedConnections: snap.failedConnections,
         activeConnections: snap.connections,
         maxConnections: snap.maxConnections,
         roomsCount: snap.roomsCount,
@@ -1355,12 +1479,16 @@ export class DiscussionHub extends DurableObject {
         queueLength: snap.queuedCount,
         lobbyCount: snap.lobbyCount,
         randomSessionCount: snap.randomSessionCount,
+        activeRandomSessions: snap.activeRandomSessions,
+        randomRoomHashes: snap.randomRoomHashes,
         customClientCount: snap.customClientCount,
         customPublicClients: snap.customPublicClients,
         customPrivateClients: snap.customPrivateClients,
         publicCustomRoomsCount: snap.publicCustomRoomsCount,
         privateRoomsCount: snap.privateRoomsCount,
         voiceJoinedCount: snap.voiceJoinedCount,
+        textConversationsCount: snap.textConversationsCount,
+        textSessionHashes: snap.textSessionHashes,
         quotaWarning: this.storageQuotaExceeded,
         customRooms: snap.localCustomRooms
       });
@@ -1456,6 +1584,7 @@ export class DiscussionHub extends DurableObject {
         micActive: Boolean(client.micActive),
         muted: Boolean(client.muted),
         hostMuted: Boolean(client.hostMuted),
+        textChatActive: Boolean(client.textChatActive),
         joinedAt: client.joinedAt
       });
     } catch {
@@ -1773,6 +1902,7 @@ export class DiscussionHub extends DurableObject {
     client.muted = true;
     client.hostMuted = false;
     client.speaking = false;
+    client.textChatActive = false;
     this.saveClientAttachment(client);
 
     // Handle remote room leave cleanly
@@ -1969,6 +2099,7 @@ export class DiscussionHub extends DurableObject {
     client.muted = true;
     client.hostMuted = false;
     client.speaking = false;
+    client.textChatActive = false;
     client.joinedAt = Date.now();
     this.saveClientAttachment(client);
 
@@ -2031,6 +2162,7 @@ export class DiscussionHub extends DurableObject {
     client.muted = true;
     client.hostMuted = false;
     client.speaking = false;
+    client.textChatActive = false;
     client.joinedAt = now;
     this.saveClientAttachment(client);
 
@@ -2117,6 +2249,7 @@ export class DiscussionHub extends DurableObject {
     client.muted = true;
     client.hostMuted = false;
     client.speaking = false;
+    client.textChatActive = false;
     client.joinedAt = participant.joinedAt;
     this.saveClientAttachment(client);
 
@@ -2232,6 +2365,7 @@ export class DiscussionHub extends DurableObject {
         c.muted = true;
         c.hostMuted = false;
         c.speaking = false;
+        c.textChatActive = false;
         c.joinedAt = now;
         this.saveClientAttachment(c);
         room.participants.set(c.id, this.buildParticipantFromClient(c, DEFAULT_RANDOM_USERNAME));
@@ -2350,6 +2484,7 @@ export class DiscussionHub extends DurableObject {
         client.muted = true;
         client.hostMuted = false;
         client.speaking = false;
+        client.textChatActive = false;
         client.joinedAt = Date.now();
 
         if (allSameWorker && this.rooms.has(snap.id)) {
@@ -2453,6 +2588,11 @@ export class DiscussionHub extends DurableObject {
       return;
     }
 
+    this.requestsHandled += 1;
+    if (this.requestsHandled % 20 === 0) {
+      this.persistEdgeCounters();
+    }
+
     if (this.isCoordinatedMode() && Date.now() - this.lastHeartbeatSentAt > 25000) {
       this.ctx.waitUntil(this.sendHeartbeatNow());
     }
@@ -2460,6 +2600,17 @@ export class DiscussionHub extends DurableObject {
     switch (msg.type) {
       case 'ping': {
         this.send(client.ws, { type: 'pong', ts: Date.now() });
+        return;
+      }
+
+      case 'chat:active': {
+        if (!client.roomId) return;
+        const nextActive = msg.active !== false;
+        if (client.textChatActive !== nextActive) {
+          client.textChatActive = nextActive;
+          this.saveClientAttachment(client);
+          this.scheduleHeartbeat();
+        }
         return;
       }
 
@@ -2699,7 +2850,7 @@ export class DiscussionHub extends DurableObject {
             action: 'voice:state',
             ...patch
           });
-          if (patch.voiceJoined !== undefined && this.isAdminWatchActive()) this.scheduleHeartbeat();
+          if (patch.voiceJoined !== undefined) this.scheduleHeartbeat();
           return;
         }
 
@@ -2710,7 +2861,7 @@ export class DiscussionHub extends DurableObject {
             action: 'voice:state',
             ...patch
           });
-          if (patch.voiceJoined !== undefined && this.isAdminWatchActive()) this.scheduleHeartbeat();
+          if (patch.voiceJoined !== undefined) this.scheduleHeartbeat();
           return;
         }
 
@@ -2734,7 +2885,7 @@ export class DiscussionHub extends DurableObject {
               }
             }
           }
-          if (patch.voiceJoined !== undefined && this.isAdminWatchActive()) this.scheduleHeartbeat();
+          if (patch.voiceJoined !== undefined) this.scheduleHeartbeat();
           return;
         }
 
@@ -2753,7 +2904,7 @@ export class DiscussionHub extends DurableObject {
           roomId: room.id,
           participant: this.serializeParticipant(participant)
         });
-        if (patch.voiceJoined !== undefined && this.isAdminWatchActive()) {
+        if (patch.voiceJoined !== undefined) {
           this.scheduleHeartbeat();
         }
         return;
@@ -3008,6 +3159,7 @@ export class DiscussionHub extends DurableObject {
         memberClient.muted = true;
         memberClient.hostMuted = false;
         memberClient.speaking = false;
+        memberClient.textChatActive = false;
         this.saveClientAttachment(memberClient);
         this.send(memberClient.ws, {
           type: 'room:closed',
@@ -3148,6 +3300,7 @@ export class DiscussionHub extends DurableObject {
   }
 
   async handleEdgeInternalRequest(request, url) {
+    this.requestsHandled += 1;
     const { text, json: body } = await readJsonBody(request);
     const auth = await this.verifyInternalCaller(request, text, false);
 
@@ -3291,6 +3444,7 @@ export class DiscussionHub extends DurableObject {
         this.scheduleHeartbeat(true);
       }
 
+      const snap = await this.getEdgeTelemetrySnapshot();
       return jsonResponse({
         ok: true,
         challengeEcho: body.challenge,
@@ -3299,25 +3453,31 @@ export class DiscussionHub extends DurableObject {
         workerProofSig,
         workerId: this.nodeConfig.workerId,
         instanceId: this.instanceId,
-        health: (() => {
-          const snap = this.getEdgeTelemetrySnapshot();
-          return {
-            connections: snap.connections,
-            maxConnections: snap.maxConnections,
-            rooms: snap.roomsCount,
-            queueLength: snap.queuedCount,
-            publicRoomLocalCount: snap.publicRoomLocalCount,
-            lobbyCount: snap.lobbyCount,
-            randomSessionCount: snap.randomSessionCount,
-            customClientCount: snap.customClientCount,
-            customPublicClients: snap.customPublicClients,
-            customPrivateClients: snap.customPrivateClients,
-            publicCustomRoomsCount: snap.publicCustomRoomsCount,
-            privateRoomsCount: snap.privateRoomsCount,
-            voiceJoinedCount: snap.voiceJoinedCount,
-            storageQuotaExceeded: this.storageQuotaExceeded
-          };
-        })()
+        health: {
+          startedAt: snap.startedAt,
+          uptimeMs: snap.uptimeMs,
+          requestsHandled: snap.requestsHandled,
+          errorCount: snap.errorCount,
+          failedConnections: snap.failedConnections,
+          connections: snap.connections,
+          maxConnections: snap.maxConnections,
+          rooms: snap.roomsCount,
+          queueLength: snap.queuedCount,
+          publicRoomLocalCount: snap.publicRoomLocalCount,
+          lobbyCount: snap.lobbyCount,
+          randomSessionCount: snap.randomSessionCount,
+          activeRandomSessions: snap.activeRandomSessions,
+          randomRoomHashes: snap.randomRoomHashes,
+          customClientCount: snap.customClientCount,
+          customPublicClients: snap.customPublicClients,
+          customPrivateClients: snap.customPrivateClients,
+          publicCustomRoomsCount: snap.publicCustomRoomsCount,
+          privateRoomsCount: snap.privateRoomsCount,
+          voiceJoinedCount: snap.voiceJoinedCount,
+          textConversationsCount: snap.textConversationsCount,
+          textSessionHashes: snap.textSessionHashes,
+          storageQuotaExceeded: this.storageQuotaExceeded
+        }
       });
     }
 
@@ -3346,12 +3506,17 @@ export class DiscussionHub extends DurableObject {
     }
 
     if (url.pathname === '/internal/health') {
-      const snap = this.getEdgeTelemetrySnapshot();
+      const snap = await this.getEdgeTelemetrySnapshot();
       return jsonResponse({
         ok: true,
         telemetryVersion: 2,
         workerId: this.nodeConfig.workerId,
         instanceId: this.instanceId,
+        startedAt: snap.startedAt,
+        uptimeMs: snap.uptimeMs,
+        requestsHandled: snap.requestsHandled,
+        errorCount: snap.errorCount,
+        failedConnections: snap.failedConnections,
         connections: snap.connections,
         maxConnections: snap.maxConnections,
         rooms: snap.roomsCount,
@@ -3359,12 +3524,16 @@ export class DiscussionHub extends DurableObject {
         queueLength: snap.queuedCount,
         lobbyCount: snap.lobbyCount,
         randomSessionCount: snap.randomSessionCount,
+        activeRandomSessions: snap.activeRandomSessions,
+        randomRoomHashes: snap.randomRoomHashes,
         customClientCount: snap.customClientCount,
         customPublicClients: snap.customPublicClients,
         customPrivateClients: snap.customPrivateClients,
         publicCustomRoomsCount: snap.publicCustomRoomsCount,
         privateRoomsCount: snap.privateRoomsCount,
         voiceJoinedCount: snap.voiceJoinedCount,
+        textConversationsCount: snap.textConversationsCount,
+        textSessionHashes: snap.textSessionHashes,
         storageQuotaExceeded: this.storageQuotaExceeded,
         mode: this.isCoordinatedMode() ? 'multi-worker' : 'standalone',
         ts: Date.now()
@@ -3399,6 +3568,7 @@ export class DiscussionHub extends DurableObject {
       client.muted = true;
       client.hostMuted = false;
       client.speaking = false;
+      client.textChatActive = false;
       client.joinedAt = now;
 
       const peerRoutes = {
@@ -3484,7 +3654,7 @@ export class DiscussionHub extends DurableObject {
         type: 'random:matched',
         room: this.stripSnapshotForClient(fullSnapshot, client.id)
       });
-      this.scheduleHeartbeat(this.isAdminWatchActive());
+      this.scheduleHeartbeat();
       return jsonResponse({ ok: true, participant: selfParticipant, roomSnapshot: fullSnapshot });
     }
 
@@ -3686,11 +3856,12 @@ export class DiscussionHub extends DurableObject {
           client.muted = true;
           client.hostMuted = false;
           client.speaking = false;
+          client.textChatActive = false;
           this.saveClientAttachment(client);
         }
         this.send(client.ws, event);
       }
-      if (body.closeRoom && this.isAdminWatchActive()) {
+      if (body.closeRoom) {
         this.scheduleHeartbeat();
       }
       return jsonResponse({ ok: true });
@@ -3724,10 +3895,9 @@ export class DiscussionHub extends DurableObject {
         targetClient.muted = true;
         targetClient.hostMuted = false;
         targetClient.speaking = false;
+        targetClient.textChatActive = false;
         this.saveClientAttachment(targetClient);
-        if (this.isAdminWatchActive()) {
-          this.scheduleHeartbeat();
-        }
+        this.scheduleHeartbeat();
       }
 
       if (body.markPartnerDisconnected) {
@@ -4243,6 +4413,40 @@ export class DiscussionHub extends DurableObject {
     return list.length;
   }
 
+  upsertWorkerSessionRefs(workerId, randomHashes = [], textHashes = []) {
+    if (!workerId) return;
+    this.ctx.storage.sql.exec('DELETE FROM worker_session_refs WHERE worker_id = ?', workerId);
+    for (const h of sanitizeSessionHashList(randomHashes)) {
+      this.ctx.storage.sql.exec(
+        "INSERT OR IGNORE INTO worker_session_refs (worker_id, kind, session_hash) VALUES (?, 'random', ?)",
+        workerId,
+        h
+      );
+    }
+    for (const h of sanitizeSessionHashList(textHashes)) {
+      this.ctx.storage.sql.exec(
+        "INSERT OR IGNORE INTO worker_session_refs (worker_id, kind, session_hash) VALUES (?, 'text', ?)",
+        workerId,
+        h
+      );
+    }
+  }
+
+  clearWorkerRegistryActiveGauges(workerId) {
+    if (!workerId) return;
+    this.ctx.storage.sql.exec(
+      `UPDATE worker_registry
+       SET active_connections = 0, rooms_count = 0, public_room_count = 0, queue_length = 0,
+           lobby_count = 0, random_session_count = 0, active_random_sessions = 0,
+           custom_client_count = 0, custom_public_clients = 0, custom_private_clients = 0,
+           public_custom_rooms_count = 0, private_rooms_count = 0, voice_joined_count = 0,
+           text_conversations_count = 0, uptime_ms = 0
+       WHERE id = ?`,
+      workerId
+    );
+    this.ctx.storage.sql.exec('DELETE FROM worker_session_refs WHERE worker_id = ?', workerId);
+  }
+
   ensureLocalPrimaryRow(pagesOrigin = '', w1Origin = '') {
     const now = Date.now();
     const existing = this.ctx.storage.sql.exec("SELECT id FROM worker_registry WHERE id = 'local-primary'").toArray()[0];
@@ -4263,12 +4467,14 @@ export class DiscussionHub extends DurableObject {
     if (!existing) {
       this.ctx.storage.sql.exec(
         `INSERT INTO worker_registry
-         (id, url, ws_url, label, source, enabled, status, active_connections, max_connections, last_heartbeat_at, verified_at, created_at, updated_at)
-         VALUES ('local-primary', ?, ?, ?, 'system', 1, 'online', 0, ?, ?, ?, ?, ?)`,
+         (id, url, ws_url, label, source, enabled, status, active_connections, max_connections, started_at, last_heartbeat_at, last_telemetry_at, verified_at, created_at, updated_at)
+         VALUES ('local-primary', ?, ?, ?, 'system', 1, 'online', 0, ?, ?, ?, ?, ?, ?, ?)`,
         primaryEdgeUrl,
         wsUrl,
         label,
         maxConn,
+        now,
+        now,
         now,
         now,
         now,
@@ -4308,12 +4514,21 @@ export class DiscussionHub extends DurableObject {
       queueLength: Number(row.queue_length || 0),
       lobbyCount: Number(row.lobby_count || 0),
       randomSessionCount: Number(row.random_session_count || 0),
+      activeRandomSessions: Number(row.active_random_sessions || 0),
       customClientCount: Number(row.custom_client_count || 0),
       customPublicClients: Number(row.custom_public_clients || 0),
       customPrivateClients: Number(row.custom_private_clients || 0),
       publicCustomRoomsCount: Number(row.public_custom_rooms_count || 0),
       privateRoomsCount: Number(row.private_rooms_count || 0),
       voiceJoinedCount: Number(row.voice_joined_count || 0),
+      textConversationsCount: Number(row.text_conversations_count || 0),
+      startedAt: Number(row.started_at || 0) || null,
+      uptimeMs: Number(row.uptime_ms || 0),
+      requestsHandled: Number(row.requests_handled || 0),
+      workerErrorCount: Number(row.worker_error_count || 0),
+      probeErrorCount: Number(row.probe_error_count || 0),
+      errorCount: Number(row.error_count || 0),
+      failedConnections: Number(row.failed_connections || 0),
       latencyMs: Number(row.latency_ms || 0),
       consecutiveErrors: Number(row.consecutive_errors || 0),
       recentErrors: Number(row.recent_errors || 0),
@@ -4322,6 +4537,7 @@ export class DiscussionHub extends DurableObject {
       cooldownUntil: row.cooldown_until ? Number(row.cooldown_until) : null,
       quotaWarning: Boolean(row.quota_warning),
       lastHeartbeatAt: Number(row.last_heartbeat_at || 0),
+      lastTelemetryAt: row.last_telemetry_at ? Number(row.last_telemetry_at) : null,
       lastCheckedAt: row.last_checked_at ? Number(row.last_checked_at) : null,
       verifiedAt: row.verified_at ? Number(row.verified_at) : null,
       createdAt: Number(row.created_at),
@@ -4570,30 +4786,60 @@ export class DiscussionHub extends DurableObject {
           httpOrigin: ew.httpOrigin,
           coordinatorUrl: coordUrl
         });
+        const vh = (res.ok && res.health) ? res.health : {};
         this.ctx.storage.sql.exec(
           `INSERT INTO worker_registry
-           (id, url, ws_url, label, source, env_key, secret_override, worker_public_key_jwk, enabled, status, active_connections, max_connections, latency_ms, consecutive_errors, recent_errors, last_error, last_error_at, last_heartbeat_at, last_checked_at, verified_at, created_at, updated_at)
-           VALUES (?, ?, ?, ?, 'env', ?, NULL, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           (id, url, ws_url, label, source, env_key, secret_override, worker_public_key_jwk, enabled, status, active_connections, max_connections,
+            rooms_count, public_room_count, queue_length, lobby_count, random_session_count, active_random_sessions, custom_client_count,
+            custom_public_clients, custom_private_clients, public_custom_rooms_count, private_rooms_count, voice_joined_count, text_conversations_count,
+            started_at, uptime_ms, requests_handled, worker_error_count, probe_error_count, error_count, failed_connections,
+            latency_ms, consecutive_errors, recent_errors, quota_warning, last_error, last_error_at, last_heartbeat_at, last_telemetry_at, last_checked_at, verified_at, created_at, updated_at)
+           VALUES (?, ?, ?, ?, 'env', ?, NULL, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           workerId,
           ew.httpOrigin,
           ew.wsUrl,
           ew.label,
           ew.envKey,
           res.workerPublicKeyJwk ? JSON.stringify(res.workerPublicKeyJwk) : null,
-          res.ok ? 'online' : 'offline',
-          res.ok ? Number(res.health.connections || 0) : 0,
+          res.ok ? (vh.storageQuotaExceeded ? 'degraded' : 'online') : 'offline',
+          res.ok ? Number(vh.connections || 0) : 0,
           ew.maxConnections,
+          res.ok ? Number(vh.rooms || 0) : 0,
+          res.ok ? Number(vh.publicRoomLocalCount || 0) : 0,
+          res.ok ? Number(vh.queueLength || 0) : 0,
+          res.ok ? Number(vh.lobbyCount || 0) : 0,
+          res.ok ? Number(vh.randomSessionCount || 0) : 0,
+          res.ok ? Number(vh.activeRandomSessions || 0) : 0,
+          res.ok ? Number(vh.customClientCount || 0) : 0,
+          res.ok ? Number(vh.customPublicClients || 0) : 0,
+          res.ok ? Number(vh.customPrivateClients || 0) : 0,
+          res.ok ? Number(vh.publicCustomRoomsCount || 0) : 0,
+          res.ok ? Number(vh.privateRoomsCount || 0) : 0,
+          res.ok ? Number(vh.voiceJoinedCount || 0) : 0,
+          res.ok ? Number(vh.textConversationsCount || 0) : 0,
+          res.ok ? Number(vh.startedAt || 0) : 0,
+          res.ok ? Number(vh.uptimeMs || 0) : 0,
+          res.ok ? Number(vh.requestsHandled || 0) : 0,
+          res.ok ? Number(vh.errorCount || 0) : 0,
+          res.ok ? 0 : 1,
+          res.ok ? Number(vh.errorCount || 0) : 1,
+          res.ok ? Number(vh.failedConnections || 0) : 1,
           res.latencyMs || 0,
           res.ok ? 0 : 1,
           res.ok ? 0 : 1,
+          res.ok && vh.storageQuotaExceeded ? 1 : 0,
           res.ok ? null : res.error,
           res.ok ? null : now,
+          res.ok ? now : 0,
           res.ok ? now : 0,
           now,
           res.ok ? now : null,
           now,
           now
         );
+        if (res.ok) {
+          this.upsertWorkerSessionRefs(workerId, vh.randomRoomHashes, vh.textSessionHashes);
+        }
       } else {
         this.ctx.storage.sql.exec(
           'UPDATE worker_registry SET label = ?, max_connections = ?, env_key = ?, secret_override = NULL, updated_at = ? WHERE id = ?',
@@ -4613,6 +4859,7 @@ export class DiscussionHub extends DurableObject {
       if (!envOriginSet.has(row.url) || (resolvedW1 && row.url === resolvedW1)) {
         this.ctx.storage.sql.exec('DELETE FROM worker_registry WHERE id = ?', row.id);
         this.ctx.storage.sql.exec('DELETE FROM room_directory WHERE worker_id = ?', row.id);
+        this.ctx.storage.sql.exec('DELETE FROM worker_session_refs WHERE worker_id = ?', row.id);
         await this.pruneDeadWorkerState(row.id);
         if (row.url && row.url.startsWith('http') && clusterAuth) {
           signedWorkerFetch(row.url, '/internal/unpair', {
@@ -4633,6 +4880,7 @@ export class DiscussionHub extends DurableObject {
 
   async pruneDeadWorkerState(workerId) {
     this.ctx.storage.sql.exec('DELETE FROM room_directory WHERE worker_id = ?', workerId);
+    this.ctx.storage.sql.exec('DELETE FROM worker_session_refs WHERE worker_id = ?', workerId);
     const clusterAuth = await this.ensureRegistryClusterAuth();
     const secret = clusterAuth.clusterTransportSecret;
 
@@ -4664,36 +4912,81 @@ export class DiscussionHub extends DurableObject {
         Object.assign(headers, await buildSignedHeaders({ secret, senderId: 'coord:registry', method: 'GET', pathAndQuery: '/internal/health', bodyText: '' }));
       }
       const started = Date.now();
-      const res = await stub.fetch(new Request('https://primary.internal/internal/health', { method: 'GET', headers }));
-      const data = await res.json().catch(() => ({}));
-      const latency = Date.now() - started;
-      this.ctx.storage.sql.exec(
-        `UPDATE worker_registry
-         SET status = ?, active_connections = ?, rooms_count = ?, public_room_count = ?, queue_length = ?,
-             lobby_count = ?, random_session_count = ?, custom_client_count = ?, custom_public_clients = ?,
-             custom_private_clients = ?, public_custom_rooms_count = ?, private_rooms_count = ?, voice_joined_count = ?,
-             latency_ms = ?, quota_warning = ?, consecutive_errors = 0, last_error = NULL, last_checked_at = ?, last_heartbeat_at = ?, updated_at = ?
-         WHERE id = 'local-primary'`,
-        data.storageQuotaExceeded ? 'degraded' : 'online',
-        Number(data.connections || 0),
-        Number(data.rooms || 0),
-        Number(data.publicRoomLocalCount || 0),
-        Number(data.queueLength || 0),
-        Number(data.lobbyCount || 0),
-        Number(data.randomSessionCount || 0),
-        Number(data.customClientCount || 0),
-        Number(data.customPublicClients || 0),
-        Number(data.customPrivateClients || 0),
-        Number(data.publicCustomRoomsCount || 0),
-        Number(data.privateRoomsCount || 0),
-        Number(data.voiceJoinedCount || 0),
-        latency,
-        data.storageQuotaExceeded ? 1 : 0,
-        now,
-        now,
-        now
-      );
-      return;
+      try {
+        const res = await stub.fetch(new Request('https://primary.internal/internal/health', { method: 'GET', headers }));
+        const data = await res.json().catch(() => ({}));
+        const latency = Date.now() - started;
+        if (res.ok && data && data.ok) {
+          const workerErrCnt = Number(data.errorCount || 0);
+          const probeErrCnt = Number(row.probe_error_count || 0);
+          this.ctx.storage.sql.exec(
+            `UPDATE worker_registry
+             SET status = ?, active_connections = ?, rooms_count = ?, public_room_count = ?, queue_length = ?,
+                 lobby_count = ?, random_session_count = ?, active_random_sessions = ?, custom_client_count = ?, custom_public_clients = ?,
+                 custom_private_clients = ?, public_custom_rooms_count = ?, private_rooms_count = ?, voice_joined_count = ?, text_conversations_count = ?,
+                 started_at = CASE WHEN ? > 0 THEN ? ELSE started_at END,
+                 uptime_ms = ?, requests_handled = ?, worker_error_count = ?, error_count = ?, failed_connections = ?,
+                 latency_ms = ?, quota_warning = ?, consecutive_errors = 0, last_error = NULL, last_checked_at = ?, last_heartbeat_at = ?, last_telemetry_at = ?, updated_at = ?
+             WHERE id = 'local-primary'`,
+            data.storageQuotaExceeded ? 'degraded' : 'online',
+            Number(data.connections || 0),
+            Number(data.rooms || 0),
+            Number(data.publicRoomLocalCount || 0),
+            Number(data.queueLength || 0),
+            Number(data.lobbyCount || 0),
+            Number(data.randomSessionCount || 0),
+            Number(data.activeRandomSessions || 0),
+            Number(data.customClientCount || 0),
+            Number(data.customPublicClients || 0),
+            Number(data.customPrivateClients || 0),
+            Number(data.publicCustomRoomsCount || 0),
+            Number(data.privateRoomsCount || 0),
+            Number(data.voiceJoinedCount || 0),
+            Number(data.textConversationsCount || 0),
+            Number(data.startedAt || 0),
+            Number(data.startedAt || 0),
+            Number(data.uptimeMs || 0),
+            Number(data.requestsHandled || 0),
+            workerErrCnt,
+            workerErrCnt + probeErrCnt,
+            Number(data.failedConnections || 0),
+            latency,
+            data.storageQuotaExceeded ? 1 : 0,
+            now,
+            now,
+            now,
+            now
+          );
+          this.upsertWorkerSessionRefs('local-primary', data.randomRoomHashes, data.textSessionHashes);
+          return;
+        }
+        throw new Error((data && data.error) || `HTTP ${res.status}`);
+      } catch (err) {
+        const latency = Date.now() - started;
+        const nextErrs = Number(row.consecutive_errors || 0) + 1;
+        const nextProbeErrs = Number(row.probe_error_count || 0) + 1;
+        const totalErrCnt = Number(row.worker_error_count || 0) + nextProbeErrs;
+        const nextFailed = Number(row.failed_connections || 0) + 1;
+        const errMsg = err && err.message ? err.message : 'Primary edge health check failed';
+        this.ctx.storage.sql.exec(
+          `UPDATE worker_registry
+           SET status = 'offline', latency_ms = ?, consecutive_errors = ?, recent_errors = MIN(10, recent_errors + 1),
+               probe_error_count = ?, error_count = ?, failed_connections = ?,
+               last_error = ?, last_error_at = ?, last_checked_at = ?, updated_at = ?
+           WHERE id = 'local-primary'`,
+          latency,
+          nextErrs,
+          nextProbeErrs,
+          totalErrCnt,
+          nextFailed,
+          errMsg,
+          now,
+          now,
+          now
+        );
+        this.clearWorkerRegistryActiveGauges('local-primary');
+        return;
+      }
     }
 
     const pagesOrigin = this.getMeta('pages_origin');
@@ -4701,7 +4994,7 @@ export class DiscussionHub extends DurableObject {
     const coordUrl = resolvedW1 || (pagesOrigin ? `${pagesOrigin}/api/discussion/coord` : '');
     const authSecret = clusterAuth.clusterTransportSecret;
 
-    // If never verified yet, run verify handshake so recovering workers get coord credentials cleanly
+    // If never verified yet or currently offline, run verify handshake so recovering workers get coord credentials cleanly
     if (!row.verified_at || row.status === 'offline') {
       const vRes = await this.verifyExternalWorkerHandshake({
         workerId: row.id,
@@ -4710,13 +5003,17 @@ export class DiscussionHub extends DurableObject {
       });
       if (vRes.ok) {
         const h = vRes.health || {};
+        const workerErrCnt = Number(h.errorCount || 0);
+        const probeErrCnt = Number(row.probe_error_count || 0);
         this.ctx.storage.sql.exec(
           `UPDATE worker_registry
            SET status = ?, active_connections = ?, rooms_count = ?, public_room_count = ?, queue_length = ?,
-               lobby_count = ?, random_session_count = ?, custom_client_count = ?, custom_public_clients = ?,
-               custom_private_clients = ?, public_custom_rooms_count = ?, private_rooms_count = ?, voice_joined_count = ?,
+               lobby_count = ?, random_session_count = ?, active_random_sessions = ?, custom_client_count = ?, custom_public_clients = ?,
+               custom_private_clients = ?, public_custom_rooms_count = ?, private_rooms_count = ?, voice_joined_count = ?, text_conversations_count = ?,
+               started_at = CASE WHEN ? > 0 THEN ? ELSE started_at END,
+               uptime_ms = ?, requests_handled = ?, worker_error_count = ?, error_count = ?, failed_connections = ?,
                latency_ms = ?, quota_warning = ?, consecutive_errors = 0, recent_errors = 0, cooldown_until = NULL, last_error = NULL,
-               last_checked_at = ?, last_heartbeat_at = ?, verified_at = ?, updated_at = ?
+               last_checked_at = ?, last_heartbeat_at = ?, last_telemetry_at = ?, verified_at = ?, updated_at = ?
            WHERE id = ?`,
           h.storageQuotaExceeded ? 'degraded' : 'online',
           Number(h.connections || 0),
@@ -4725,35 +5022,54 @@ export class DiscussionHub extends DurableObject {
           Number(h.queueLength || 0),
           Number(h.lobbyCount || 0),
           Number(h.randomSessionCount || 0),
+          Number(h.activeRandomSessions || 0),
           Number(h.customClientCount || 0),
           Number(h.customPublicClients || 0),
           Number(h.customPrivateClients || 0),
           Number(h.publicCustomRoomsCount || 0),
           Number(h.privateRoomsCount || 0),
           Number(h.voiceJoinedCount || 0),
+          Number(h.textConversationsCount || 0),
+          Number(h.startedAt || 0),
+          Number(h.startedAt || 0),
+          Number(h.uptimeMs || 0),
+          Number(h.requestsHandled || 0),
+          workerErrCnt,
+          workerErrCnt + probeErrCnt,
+          Number(h.failedConnections || row.failed_connections || 0),
           vRes.latencyMs || 0,
           h.storageQuotaExceeded ? 1 : 0,
           now,
           now,
           now,
           now,
+          now,
           row.id
         );
+        this.upsertWorkerSessionRefs(row.id, h.randomRoomHashes, h.textSessionHashes);
       } else {
         const nextErrs = Number(row.consecutive_errors || 0) + 1;
+        const nextProbeErrs = Number(row.probe_error_count || 0) + 1;
+        const nextFailed = Number(row.failed_connections || 0) + 1;
         this.ctx.storage.sql.exec(
           `UPDATE worker_registry
-           SET status = 'offline', active_connections = 0, latency_ms = ?, consecutive_errors = ?, recent_errors = ?, last_error = ?, last_error_at = ?, last_checked_at = ?, updated_at = ?
+           SET status = 'offline', latency_ms = ?, consecutive_errors = ?, recent_errors = ?,
+               probe_error_count = ?, error_count = ?, failed_connections = ?,
+               last_error = ?, last_error_at = ?, last_checked_at = ?, updated_at = ?
            WHERE id = ?`,
           vRes.latencyMs || 0,
           nextErrs,
           Math.min(Number(row.recent_errors || 0) + 1, 10),
+          nextProbeErrs,
+          Number(row.worker_error_count || 0) + nextProbeErrs,
+          nextFailed,
           vRes.error,
           now,
           now,
           now,
           row.id
         );
+        this.clearWorkerRegistryActiveGauges(row.id);
       }
       return;
     }
@@ -4784,13 +5100,17 @@ export class DiscussionHub extends DurableObject {
           privClientsCnt = dirSummary.customPrivateClients;
           customClientsCnt = pubClientsCnt + privClientsCnt;
         }
+        const workerErrCnt = typeof data.errorCount === 'number' ? Number(data.errorCount || 0) : Number(row.worker_error_count || 0);
+        const probeErrCnt = Number(row.probe_error_count || 0);
         this.ctx.storage.sql.exec(
           `UPDATE worker_registry
            SET status = ?, active_connections = ?, rooms_count = ?, public_room_count = ?, queue_length = ?,
-               lobby_count = ?, random_session_count = ?, custom_client_count = ?, custom_public_clients = ?,
-               custom_private_clients = ?, public_custom_rooms_count = ?, private_rooms_count = ?, voice_joined_count = ?,
+               lobby_count = ?, random_session_count = ?, active_random_sessions = ?, custom_client_count = ?, custom_public_clients = ?,
+               custom_private_clients = ?, public_custom_rooms_count = ?, private_rooms_count = ?, voice_joined_count = ?, text_conversations_count = ?,
+               started_at = CASE WHEN ? > 0 THEN ? ELSE started_at END,
+               uptime_ms = ?, requests_handled = ?, worker_error_count = ?, error_count = ?, failed_connections = ?,
                latency_ms = ?, quota_warning = ?, consecutive_errors = 0, recent_errors = MAX(0, recent_errors - 1),
-               cooldown_until = NULL, last_error = NULL, last_checked_at = ?, last_heartbeat_at = ?, updated_at = ?
+               cooldown_until = NULL, last_error = NULL, last_checked_at = ?, last_heartbeat_at = ?, last_telemetry_at = ?, updated_at = ?
            WHERE id = ?`,
           status,
           Number(data.connections || 0),
@@ -4799,19 +5119,32 @@ export class DiscussionHub extends DurableObject {
           Number(data.queueLength || 0),
           hasFullTelemetry ? Number(data.lobbyCount || 0) : Number(row.lobby_count || 0),
           hasFullTelemetry ? Number(data.randomSessionCount || 0) : Number(row.random_session_count || 0),
+          typeof data.activeRandomSessions === 'number' ? Number(data.activeRandomSessions || 0) : Number(row.active_random_sessions || 0),
           customClientsCnt,
           pubClientsCnt,
           privClientsCnt,
           pubRoomsCnt,
           privRoomsCnt,
           hasFullTelemetry ? Number(data.voiceJoinedCount || 0) : Number(row.voice_joined_count || 0),
+          typeof data.textConversationsCount === 'number' ? Number(data.textConversationsCount || 0) : Number(row.text_conversations_count || 0),
+          Number(data.startedAt || 0),
+          Number(data.startedAt || 0),
+          typeof data.uptimeMs === 'number' ? Number(data.uptimeMs || 0) : Number(row.uptime_ms || 0),
+          typeof data.requestsHandled === 'number' ? Number(data.requestsHandled || 0) : Number(row.requests_handled || 0),
+          workerErrCnt,
+          workerErrCnt + probeErrCnt,
+          typeof data.failedConnections === 'number' ? Number(data.failedConnections || 0) : Number(row.failed_connections || 0),
           latency,
           data.storageQuotaExceeded ? 1 : 0,
           now,
           now,
           now,
+          now,
           row.id
         );
+        if (Array.isArray(data.randomRoomHashes) || Array.isArray(data.textSessionHashes)) {
+          this.upsertWorkerSessionRefs(row.id, data.randomRoomHashes, data.textSessionHashes);
+        }
       } else {
         throw new Error(data.error || `HTTP ${response.status}`);
       }
@@ -4819,15 +5152,22 @@ export class DiscussionHub extends DurableObject {
       const latency = Date.now() - started;
       const nextErrs = Number(row.consecutive_errors || 0) + 1;
       const nextStatus = nextErrs >= 2 ? 'offline' : 'degraded';
+      const nextProbeErrs = Number(row.probe_error_count || 0) + 1;
+      const nextFailed = Number(row.failed_connections || 0) + 1;
       const errMsg = err && err.name === 'AbortError' ? 'Health probe timed out.' : (err && err.message ? err.message : 'Health probe failed');
       this.ctx.storage.sql.exec(
         `UPDATE worker_registry
-         SET status = ?, active_connections = ?, latency_ms = ?, consecutive_errors = ?, recent_errors = MIN(10, recent_errors + 1), cooldown_until = ?, last_error = ?, last_error_at = ?, last_checked_at = ?, updated_at = ?
+         SET status = ?, active_connections = ?, latency_ms = ?, consecutive_errors = ?, recent_errors = MIN(10, recent_errors + 1),
+             probe_error_count = ?, error_count = ?, failed_connections = ?,
+             cooldown_until = ?, last_error = ?, last_error_at = ?, last_checked_at = ?, updated_at = ?
          WHERE id = ?`,
         nextStatus,
         nextStatus === 'offline' ? 0 : Number(row.active_connections || 0),
         latency,
         nextErrs,
+        nextProbeErrs,
+        Number(row.worker_error_count || 0) + nextProbeErrs,
+        nextFailed,
         now + 15000,
         errMsg,
         now,
@@ -4836,6 +5176,7 @@ export class DiscussionHub extends DurableObject {
         row.id
       );
       if (nextStatus === 'offline') {
+        this.clearWorkerRegistryActiveGauges(row.id);
         await this.pruneDeadWorkerState(row.id);
       }
     }
@@ -4873,8 +5214,11 @@ export class DiscussionHub extends DurableObject {
     const toProbe = rows.filter((r) => {
       if (r.id === 'local-primary') return true;
       if (maxAgeMs <= 0) return true;
-      if (r.status === 'offline') return false;
+      if (r.status === 'offline') {
+        return now - Number(r.last_checked_at || 0) >= Math.max(maxAgeMs, 2500);
+      }
       if (r.status !== 'online') return true;
+      if (now - Number(r.last_heartbeat_at || 0) >= HEARTBEAT_STALE_MS) return true;
       const lastSeen = Math.max(Number(r.last_checked_at || 0), Number(r.last_heartbeat_at || 0));
       return now - lastSeen >= maxAgeMs;
     });
@@ -4912,12 +5256,6 @@ export class DiscussionHub extends DurableObject {
       return;
     }
     const anyOffline = rows.some((w) => w.status === 'offline');
-    const anyActive = rows.some((w) => Number(w.active_connections || 0) > 0);
-    if (!anyOffline && !anyActive && !adminWatching) {
-      // Idle cluster with healthy external workers and no open admin view doesn't burn DO alarms
-      await this.ctx.storage.deleteAlarm();
-      return;
-    }
     const maxErr = rows.reduce((m, r) => Math.max(m, Number(r.consecutive_errors || 0)), 0);
     const delay = adminWatching
       ? 5000
@@ -4934,6 +5272,11 @@ export class DiscussionHub extends DurableObject {
     } else if (this.role === 'matchmaker') {
       this.purgeExpiredCooldowns(Date.now());
       await this.scheduleMatchmakerCooldownAlarm();
+    } else if (this.role === 'edge') {
+      if (this.isCoordinatedMode() && (this.clients.size > 0 || this.isAdminWatchActive())) {
+        await this.sendHeartbeatNow();
+        await this.scheduleEdgeHeartbeatAlarm();
+      }
     }
   }
 
@@ -4988,6 +5331,7 @@ export class DiscussionHub extends DurableObject {
   }
 
   async buildLiveAdminSnapshot() {
+    const now = Date.now();
     const rows = this.getRegisteredWorkerRows().map((r) => this.mapWorkerRowForLogic(r));
     const clusterActive = rows.some((w) => w.id !== 'local-primary' && w.enabled);
 
@@ -5012,31 +5356,79 @@ export class DiscussionHub extends DurableObject {
     let degradedWorkers = 0;
     let offlineWorkers = 0;
     let errorWorkers = 0;
+    let liveWorkers = 0;
+    let staleWorkers = 0;
+    let unavailableWorkers = 0;
     let lobbyUsersCount = 0;
     let queuedUsersCount = 0;
     let randomSessionUsersCount = 0;
+    let fallbackRandomSessions = 0;
+    let fallbackTextConversations = 0;
     let publicRoomCount = 0;
     let customPublicRoomsCount = 0;
     let customPublicUsersCount = 0;
     let customPrivateRoomsCount = 0;
     let customPrivateUsersCount = 0;
     let voiceJoinedCount = 0;
+    let totalRequestsHandled = 0;
+    let totalErrors = 0;
+    let totalFailedConnections = 0;
 
     const workerLabelMap = new Map();
+    const onlineWorkerIds = new Set();
     for (const w of rows) {
       workerLabelMap.set(w.id, w.label || w.id);
-      if (clusterActive && matchStats && matchStats.byWorker) {
-        w.queueLength = Number(matchStats.byWorker[w.id] || 0);
-      }
-      if (clusterActive && pubStats && pubStats.byWorker) {
-        const pw = pubStats.byWorker[w.id];
-        w.publicRoomCount = pw ? Number(pw.count || 0) : 0;
+      const isOffline = !w.enabled || w.status === 'offline';
+      const lastHb = Number(w.lastHeartbeatAt || 0);
+      const heartbeatAgeMs = lastHb > 0 ? Math.max(0, now - lastHb) : null;
+      const isStale = !isOffline && w.id !== 'local-primary' && (heartbeatAgeMs === null || heartbeatAgeMs > HEARTBEAT_STALE_MS);
+      w.monitoringAvailable = !isOffline && !isStale;
+      w.monitoringState = isOffline ? 'unavailable' : (isStale ? 'stale' : 'live');
+      w.telemetryAgeMs = w.lastTelemetryAt
+        ? Math.max(0, now - Number(w.lastTelemetryAt))
+        : heartbeatAgeMs;
+
+      if (isOffline) {
+        w.uptimeMs = 0;
+        w.activeConnections = 0;
+        w.queueLength = 0;
+        w.publicRoomCount = 0;
+        w.lobbyCount = 0;
+        w.randomSessionCount = 0;
+        w.activeRandomSessions = 0;
+        w.customClientCount = 0;
+        w.customPublicClients = 0;
+        w.customPrivateClients = 0;
+        w.publicCustomRoomsCount = 0;
+        w.privateRoomsCount = 0;
+        w.voiceJoinedCount = 0;
+        w.textConversationsCount = 0;
+      } else {
+        if (w.startedAt) {
+          w.uptimeMs = Math.max(Number(w.uptimeMs || 0), now - Number(w.startedAt));
+        }
+        if (clusterActive && matchStats && matchStats.byWorker) {
+          w.queueLength = Number(matchStats.byWorker[w.id] || 0);
+        }
+        if (clusterActive && pubStats && pubStats.byWorker) {
+          const pw = pubStats.byWorker[w.id];
+          w.publicRoomCount = pw ? Number(pw.count || 0) : 0;
+        }
+        onlineWorkerIds.add(w.id);
       }
 
       if (w.enabled) {
         if (w.status === 'online') onlineWorkers += 1;
         else if (w.status === 'degraded') degradedWorkers += 1;
         else offlineWorkers += 1;
+
+        if (w.monitoringState === 'live') liveWorkers += 1;
+        else if (w.monitoringState === 'stale') staleWorkers += 1;
+        else unavailableWorkers += 1;
+
+        totalRequestsHandled += Math.max(0, Number(w.requestsHandled || 0));
+        totalErrors += Math.max(0, Number(w.errorCount || 0));
+        totalFailedConnections += Math.max(0, Number(w.failedConnections || 0));
 
         if (w.status !== 'offline') {
           totalOnlineUsers += w.activeConnections;
@@ -5050,8 +5442,10 @@ export class DiscussionHub extends DurableObject {
           customPrivateRoomsCount += w.privateRoomsCount;
           customPrivateUsersCount += w.customPrivateClients;
           voiceJoinedCount += w.voiceJoinedCount;
+          fallbackRandomSessions += Number(w.activeRandomSessions || 0);
+          fallbackTextConversations += Number(w.textConversationsCount || 0);
         }
-        if (w.lastError || w.consecutiveErrors > 0) {
+        if (w.lastError || w.consecutiveErrors > 0 || Number(w.errorCount || 0) > 0) {
           errorWorkers += 1;
         }
       }
@@ -5067,29 +5461,63 @@ export class DiscussionHub extends DurableObject {
       voiceJoinedCount = Math.max(voiceJoinedCount, Number(pubStats.voiceCount || 0));
     }
 
-    // Strictly query ONLY public custom rooms for admin public-space overview.
+    // Deduplicate cross-worker active 1-on-1 random sessions & active text conversations cleanly without exposing hashes
+    const dedupRandomHashes = new Set();
+    const dedupTextHashes = new Set();
+    try {
+      const refRows = this.ctx.storage.sql.exec('SELECT worker_id, kind, session_hash FROM worker_session_refs').toArray();
+      for (const rr of refRows) {
+        if (!onlineWorkerIds.has(rr.worker_id)) continue;
+        if (rr.kind === 'random') dedupRandomHashes.add(rr.session_hash);
+        else if (rr.kind === 'text') dedupTextHashes.add(rr.session_hash);
+      }
+    } catch {
+      // ignore if session ref query fails
+    }
+
+    const activeRandomSessions = dedupRandomHashes.size > 0
+      ? dedupRandomHashes.size
+      : fallbackRandomSessions;
+    const activeTextConversations = dedupTextHashes.size > 0
+      ? dedupTextHashes.size
+      : fallbackTextConversations;
+
+    // Strictly query ONLY public custom rooms for admin public-space overview, filtered to online workers.
     // Private custom rooms, Random Connect pairs, host identities, and conversations are NEVER returned.
     const publicCustomRoomRows = this.ctx.storage.sql
       .exec("SELECT room_id, name, topic, participant_count, worker_id, created_at FROM room_directory WHERE mode = 'custom' AND access = 'public' AND participant_count > 0 ORDER BY participant_count DESC, created_at DESC")
       .toArray();
 
-    const privateDirCounts = this.ctx.storage.sql
-      .exec("SELECT COUNT(*) AS cnt, COALESCE(SUM(participant_count), 0) AS users FROM room_directory WHERE mode = 'custom' AND access = 'private' AND participant_count > 0")
-      .toArray()[0];
+    const privateDirRows = this.ctx.storage.sql
+      .exec("SELECT participant_count, worker_id FROM room_directory WHERE mode = 'custom' AND access = 'private' AND participant_count > 0")
+      .toArray();
 
-    const activePublicRooms = publicCustomRoomRows.map((r) => ({
-      id: r.room_id,
-      name: r.name,
-      topic: r.topic || '',
-      participantCount: Number(r.participant_count || 0),
-      workerId: r.worker_id,
-      workerLabel: workerLabelMap.get(r.worker_id) || r.worker_id,
-      createdAt: Number(r.created_at || 0)
-    }));
+    const activePublicRooms = publicCustomRoomRows
+      .filter((r) => onlineWorkerIds.has(r.worker_id))
+      .map((r) => ({
+        id: r.room_id,
+        name: r.name,
+        topic: r.topic || '',
+        participantCount: Number(r.participant_count || 0),
+        workerId: r.worker_id,
+        workerLabel: workerLabelMap.get(r.worker_id) || r.worker_id,
+        createdAt: Number(r.created_at || 0)
+      }));
 
     const dirPublicUsers = activePublicRooms.reduce((sum, rm) => sum + Number(rm.participantCount || 0), 0);
-    const dirPrivateRooms = privateDirCounts ? Number(privateDirCounts.cnt || 0) : 0;
-    const dirPrivateUsers = privateDirCounts ? Number(privateDirCounts.users || 0) : 0;
+    let dirPrivateRooms = 0;
+    let dirPrivateUsers = 0;
+    for (const pr of privateDirRows) {
+      if (!onlineWorkerIds.has(pr.worker_id)) continue;
+      dirPrivateRooms += 1;
+      dirPrivateUsers += Number(pr.participant_count || 0);
+    }
+
+    const enabledCount = onlineWorkers + degradedWorkers + offlineWorkers;
+    const monitoringAvailable = enabledCount > 0 && unavailableWorkers === 0 && staleWorkers === 0;
+    const monitoringStatus = enabledCount === 0 || unavailableWorkers === enabledCount
+      ? 'unavailable'
+      : (unavailableWorkers > 0 || staleWorkers > 0 ? 'partial' : 'live');
 
     return {
       summary: {
@@ -5098,20 +5526,31 @@ export class DiscussionHub extends DurableObject {
         degradedWorkers,
         offlineWorkers,
         errorWorkers,
+        liveWorkers,
+        staleWorkers,
+        unavailableWorkers,
+        monitoringAvailable,
+        monitoringStatus,
         totalOnlineUsers,
         totalCapacity,
         utilizationPct: totalCapacity > 0 ? Math.round((totalOnlineUsers / totalCapacity) * 100) : 0,
         lobbyUsersCount,
         queuedUsersCount,
         randomSessionUsersCount,
+        activeRandomSessions,
         publicRoomCount,
         customPublicRoomsCount: Math.max(customPublicRoomsCount, activePublicRooms.length),
         customPublicUsersCount: Math.max(customPublicUsersCount, dirPublicUsers),
         customPrivateRoomsCount: Math.max(customPrivateRoomsCount, dirPrivateRooms),
         customPrivateUsersCount: Math.max(customPrivateUsersCount, dirPrivateUsers),
         voiceJoinedCount,
+        activeTextConversations,
+        totalRequestsHandled,
+        totalErrors,
+        totalFailedConnections,
         clusterActive,
-        lastHealthScanAt: Number(this.getMeta('last_health_scan_at') || 0) || null
+        lastHealthScanAt: Number(this.getMeta('last_health_scan_at') || 0) || null,
+        lastUpdatedAt: now
       },
       workers: rows,
       activePublicRooms
@@ -5618,10 +6057,11 @@ export class DiscussionHub extends DurableObject {
         this.ctx.storage.sql.exec(
           `INSERT INTO worker_registry
            (id, url, ws_url, label, source, secret_override, worker_public_key_jwk, enabled, status, active_connections, max_connections,
-            rooms_count, public_room_count, queue_length, lobby_count, random_session_count, custom_client_count,
-            custom_public_clients, custom_private_clients, public_custom_rooms_count, private_rooms_count, voice_joined_count,
-            latency_ms, consecutive_errors, recent_errors, quota_warning, last_heartbeat_at, last_checked_at, verified_at, created_at, updated_at)
-           VALUES (?, ?, ?, ?, 'runtime', NULL, ?, 1, 'online', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?)`,
+            rooms_count, public_room_count, queue_length, lobby_count, random_session_count, active_random_sessions, custom_client_count,
+            custom_public_clients, custom_private_clients, public_custom_rooms_count, private_rooms_count, voice_joined_count, text_conversations_count,
+            started_at, uptime_ms, requests_handled, worker_error_count, probe_error_count, error_count, failed_connections,
+            latency_ms, consecutive_errors, recent_errors, quota_warning, last_heartbeat_at, last_telemetry_at, last_checked_at, verified_at, created_at, updated_at)
+           VALUES (?, ?, ?, ?, 'runtime', NULL, ?, 1, 'online', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?)`,
           workerId,
           norm.httpOrigin,
           norm.wsUrl,
@@ -5634,20 +6074,30 @@ export class DiscussionHub extends DurableObject {
           Number(vh.queueLength || 0),
           Number(vh.lobbyCount || 0),
           Number(vh.randomSessionCount || 0),
+          Number(vh.activeRandomSessions || 0),
           Number(vh.customClientCount || 0),
           Number(vh.customPublicClients || 0),
           Number(vh.customPrivateClients || 0),
           Number(vh.publicCustomRoomsCount || 0),
           Number(vh.privateRoomsCount || 0),
           Number(vh.voiceJoinedCount || 0),
+          Number(vh.textConversationsCount || 0),
+          Number(vh.startedAt || 0),
+          Number(vh.uptimeMs || 0),
+          Number(vh.requestsHandled || 0),
+          Number(vh.errorCount || 0),
+          Number(vh.errorCount || 0),
+          Number(vh.failedConnections || 0),
           verifyRes.latencyMs || 0,
           vh.storageQuotaExceeded ? 1 : 0,
           now,
           now,
           now,
           now,
+          now,
           now
         );
+        this.upsertWorkerSessionRefs(workerId, vh.randomRoomHashes, vh.textSessionHashes);
 
         await this.notifyPrimaryOfClusterState(pagesOrigin, w1Origin);
         await this.scheduleAdaptiveHealthAlarm();
@@ -5719,12 +6169,21 @@ export class DiscussionHub extends DurableObject {
         queueLength = 0,
         lobbyCount = 0,
         randomSessionCount = 0,
+        activeRandomSessions = 0,
+        randomRoomHashes = [],
         customClientCount = 0,
         customPublicClients = 0,
         customPrivateClients = 0,
         publicCustomRoomsCount = 0,
         privateRoomsCount = 0,
         voiceJoinedCount = 0,
+        textConversationsCount = 0,
+        textSessionHashes = [],
+        startedAt: reportedStartedAt = 0,
+        uptimeMs: reportedUptimeMs = 0,
+        requestsHandled: reportedRequests = 0,
+        errorCount: reportedErrors = 0,
+        failedConnections: reportedFailed = 0,
         quotaWarning = false,
         customRooms = []
       } = body || {};
@@ -5779,14 +6238,20 @@ export class DiscussionHub extends DurableObject {
       }
 
       const status = quotaWarning ? 'degraded' : 'online';
+      const nextWorkerErrCnt = typeof reportedErrors === 'number'
+        ? Math.max(0, Number(reportedErrors))
+        : Number(row.worker_error_count || 0);
+      const nextTotalErrCnt = nextWorkerErrCnt + Number(row.probe_error_count || 0);
       this.ctx.storage.sql.exec(
         `UPDATE worker_registry
          SET status = ?, active_connections = ?, max_connections = COALESCE(?, max_connections),
              rooms_count = ?, public_room_count = ?, queue_length = ?,
-             lobby_count = ?, random_session_count = ?, custom_client_count = ?,
+             lobby_count = ?, random_session_count = ?, active_random_sessions = ?, custom_client_count = ?,
              custom_public_clients = ?, custom_private_clients = ?, public_custom_rooms_count = ?,
-             private_rooms_count = ?, voice_joined_count = ?,
-             quota_warning = ?, consecutive_errors = 0, last_error = NULL, last_heartbeat_at = ?, updated_at = ?
+             private_rooms_count = ?, voice_joined_count = ?, text_conversations_count = ?,
+             started_at = CASE WHEN ? > 0 THEN ? ELSE started_at END,
+             uptime_ms = ?, requests_handled = ?, worker_error_count = ?, error_count = ?, failed_connections = ?,
+             quota_warning = ?, consecutive_errors = 0, last_error = NULL, last_heartbeat_at = ?, last_telemetry_at = ?, updated_at = ?
          WHERE id = ?`,
         status,
         Math.max(0, Number(activeConnections || 0)),
@@ -5796,17 +6261,28 @@ export class DiscussionHub extends DurableObject {
         Math.max(0, Number(queueLength || 0)),
         hasFullTelemetry ? Math.max(0, Number(lobbyCount || 0)) : Number(row.lobby_count || 0),
         hasFullTelemetry ? Math.max(0, Number(randomSessionCount || 0)) : Number(row.random_session_count || 0),
+        Math.max(0, Number(activeRandomSessions || 0)),
         hasFullTelemetry ? Math.max(0, Number(customClientCount || 0)) : (derivedCustomPubUsers + derivedCustomPrivUsers),
         hasFullTelemetry ? Math.max(0, Number(customPublicClients || 0)) : derivedCustomPubUsers,
         hasFullTelemetry ? Math.max(0, Number(customPrivateClients || 0)) : derivedCustomPrivUsers,
         hasFullTelemetry ? Math.max(0, Number(publicCustomRoomsCount || 0)) : derivedCustomPubRooms,
         hasFullTelemetry ? Math.max(0, Number(privateRoomsCount || 0)) : derivedCustomPrivRooms,
         hasFullTelemetry ? Math.max(0, Number(voiceJoinedCount || 0)) : Number(row.voice_joined_count || 0),
+        Math.max(0, Number(textConversationsCount || 0)),
+        Number(reportedStartedAt || 0),
+        Number(reportedStartedAt || 0),
+        typeof reportedUptimeMs === 'number' ? Math.max(0, Number(reportedUptimeMs)) : Number(row.uptime_ms || 0),
+        typeof reportedRequests === 'number' ? Math.max(0, Number(reportedRequests)) : Number(row.requests_handled || 0),
+        nextWorkerErrCnt,
+        nextTotalErrCnt,
+        typeof reportedFailed === 'number' ? Math.max(0, Number(reportedFailed)) : Number(row.failed_connections || 0),
         quotaWarning ? 1 : 0,
+        now,
         now,
         now,
         workerId
       );
+      this.upsertWorkerSessionRefs(workerId, randomRoomHashes, textSessionHashes);
 
       this.ctx.waitUntil((async () => {
         await this.scheduleAdaptiveHealthAlarm();
@@ -5942,6 +6418,7 @@ export class DiscussionHub extends DurableObject {
     }
 
     if (this.storageQuotaExceeded) {
+      this.recordEdgeError(true);
       return jsonErrorResponse(
         429,
         'QUOTA_EXCEEDED',
@@ -5950,9 +6427,11 @@ export class DiscussionHub extends DurableObject {
       );
     }
 
+    this.requestsHandled += 1;
     const ip = getClientIp(request);
     const currentIpCount = this.ipConnectionCounts.get(ip) || 0;
     if (this.clients.size >= MAX_CONNECTIONS || currentIpCount >= MAX_CONNECTIONS_PER_IP) {
+      this.recordEdgeError(true);
       return jsonErrorResponse(
         429,
         'CONNECTION_LIMIT',
@@ -5999,6 +6478,7 @@ export class DiscussionHub extends DurableObject {
         muted: true,
         hostMuted: false,
         speaking: false,
+        textChatActive: false,
         joinedAt: Date.now(),
         createRoomTimestamps: [],
         signalTimestamps: []
@@ -6019,6 +6499,7 @@ export class DiscussionHub extends DurableObject {
       });
       this.broadcastLobbyUpdate(clientId);
       this.scheduleHeartbeat();
+      this.ctx.waitUntil(this.scheduleEdgeHeartbeatAlarm());
 
       return new Response(null, {
         status: 101,
@@ -6027,6 +6508,7 @@ export class DiscussionHub extends DurableObject {
     } catch (err) {
       const isQuota = isQuotaOrLimitError(err);
       if (isQuota) this.storageQuotaExceeded = true;
+      this.recordEdgeError(true);
       return jsonErrorResponse(
         isQuota ? 429 : 503,
         isQuota ? 'QUOTA_EXCEEDED' : 'HANDSHAKE_FAILED',
@@ -6114,6 +6596,7 @@ export class DiscussionHub extends DurableObject {
         this.cleanupAdminSocket(ws);
         return;
       }
+      this.recordEdgeError(true);
       this.cleanupSocket(ws);
     } catch (err) {
       console.error('DiscussionHub webSocketError error:', err);

@@ -79,6 +79,8 @@
     callChatOpen: false,
     mobileRoomTab: 'stage',
     unreadMessages: 0,
+    textChatActive: false,
+    lastTextChatPingAt: 0,
     theme: 'light'
   };
 
@@ -1416,6 +1418,15 @@
     }, true, false);
   }
 
+  function emitTextChatActive() {
+    if (!state.room) return;
+    const now = Date.now();
+    if (state.textChatActive && now - state.lastTextChatPingAt < 25000) return;
+    state.textChatActive = true;
+    state.lastTextChatPingAt = now;
+    sendWs({ type: 'chat:active', active: true });
+  }
+
   function sendP2PChatMessage(text) {
     if (!state.room) return false;
     if (state.room.mode === 'random' && state.room.partnerDisconnected) {
@@ -1494,6 +1505,7 @@
       return false;
     }
 
+    emitTextChatActive();
     appendChatMessage(msgObj, true, false);
     return true;
   }
@@ -2146,6 +2158,7 @@
           ? sender.username
           : (typeof payload.username === 'string' && payload.username.trim() ? payload.username.replace(/[\u0000-\u001F\u007F-\u009F]/g, '').trim().slice(0, 24) : 'Participant');
 
+        emitTextChatActive();
         appendChatMessage({
           id: typeof payload.id === 'string' ? payload.id.slice(0, 64) : ('p2p-' + Date.now()),
           system: false,
@@ -2539,6 +2552,8 @@
     state.room = roomSnapshot;
     state.hostMuted = false;
     state.unreadMessages = 0;
+    state.textChatActive = false;
+    state.lastTextChatPingAt = 0;
     updateUnreadBadges();
     if (els.callLastMsgPreview) els.callLastMsgPreview.style.display = 'none';
     state.participants.clear();
@@ -2609,6 +2624,8 @@
     state.room = null;
     state.hostMuted = false;
     state.unreadMessages = 0;
+    state.textChatActive = false;
+    state.lastTextChatPingAt = 0;
     updateUnreadBadges();
     state.participants.clear();
     if (els.callPartnerCountry) {

@@ -34,7 +34,7 @@ function startNodeClusterMember(options) {
     });
     cluster.attachRoutes(app);
 
-    server.listen(0, '127.0.0.1', () => {
+    server.listen(options?.listenPort || 0, '127.0.0.1', () => {
       const addr = server.address();
       resolve({
         port: addr.port,
@@ -1076,6 +1076,268 @@ async function runTests() {
       await s2.close();
     } finally {
       await new Promise((r) => { soloNode.cluster.shutdown(); soloNode.server.closeAllConnections?.(); soloNode.server.close(r); });
+    }
+
+    console.log('10. Testing real-time worker monitoring, deduplication, attribution, disconnect detection & recovery...');
+    const monCoord = await startNodeClusterMember({
+      workerId: 'local-primary',
+      isCoordinator: true,
+      allowInsecureLocalDev: true,
+      heartbeatStaleMs: 1200,
+      edgeHeartbeatIntervalMs: 300,
+      healthMonitorIntervalMs: 350
+    });
+    const monW2 = await startNodeClusterMember({
+      workerId: 'mon-w2',
+      isCoordinator: false,
+      allowInsecureLocalDev: true,
+      heartbeatStaleMs: 1200,
+      edgeHeartbeatIntervalMs: 300,
+      healthMonitorIntervalMs: 350
+    });
+    let monW3 = await startNodeClusterMember({
+      workerId: 'mon-w3',
+      isCoordinator: false,
+      allowInsecureLocalDev: true,
+      heartbeatStaleMs: 1200,
+      edgeHeartbeatIntervalMs: 300,
+      healthMonitorIntervalMs: 350
+    });
+    let monW3Restarted = null;
+    try {
+      const monBoot = await fetch(`${monCoord.baseUrl}/api/discussion/admin/bootstrap`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: 'MonitorClusterPassword!123' })
+      }).then((r) => r.json());
+      const monAdminHeaders = {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${monBoot.token}`
+      };
+
+      const addMonW2 = await fetch(`${monCoord.baseUrl}/api/discussion/workers`, {
+        method: 'POST',
+        headers: monAdminHeaders,
+        body: JSON.stringify({ url: monW2.baseUrl, label: 'Monitor Node 2', maxConnections: 250 })
+      });
+      assert.equal(addMonW2.status, 201);
+      const monW2Info = (await addMonW2.json()).worker;
+
+      const addMonW3 = await fetch(`${monCoord.baseUrl}/api/discussion/workers`, {
+        method: 'POST',
+        headers: monAdminHeaders,
+        body: JSON.stringify({ url: monW3.baseUrl, label: 'Monitor Node 3', maxConnections: 250 })
+      });
+      assert.equal(addMonW3.status, 201);
+      const monW3Info = (await addMonW3.json()).worker;
+
+      const monAdminWs = await openAdminTelemetryWs(`ws://127.0.0.1:${monCoord.port}/ws/discussion-admin`, monBoot.token);
+      await monAdminWs.nextMessage((m) => m.type === 'auth:ok');
+      const initMon = await monAdminWs.nextMessage((m) => m.type === 'admin:telemetry');
+      assert.equal(initMon.summary.monitoringAvailable, true);
+      assert.equal(initMon.summary.monitoringStatus, 'live');
+      assert.equal(initMon.summary.totalOnlineUsers, 0);
+      assert.equal(initMon.summary.onlineWorkers, 3);
+
+      // Step 1: Connect a user to W2 -> online count & lobby count increase
+      const mu1 = await connectClient(monW2.wsUrl);
+      const step1 = await monAdminWs.nextMessage(
+        (m) => m.type === 'admin:telemetry' && m.summary?.totalOnlineUsers === 1 && m.summary?.lobbyUsersCount === 1,
+        5000
+      );
+      const w2After1 = step1.workers.find((w) => w.id === monW2Info.id);
+      assert.equal(w2After1.activeConnections, 1);
+      assert.equal(w2After1.lobbyCount, 1);
+      assert.ok(w2After1.requestsHandled >= 1);
+      assert.equal(w2After1.monitoringAvailable, true);
+
+      // Step 2: Put a user in Random Connect on W3 -> queue updates
+      const mu2 = await connectClient(monW3.wsUrl);
+      mu2.send({ type: 'random:join' });
+      await mu2.nextMessage((m) => m.type === 'random:queued');
+      const step2 = await monAdminWs.nextMessage(
+        (m) => m.type === 'admin:telemetry' && m.summary?.queuedUsersCount === 1 && m.summary?.totalOnlineUsers === 2,
+        5000
+      );
+      assert.equal(step2.workers.find((w) => w.id === monW3Info.id)?.queueLength, 1);
+
+      // Step 3: Match 1-on-1 session across W2 and W3 -> deduplicated activeRandomSessions === 1, randomSessionUsersCount === 2
+      const mu3 = await connectClient(monW2.wsUrl);
+      mu3.send({ type: 'random:join' });
+      const matched2 = await mu2.nextMessage((m) => m.type === 'random:matched');
+      const matched3 = await mu3.nextMessage((m) => m.type === 'random:matched');
+      assert.equal(matched2.room.id, matched3.room.id);
+
+      const step3 = await monAdminWs.nextMessage(
+        (m) =>
+          m.type === 'admin:telemetry' &&
+          m.summary?.activeRandomSessions === 1 &&
+          m.summary?.randomSessionUsersCount === 2 &&
+          m.summary?.queuedUsersCount === 0,
+        5000
+      );
+      assert.equal(step3.summary.activeRandomSessions, 1, 'Cross-worker 1-on-1 session must not be double counted');
+      assert.equal(step3.summary.randomSessionUsersCount, 2);
+
+      // Step 4: Create a public room on W2 and join from W3 -> participant count & host worker attribution update
+      const mu4 = await connectClient(monW2.wsUrl);
+      mu4.send({ type: 'set-username', username: 'MonitorHost' });
+      await mu4.nextMessage((m) => m.type === 'username:accepted');
+      mu4.send({ type: 'room:create', name: 'Live Telemetry Space', access: 'public', topic: 'Observability' });
+      const pubCreatedMon = await mu4.nextMessage((m) => m.type === 'room:joined');
+
+      const mu5 = await connectClient(monW3.wsUrl);
+      mu5.send({ type: 'set-username', username: 'MonitorGuest' });
+      await mu5.nextMessage((m) => m.type === 'username:accepted');
+      mu5.send({ type: 'room:join', roomId: pubCreatedMon.room.id });
+      await mu5.nextMessage((m) => m.type === 'room:joined');
+
+      const step4 = await monAdminWs.nextMessage(
+        (m) =>
+          m.type === 'admin:telemetry' &&
+          m.summary?.customPublicRoomsCount === 1 &&
+          m.summary?.customPublicUsersCount === 2 &&
+          m.activePublicRooms?.some((r) => r.id === pubCreatedMon.room.id && r.participantCount === 2),
+        5000
+      );
+      const trackedPub = step4.activePublicRooms.find((r) => r.id === pubCreatedMon.room.id);
+      assert.equal(trackedPub.workerId, monW2Info.id);
+      assert.equal(trackedPub.workerLabel, 'Monitor Node 2');
+
+      // Step 5: Connect voice and text conversations -> voiceJoinedCount & deduplicated activeTextConversations update
+      mu2.send({ type: 'voice:state', voiceJoined: true, micActive: true, muted: false });
+      mu4.send({ type: 'voice:state', voiceJoined: true, micActive: true, muted: false });
+      mu2.send({ type: 'chat:active' });
+      mu3.send({ type: 'chat:active' });
+      mu4.send({ type: 'chat:active' });
+
+      const step5 = await monAdminWs.nextMessage(
+        (m) =>
+          m.type === 'admin:telemetry' &&
+          m.summary?.voiceJoinedCount === 2 &&
+          m.summary?.activeTextConversations === 2,
+        5000
+      );
+      assert.equal(step5.summary.voiceJoinedCount, 2);
+      assert.equal(step5.summary.activeTextConversations, 2, 'Two peers chatting in one 1-on-1 room + 1 public room = 2 text sessions');
+      const step5Json = JSON.stringify(step5);
+      assert.equal(step5Json.includes(matched2.room.id), false, 'Admin telemetry must not leak raw Random Connect room ID');
+      assert.equal(step5Json.includes('MonitorHost'), false, 'Admin telemetry must not leak usernames');
+      assert.equal(step5Json.includes('randomRoomHashes'), false, 'Admin telemetry must not expose raw session hashes');
+
+      // Step 6: Disconnect all clients -> all counts return to 0 with live monitoring verified
+      await Promise.all([mu1.close(), mu2.close(), mu3.close(), mu4.close(), mu5.close()]);
+      const step6 = await monAdminWs.nextMessage(
+        (m) =>
+          m.type === 'admin:telemetry' &&
+          m.summary?.totalOnlineUsers === 0 &&
+          m.summary?.activeRandomSessions === 0 &&
+          m.summary?.customPublicRoomsCount === 0 &&
+          m.summary?.voiceJoinedCount === 0 &&
+          m.summary?.activeTextConversations === 0,
+        5000
+      );
+      assert.equal(step6.summary.monitoringStatus, 'live');
+      assert.equal(step6.summary.monitoringAvailable, true);
+
+      // Step 7: Connect user on W3, then disconnect W3 server -> automatic detection marks W3 offline & clears stale counts
+      const w3Port = monW3.port;
+      const muDrop = await connectClient(monW3.wsUrl);
+      await monAdminWs.nextMessage(
+        (m) => m.type === 'admin:telemetry' && m.summary?.totalOnlineUsers === 1,
+        5000
+      );
+
+      await new Promise((r) => {
+        monW3.cluster.shutdown();
+        monW3.server.closeAllConnections?.();
+        monW3.server.close(r);
+      });
+      await muDrop.close().catch(() => {});
+
+      const step7 = await monAdminWs.nextMessage(
+        (m) => {
+          const w3Row = Array.isArray(m.workers) ? m.workers.find((w) => w.id === monW3Info.id) : null;
+          return (
+            m.type === 'admin:telemetry' &&
+            w3Row &&
+            w3Row.status === 'offline' &&
+            w3Row.monitoringAvailable === false &&
+            w3Row.activeConnections === 0 &&
+            m.summary?.totalOnlineUsers === 0
+          );
+        },
+        8000
+      );
+      const w3OfflineRow = step7.workers.find((w) => w.id === monW3Info.id);
+      assert.equal(w3OfflineRow.status, 'offline');
+      assert.equal(w3OfflineRow.monitoringAvailable, false);
+      assert.equal(w3OfflineRow.monitoringState, 'unavailable');
+      assert.equal(w3OfflineRow.activeConnections, 0);
+      assert.ok(w3OfflineRow.errorCount >= 1);
+      assert.ok(w3OfflineRow.failedConnections >= 1);
+      assert.ok(w3OfflineRow.lastError);
+      assert.equal(step7.summary.offlineWorkers, 1);
+      assert.equal(step7.summary.monitoringStatus, 'partial');
+      assert.equal(step7.summary.totalOnlineUsers, 0);
+
+      // Step 8: Restart W3 on the same port -> background health monitor automatically detects recovery and live telemetry resumes
+      monW3Restarted = await startNodeClusterMember({
+        workerId: 'mon-w3',
+        isCoordinator: false,
+        allowInsecureLocalDev: true,
+        listenPort: w3Port,
+        heartbeatStaleMs: 1200,
+        edgeHeartbeatIntervalMs: 300,
+        healthMonitorIntervalMs: 350
+      });
+
+      const recoveredSnap = await monAdminWs.nextMessage(
+        (m) => {
+          const w3Row = Array.isArray(m.workers) ? m.workers.find((w) => w.id === monW3Info.id) : null;
+          return (
+            m.type === 'admin:telemetry' &&
+            w3Row &&
+            w3Row.status === 'online' &&
+            w3Row.monitoringAvailable === true &&
+            m.summary?.monitoringStatus === 'live'
+          );
+        },
+        6000
+      );
+      const w3Recovered = recoveredSnap.workers.find((w) => w.id === monW3Info.id);
+      assert.equal(w3Recovered.status, 'online');
+      assert.equal(w3Recovered.monitoringAvailable, true);
+      assert.equal(recoveredSnap.summary.monitoringStatus, 'live');
+
+      const muRecovered = await connectClient(monW3Restarted.wsUrl);
+      const step8 = await monAdminWs.nextMessage(
+        (m) => {
+          const w3Row = Array.isArray(m.workers) ? m.workers.find((w) => w.id === monW3Info.id) : null;
+          return (
+            m.type === 'admin:telemetry' &&
+            w3Row &&
+            w3Row.status === 'online' &&
+            w3Row.activeConnections === 1 &&
+            m.summary?.totalOnlineUsers === 1
+          );
+        },
+        5000
+      );
+      assert.equal(step8.summary.totalOnlineUsers, 1);
+      assert.equal(step8.summary.monitoringStatus, 'live');
+
+      await muRecovered.close();
+      await monAdminWs.close();
+    } finally {
+      await Promise.allSettled([
+        new Promise((r) => { monCoord.cluster.shutdown(); monCoord.server.closeAllConnections?.(); monCoord.server.close(r); }),
+        new Promise((r) => { monW2.cluster.shutdown(); monW2.server.closeAllConnections?.(); monW2.server.close(r); }),
+        new Promise((r) => { monW3.cluster.shutdown(); monW3.server.closeAllConnections?.(); monW3.server.close(r); }),
+        monW3Restarted
+          ? new Promise((r) => { monW3Restarted.cluster.shutdown(); monW3Restarted.server.closeAllConnections?.(); monW3Restarted.server.close(r); })
+          : Promise.resolve()
+      ]);
     }
 
     console.log('ALL MULTI-WORKER CLUSTER INTEGRATION TESTS PASSED!');
