@@ -35,9 +35,10 @@
     quizTitleInput: document.getElementById('quizTitleInput'),
     quizDescInput: document.getElementById('quizDescInput'),
     quizCategorySelect: document.getElementById('quizCategorySelect'),
+    postDiffPointsHint: document.getElementById('postDiffPointsHint'),
     questionBuilderList: document.getElementById('questionBuilderList'),
     addQuestionBtn: document.getElementById('addQuestionBtn'),
-    quizPointsInput: document.getElementById('quizPointsInput'),
+    quizTotalPointsDisplay: document.getElementById('quizTotalPointsDisplay'),
     quizExpirySelect: document.getElementById('quizExpirySelect'),
     previewQuizBtn: document.getElementById('previewQuizBtn'),
     publishQuizBtn: document.getElementById('publishQuizBtn'),
@@ -51,12 +52,23 @@
     // Leaderboard
     refreshLeaderboardBtn: document.getElementById('refreshLeaderboardBtn'),
     myRankText: document.getElementById('myRankText'),
+    myRankPoints: document.getElementById('myRankPoints'),
+    myRankQuizzes: document.getElementById('myRankQuizzes'),
     leaderboardBody: document.getElementById('leaderboardBody'),
+    leaderboardPagination: document.getElementById('leaderboardPagination'),
+    leaderboardCountText: document.getElementById('leaderboardCountText'),
+    loadMoreLeaderboardBtn: document.getElementById('loadMoreLeaderboardBtn'),
 
     // Activity
     actTotalPoints: document.getElementById('actTotalPoints'),
     actQuizzesAnswered: document.getElementById('actQuizzesAnswered'),
     actQuizzesPublished: document.getElementById('actQuizzesPublished'),
+    actTabAnswered: document.getElementById('actTabAnswered'),
+    actTabPublished: document.getElementById('actTabPublished'),
+    actAnsweredTabCount: document.getElementById('actAnsweredTabCount'),
+    actPublishedTabCount: document.getElementById('actPublishedTabCount'),
+    actPanelAnswered: document.getElementById('actPanelAnswered'),
+    actPanelPublished: document.getElementById('actPanelPublished'),
     activityAnsweredList: document.getElementById('activityAnsweredList'),
     activityPublishedList: document.getElementById('activityPublishedList'),
 
@@ -90,6 +102,17 @@
     'Current Affairs'
   ];
 
+  const DIFFICULTY_POINT_RANGES = {
+    Easy: { min: 1, max: 3, defaultPoints: 2 },
+    Medium: { min: 3, max: 6, defaultPoints: 4 },
+    Hard: { min: 6, max: 10, defaultPoints: 8 }
+  };
+  const WRONG_ANSWER_PENALTY = 1;
+
+  function getDifficultyPointRange(difficulty) {
+    return DIFFICULTY_POINT_RANGES[difficulty] || DIFFICULTY_POINT_RANGES.Easy;
+  }
+
   let state = {
     view: 'home',
     identity: null, // { playerId, playerKey, displayName, totalPoints, ... }
@@ -106,14 +129,59 @@
     postForm: {
       difficulty: 'Easy',
       questions: [
-        { prompt: '', options: ['', '', '', ''], correctIndex: -1 }
+        { prompt: '', options: ['', '', '', ''], correctIndex: -1, pointsValue: DIFFICULTY_POINT_RANGES.Easy.defaultPoints }
       ]
     },
     activeQuiz: null, // { quiz, questions, existingSubmission, comments }
     activeQuestionIdx: 0,
     selectedAnswers: [],
-    commentsExpanded: false
+    commentsExpanded: false,
+    leaderboard: {
+      rows: [],
+      limit: 25,
+      totalPlayers: 0,
+      hasMore: false,
+      loading: false,
+      reqSeq: 0
+    }
   };
+
+  let activeNavSeq = 0;
+  let browseReqSeq = 0;
+
+  function preserveScrollPosition(fn) {
+    const prevX = window.scrollX || window.pageXOffset || 0;
+    const prevY = window.scrollY || window.pageYOffset || 0;
+    const result = fn();
+    const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const targetY = Math.min(prevY, maxY);
+    if (Math.abs((window.scrollY || window.pageYOffset || 0) - targetY) > 1) {
+      window.scrollTo({ left: prevX, top: targetY, behavior: 'auto' });
+    }
+    return result;
+  }
+
+  function safeReplaceChildren(container, nodes) {
+    if (!container) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && container.contains(active) && typeof active.blur === 'function') {
+      active.blur();
+    }
+    const viewSec = container.closest('.view-section');
+    const isVisible = !viewSec || viewSec.classList.contains('active');
+    const apply = () => {
+      if (Array.isArray(nodes)) {
+        container.replaceChildren(...nodes);
+      } else {
+        container.replaceChildren(nodes);
+      }
+    };
+    if (isVisible) {
+      preserveScrollPosition(apply);
+    } else {
+      apply();
+    }
+  }
 
   function createEl(tag, className, text) {
     const el = document.createElement(tag);
@@ -206,15 +274,27 @@
   function showToast(msg, type = 'warn') {
     if (!els.globalToast) return;
     if (!msg) {
-      els.globalToast.className = 'toast-banner';
+      if (!els.globalToast.classList.contains('visible')) return;
+      preserveScrollPosition(() => {
+        els.globalToast.className = 'toast-banner';
+      });
       return;
     }
-    els.globalToastText.textContent = msg;
-    els.globalToast.className = 'toast-banner visible ' + type;
+    preserveScrollPosition(() => {
+      els.globalToastText.textContent = msg;
+      els.globalToast.className = 'toast-banner visible ' + type;
+    });
   }
 
   function formatNumber(n) {
     return Number(n || 0).toLocaleString('en-US');
+  }
+
+  function formatSignedPoints(n) {
+    const num = Number(n || 0);
+    if (num > 0) return '+' + formatNumber(num);
+    if (num < 0) return formatNumber(num);
+    return '0';
   }
 
   function formatRelativeTime(ts) {
@@ -400,6 +480,7 @@
 
   async function navigateTo(viewName, opts) {
     const options = opts || {};
+    const navSeq = ++activeNavSeq;
     state.view = viewName;
     if (els.headerDrawer) {
       els.headerDrawer.classList.remove('open');
@@ -408,11 +489,22 @@
       els.menuToggleBtn.setAttribute('aria-expanded', 'false');
     }
 
+    const active = document.activeElement;
+    if (active && active !== document.body && typeof active.blur === 'function') {
+      if (active.closest('.view-section')) {
+        active.blur();
+      }
+    }
+
     document.querySelectorAll('.view-section').forEach((sec) => {
       sec.classList.toggle('active', sec.id === 'view-' + viewName);
     });
     setActiveNavHighlight(viewName);
     syncUrlState(viewName, options.quizId || null);
+
+    if (!options.preserveScroll) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }
 
     if (viewName === 'home') {
       await loadBootstrap();
@@ -421,7 +513,7 @@
     } else if (viewName === 'post') {
       renderQuestionBuilder();
     } else if (viewName === 'quiz' && options.quizId) {
-      await openPublishedQuiz(options.quizId);
+      await openPublishedQuiz(options.quizId, navSeq);
     } else if (viewName === 'leaderboard') {
       await loadLeaderboard();
     } else if (viewName === 'activity') {
@@ -429,8 +521,6 @@
     } else if (viewName === 'profile') {
       updatePlayerDisplays();
     }
-
-    window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
   function populateCategorySelects(categories) {
@@ -483,9 +573,10 @@
     qItem.appendChild(createEl('span', null, q.questionCount + ' question' + (q.questionCount === 1 ? '' : 's')));
     meta.appendChild(qItem);
 
+    const ptsNum = Number(q.pointsReward || 0);
     const ptsItem = createEl('span', 'quiz-meta-item');
     ptsItem.appendChild(createSmallIcon('star'));
-    ptsItem.appendChild(createEl('span', null, q.pointsReward + ' points'));
+    ptsItem.appendChild(createEl('span', null, ptsNum + ' ' + (ptsNum === 1 ? 'point' : 'points')));
     meta.appendChild(ptsItem);
 
     const expItem = createEl('span', 'quiz-meta-item');
@@ -511,17 +602,130 @@
     return card;
   }
 
-  function renderQuizList(container, quizzes, emptyText) {
+  function buildHomeQuizCard(q) {
+    const card = createEl('article', 'quiz-card');
+
+    const iconBox = createEl('div', 'quiz-cat-icon');
+    iconBox.appendChild(createCategoryIcon(q.category));
+    card.appendChild(iconBox);
+
+    const body = createEl('div', 'quiz-card-body');
+    body.appendChild(createEl('h3', 'quiz-card-title', q.title));
+
+    const meta = createEl('div', 'quiz-card-meta tnum');
+    
+    const catDiff = createEl('span', null, (q.category || 'Science') + ' • ' + (q.difficulty || 'Medium'));
+    meta.appendChild(catDiff);
+
+    meta.appendChild(createEl('span', null, '|'));
+
+    const homePts = Number(q.pointsReward || 0);
+    const ptsItem = createEl('span', 'quiz-meta-item');
+    ptsItem.appendChild(createSmallIcon('star'));
+    ptsItem.appendChild(createEl('span', null, homePts + ' ' + (homePts === 1 ? 'pt' : 'pts')));
+    meta.appendChild(ptsItem);
+
+    meta.appendChild(createEl('span', null, '|'));
+
+    const expItem = createEl('span', 'quiz-meta-item');
+    expItem.appendChild(createSmallIcon('clock'));
+    expItem.appendChild(createEl('span', null, formatExpiryText(q.expiresAt)));
+    meta.appendChild(expItem);
+
+    body.appendChild(meta);
+    card.appendChild(body);
+
+    const ctaWrap = createEl('div', 'quiz-card-cta');
+    const prevAttempt = state.answeredQuizzes && state.answeredQuizzes[q.quizId];
+    const btn = createEl(
+      'button',
+      'btn-answer-quiz' + (prevAttempt ? ' completed' : ''),
+      prevAttempt ? ('Score: ' + prevAttempt.score + '/' + prevAttempt.totalQuestions) : 'Answer Quiz'
+    );
+    btn.type = 'button';
+    btn.addEventListener('click', () => navigateTo('quiz', { quizId: q.quizId }));
+    ctaWrap.appendChild(btn);
+    card.appendChild(ctaWrap);
+
+    return card;
+  }
+
+  function buildBrowseQuizCard(q) {
+    const card = createEl('article', 'quiz-card');
+
+    const iconBox = createEl('div', 'quiz-cat-icon');
+    iconBox.appendChild(createCategoryIcon(q.category));
+    card.appendChild(iconBox);
+
+    const body = createEl('div', 'quiz-card-body');
+    body.appendChild(createEl('h3', 'quiz-card-title', q.title));
+
+    const authorLine = createEl('div', 'quiz-card-author');
+    authorLine.appendChild(createEl('span', null, 'by ' + (q.creatorName || 'Learner')));
+    authorLine.appendChild(createEl('span', null, '•'));
+    authorLine.appendChild(createEl('span', null, q.category || 'General'));
+    body.appendChild(authorLine);
+
+    const meta = createEl('div', 'quiz-card-meta tnum');
+
+    const qItem = createEl('span', 'quiz-meta-item');
+    qItem.appendChild(createSmallIcon('doc'));
+    qItem.appendChild(createEl('span', null, q.questionCount + ' question' + (q.questionCount === 1 ? '' : 's')));
+    meta.appendChild(qItem);
+
+    const sep1 = createEl('span', 'quiz-meta-sep', '|');
+    sep1.setAttribute('aria-hidden', 'true');
+    meta.appendChild(sep1);
+
+    const ptsNum = Number(q.pointsReward || 0);
+    const ptsItem = createEl('span', 'quiz-meta-item');
+    ptsItem.appendChild(createSmallIcon('star'));
+    ptsItem.appendChild(createEl('span', null, ptsNum + ' ' + (ptsNum === 1 ? 'pt' : 'pts')));
+    meta.appendChild(ptsItem);
+
+    const sep2 = createEl('span', 'quiz-meta-sep', '|');
+    sep2.setAttribute('aria-hidden', 'true');
+    meta.appendChild(sep2);
+
+    const expItem = createEl('span', 'quiz-meta-item');
+    expItem.appendChild(createSmallIcon('clock'));
+    expItem.appendChild(createEl('span', null, formatExpiryText(q.expiresAt)));
+    meta.appendChild(expItem);
+
+    body.appendChild(meta);
+    card.appendChild(body);
+
+    const ctaWrap = createEl('div', 'quiz-card-cta');
+    const prevAttempt = state.answeredQuizzes && state.answeredQuizzes[q.quizId];
+    const btn = createEl(
+      'button',
+      'btn-answer-quiz' + (prevAttempt ? ' completed' : ''),
+      prevAttempt ? ('Score: ' + prevAttempt.score + '/' + prevAttempt.totalQuestions) : 'Answer Quiz'
+    );
+    btn.type = 'button';
+    btn.addEventListener('click', () => navigateTo('quiz', { quizId: q.quizId }));
+    ctaWrap.appendChild(btn);
+    card.appendChild(ctaWrap);
+
+    return card;
+  }
+
+  function renderQuizList(container, quizzes, emptyText, mode = false) {
     if (!container) return;
     if (!quizzes || quizzes.length === 0) {
-      container.replaceChildren(createEl('div', 'empty-state', emptyText));
+      safeReplaceChildren(container, createEl('div', 'empty-state', emptyText));
       return;
     }
+    const isHome = mode === true || mode === 'home';
+    const isBrowse = mode === 'browse';
     const frag = document.createDocumentFragment();
-    for (const q of quizzes) {
-      frag.appendChild(buildQuizCard(q));
+    const listToRender = isHome ? quizzes.slice(0, 3) : quizzes;
+    for (const q of listToRender) {
+      if (isHome) frag.appendChild(buildHomeQuizCard(q));
+      else if (isBrowse) frag.appendChild(buildBrowseQuizCard(q));
+      else frag.appendChild(buildQuizCard(q));
     }
-    container.replaceChildren(frag);
+    safeReplaceChildren(container, frag);
   }
 
   async function loadBootstrap() {
@@ -568,11 +772,13 @@
     renderQuizList(
       els.homeQuizzesList,
       state.latestQuizzes,
-      'No quizzes published yet. Click "Post a Quiz +" above to create the first community challenge!'
+      'No quizzes published yet. Click "Post a Quiz +" above to create the first community challenge!',
+      'home'
     );
   }
 
   async function loadBrowseQuizzes() {
+    const reqSeq = ++browseReqSeq;
     const params = new URLSearchParams();
     if (state.browseFilters.q) params.set('q', state.browseFilters.q);
     if (state.browseFilters.category && state.browseFilters.category !== 'All') {
@@ -584,6 +790,7 @@
     if (state.browseFilters.sort) params.set('sort', state.browseFilters.sort);
 
     const res = await apiFetch('/quizzes?' + params.toString());
+    if (reqSeq !== browseReqSeq) return;
     if (!res.ok) {
       showToast('Failed to load quizzes list.', 'error');
       return;
@@ -594,107 +801,230 @@
     renderQuizList(
       els.allQuizzesList,
       res.data.quizzes || [],
-      'No quizzes match your current filters. Try clearing your search or post a new quiz!'
+      'No quizzes match your current filters. Try clearing your search or post a new quiz!',
+      'browse'
     );
   }
 
   // ==================== POST A QUIZ BUILDER ====================
+  function computeDraftTotalPoints() {
+    const range = getDifficultyPointRange(state.postForm.difficulty);
+    let total = 0;
+    for (const q of state.postForm.questions) {
+      const val = Number(q && q.pointsValue);
+      if (Number.isInteger(val) && val >= range.min && val <= range.max) {
+        total += val;
+      }
+    }
+    return total;
+  }
+
+  function updateTotalQuizPointsDisplay() {
+    if (!els.quizTotalPointsDisplay) return;
+    const total = computeDraftTotalPoints();
+    els.quizTotalPointsDisplay.textContent = formatNumber(total) + (total === 1 ? ' point' : ' points');
+  }
+
+  function syncQuestionPointRangesForDifficulty(difficulty) {
+    const range = getDifficultyPointRange(difficulty);
+    if (els.postDiffPointsHint) {
+      els.postDiffPointsHint.textContent =
+        difficulty + ': ' + range.min + '–' + range.max + ' pts per question · Wrong answers deduct ' + WRONG_ANSWER_PENALTY + ' pt per question.';
+    }
+    state.postForm.questions.forEach((q) => {
+      const raw = Number(q.pointsValue);
+      q.pointsValue = Number.isFinite(raw)
+        ? Math.max(range.min, Math.min(range.max, Math.round(raw)))
+        : range.defaultPoints;
+    });
+    if (els.questionBuilderList) {
+      const inputs = els.questionBuilderList.querySelectorAll('.q-points-input');
+      const hints = els.questionBuilderList.querySelectorAll('.q-points-range-hint');
+      inputs.forEach((input, idx) => {
+        input.min = String(range.min);
+        input.max = String(range.max);
+        if (state.postForm.questions[idx]) {
+          input.value = String(state.postForm.questions[idx].pointsValue);
+          input.setAttribute(
+            'aria-label',
+            'Points for Question ' + (idx + 1) + ' (' + range.min + ' to ' + range.max + ')'
+          );
+        }
+        input.classList.remove('is-invalid');
+      });
+      hints.forEach((hint) => {
+        hint.textContent = '(' + range.min + '–' + range.max + ')';
+      });
+    }
+    updateTotalQuizPointsDisplay();
+  }
+
+  function buildQuestionCard(q, qIdx) {
+    const range = getDifficultyPointRange(state.postForm.difficulty);
+    if (q.pointsValue === undefined || q.pointsValue === null) {
+      q.pointsValue = range.defaultPoints;
+    }
+
+    const card = createEl('div', 'q-builder-card');
+
+    const top = createEl('div', 'q-builder-top');
+    top.appendChild(createEl('span', 'q-num-badge tnum', String(qIdx + 1)));
+
+    const promptInput = createEl('input', 'field-control');
+    promptInput.type = 'text';
+    promptInput.placeholder = 'Enter your question...';
+    promptInput.maxLength = 240;
+    promptInput.value = q.prompt;
+    promptInput.setAttribute('aria-label', 'Question ' + (qIdx + 1) + ' text');
+    promptInput.addEventListener('input', (e) => {
+      state.postForm.questions[qIdx].prompt = e.target.value;
+    });
+    top.appendChild(promptInput);
+
+    const delBtn = createEl('button', 'q-delete-btn');
+    delBtn.type = 'button';
+    delBtn.title = 'Remove question';
+    delBtn.setAttribute('aria-label', 'Remove question ' + (qIdx + 1));
+    delBtn.disabled = state.postForm.questions.length <= 1;
+    delBtn.appendChild(createSmallIcon('trash'));
+    delBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (state.postForm.questions.length <= 1) return;
+      state.postForm.questions.splice(qIdx, 1);
+      renderQuestionBuilder();
+    });
+    top.appendChild(delBtn);
+    card.appendChild(top);
+
+    const optLabels = ['Option A', 'Option B', 'Option C', 'Option D'];
+    const optStack = createEl('div', 'q-options-stack');
+    const selectEl = createEl('select', 'field-control');
+    selectEl.style.width = 'auto';
+    selectEl.style.minWidth = '150px';
+    selectEl.setAttribute('aria-label', 'Correct answer for question ' + (qIdx + 1));
+
+    const defaultOpt = createEl('option', null, 'Select Answer');
+    defaultOpt.value = '-1';
+    selectEl.appendChild(defaultOpt);
+
+    const dotRefs = [];
+
+    optLabels.forEach((lbl, oIdx) => {
+      const row = createEl('div', 'q-option-row');
+      const dotBtn = createEl('button', 'q-radio-dot' + (q.correctIndex === oIdx ? ' selected' : ''));
+      dotBtn.type = 'button';
+      dotBtn.setAttribute('aria-label', 'Mark ' + lbl + ' as correct answer');
+      dotBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        state.postForm.questions[qIdx].correctIndex = oIdx;
+        selectEl.value = String(oIdx);
+        dotRefs.forEach((d, idx) => d.classList.toggle('selected', idx === oIdx));
+      });
+      dotRefs.push(dotBtn);
+      row.appendChild(dotBtn);
+
+      const optInput = createEl('input', 'field-control');
+      optInput.type = 'text';
+      optInput.placeholder = lbl;
+      optInput.maxLength = 120;
+      optInput.value = q.options[oIdx] || '';
+      optInput.setAttribute('aria-label', 'Question ' + (qIdx + 1) + ' ' + lbl);
+      optInput.addEventListener('input', (e) => {
+        state.postForm.questions[qIdx].options[oIdx] = e.target.value;
+      });
+      row.appendChild(optInput);
+      optStack.appendChild(row);
+
+      const sOpt = createEl('option', null, lbl);
+      sOpt.value = String(oIdx);
+      selectEl.appendChild(sOpt);
+    });
+
+    selectEl.value = String(q.correctIndex >= 0 ? q.correctIndex : -1);
+    selectEl.addEventListener('change', (e) => {
+      const chosen = Number(e.target.value);
+      state.postForm.questions[qIdx].correctIndex = chosen;
+      dotRefs.forEach((d, idx) => d.classList.toggle('selected', idx === chosen));
+    });
+
+    card.appendChild(optStack);
+
+    const footer = createEl('div', 'q-builder-footer');
+    const ansField = createEl('div', 'q-footer-field');
+    ansField.appendChild(createEl('span', 'q-correct-label', 'Correct Answer:'));
+    ansField.appendChild(selectEl);
+    footer.appendChild(ansField);
+
+    const ptsField = createEl('div', 'q-footer-field');
+    const ptsLabel = createEl('label', 'q-correct-label', 'Points:');
+    ptsLabel.setAttribute('for', 'qPoints_' + qIdx);
+    ptsField.appendChild(ptsLabel);
+
+    const ptsInput = createEl('input', 'q-points-input tnum');
+    ptsInput.type = 'number';
+    ptsInput.id = 'qPoints_' + qIdx;
+    ptsInput.min = String(range.min);
+    ptsInput.max = String(range.max);
+    ptsInput.step = '1';
+    ptsInput.inputMode = 'numeric';
+    ptsInput.required = true;
+    ptsInput.value = Number.isFinite(Number(q.pointsValue)) ? String(q.pointsValue) : String(range.defaultPoints);
+    ptsInput.setAttribute('aria-label', 'Points for Question ' + (qIdx + 1) + ' (' + range.min + ' to ' + range.max + ')');
+
+    ptsInput.addEventListener('input', (e) => {
+      const activeRange = getDifficultyPointRange(state.postForm.difficulty);
+      const rawStr = String(e.target.value || '').trim();
+      if (!rawStr) {
+        state.postForm.questions[qIdx].pointsValue = NaN;
+        ptsInput.classList.add('is-invalid');
+        updateTotalQuizPointsDisplay();
+        return;
+      }
+      const parsed = Number(rawStr);
+      state.postForm.questions[qIdx].pointsValue = parsed;
+      const valid = Number.isInteger(parsed) && parsed >= activeRange.min && parsed <= activeRange.max;
+      ptsInput.classList.toggle('is-invalid', !valid);
+      updateTotalQuizPointsDisplay();
+    });
+
+    ptsInput.addEventListener('change', (e) => {
+      const activeRange = getDifficultyPointRange(state.postForm.difficulty);
+      const rawStr = String(e.target.value || '').trim();
+      const raw = Number(rawStr);
+      let clamped;
+      if (!rawStr || !Number.isFinite(raw)) {
+        clamped = activeRange.defaultPoints;
+      } else {
+        clamped = Math.max(activeRange.min, Math.min(activeRange.max, Math.round(raw)));
+      }
+      if (rawStr && raw !== clamped) {
+        showToast(
+          state.postForm.difficulty + ' question points must be between ' + activeRange.min + ' and ' + activeRange.max + '.',
+          'warn'
+        );
+      }
+      state.postForm.questions[qIdx].pointsValue = clamped;
+      ptsInput.value = String(clamped);
+      ptsInput.classList.remove('is-invalid');
+      updateTotalQuizPointsDisplay();
+    });
+
+    ptsField.appendChild(ptsInput);
+    ptsField.appendChild(createEl('span', 'q-points-range-hint tnum', '(' + range.min + '–' + range.max + ')'));
+    footer.appendChild(ptsField);
+    card.appendChild(footer);
+
+    return card;
+  }
+
   function renderQuestionBuilder() {
     if (!els.questionBuilderList) return;
     const frag = document.createDocumentFragment();
-
     state.postForm.questions.forEach((q, qIdx) => {
-      const card = createEl('div', 'q-builder-card');
-
-      const top = createEl('div', 'q-builder-top');
-      top.appendChild(createEl('span', 'q-num-badge tnum', String(qIdx + 1)));
-
-      const promptInput = createEl('input', 'field-control');
-      promptInput.type = 'text';
-      promptInput.placeholder = 'Enter your question...';
-      promptInput.maxLength = 240;
-      promptInput.value = q.prompt;
-      promptInput.setAttribute('aria-label', 'Question ' + (qIdx + 1) + ' text');
-      promptInput.addEventListener('input', (e) => {
-        state.postForm.questions[qIdx].prompt = e.target.value;
-      });
-      top.appendChild(promptInput);
-
-      const delBtn = createEl('button', 'q-delete-btn');
-      delBtn.type = 'button';
-      delBtn.title = 'Remove question';
-      delBtn.setAttribute('aria-label', 'Remove question ' + (qIdx + 1));
-      delBtn.disabled = state.postForm.questions.length <= 1;
-      delBtn.appendChild(createSmallIcon('trash'));
-      delBtn.addEventListener('click', () => {
-        if (state.postForm.questions.length <= 1) return;
-        state.postForm.questions.splice(qIdx, 1);
-        renderQuestionBuilder();
-      });
-      top.appendChild(delBtn);
-      card.appendChild(top);
-
-      const optLabels = ['Option A', 'Option B', 'Option C', 'Option D'];
-      const optStack = createEl('div', 'q-options-stack');
-      const selectEl = createEl('select', 'field-control');
-      selectEl.style.width = 'auto';
-      selectEl.style.minWidth = '160px';
-      selectEl.setAttribute('aria-label', 'Correct answer for question ' + (qIdx + 1));
-
-      const defaultOpt = createEl('option', null, 'Select Answer');
-      defaultOpt.value = '-1';
-      selectEl.appendChild(defaultOpt);
-
-      const dotRefs = [];
-
-      optLabels.forEach((lbl, oIdx) => {
-        const row = createEl('div', 'q-option-row');
-        const dotBtn = createEl('button', 'q-radio-dot' + (q.correctIndex === oIdx ? ' selected' : ''));
-        dotBtn.type = 'button';
-        dotBtn.setAttribute('aria-label', 'Mark ' + lbl + ' as correct answer');
-        dotBtn.addEventListener('click', () => {
-          state.postForm.questions[qIdx].correctIndex = oIdx;
-          selectEl.value = String(oIdx);
-          dotRefs.forEach((d, idx) => d.classList.toggle('selected', idx === oIdx));
-        });
-        dotRefs.push(dotBtn);
-        row.appendChild(dotBtn);
-
-        const optInput = createEl('input', 'field-control');
-        optInput.type = 'text';
-        optInput.placeholder = lbl;
-        optInput.maxLength = 120;
-        optInput.value = q.options[oIdx] || '';
-        optInput.setAttribute('aria-label', 'Question ' + (qIdx + 1) + ' ' + lbl);
-        optInput.addEventListener('input', (e) => {
-          state.postForm.questions[qIdx].options[oIdx] = e.target.value;
-        });
-        row.appendChild(optInput);
-        optStack.appendChild(row);
-
-        const sOpt = createEl('option', null, lbl);
-        sOpt.value = String(oIdx);
-        selectEl.appendChild(sOpt);
-      });
-
-      selectEl.value = String(q.correctIndex >= 0 ? q.correctIndex : -1);
-      selectEl.addEventListener('change', (e) => {
-        const chosen = Number(e.target.value);
-        state.postForm.questions[qIdx].correctIndex = chosen;
-        dotRefs.forEach((d, idx) => d.classList.toggle('selected', idx === chosen));
-      });
-
-      card.appendChild(optStack);
-
-      const footer = createEl('div', 'q-builder-footer');
-      footer.appendChild(createEl('span', 'q-correct-label', 'Correct Answer:'));
-      footer.appendChild(selectEl);
-      card.appendChild(footer);
-
-      frag.appendChild(card);
+      frag.appendChild(buildQuestionCard(q, qIdx));
     });
-
-    els.questionBuilderList.replaceChildren(frag);
+    safeReplaceChildren(els.questionBuilderList, frag);
+    updateTotalQuizPointsDisplay();
   }
 
   function showPostError(msg) {
@@ -717,14 +1047,11 @@
     const description = (els.quizDescInput.value || '').trim();
     const category = els.quizCategorySelect.value;
     const difficulty = state.postForm.difficulty;
-    const pointsReward = Number(els.quizPointsInput.value);
+    const pointRange = getDifficultyPointRange(difficulty);
     const expiryDays = Number(els.quizExpirySelect.value || 7);
 
     if (title.length < 4) return { error: 'Please enter a Quiz Title (at least 4 characters).' };
     if (!category) return { error: 'Please select a Category for your quiz.' };
-    if (!Number.isInteger(pointsReward) || pointsReward < 5 || pointsReward > 100) {
-      return { error: 'Points for this Quiz must be between 5 and 100.' };
-    }
 
     const cleanQuestions = [];
     for (let i = 0; i < state.postForm.questions.length; i++) {
@@ -749,8 +1076,18 @@
       if (mappedCorrect < 0) {
         return { error: 'Please select the Correct Answer for Question ' + (i + 1) + '.' };
       }
-      cleanQuestions.push({ prompt, options: filled, correctIndex: mappedCorrect });
+      const qPoints = Number(rawQ.pointsValue);
+      if (!Number.isInteger(qPoints) || qPoints < pointRange.min || qPoints > pointRange.max) {
+        return {
+          error:
+            'Question ' + (i + 1) + ' points for ' + difficulty + ' difficulty must be between ' +
+            pointRange.min + ' and ' + pointRange.max + '.'
+        };
+      }
+      cleanQuestions.push({ prompt, options: filled, correctIndex: mappedCorrect, pointsValue: qPoints });
     }
+
+    const totalPoints = cleanQuestions.reduce((sum, item) => sum + item.pointsValue, 0);
 
     return {
       payload: {
@@ -758,7 +1095,7 @@
         description: description || 'Test your knowledge! Answer all questions correctly and earn points.',
         category,
         difficulty,
-        pointsReward,
+        pointsReward: totalPoints,
         expiryDays,
         questions: cleanQuestions
       }
@@ -800,13 +1137,14 @@
 
     const strip = createEl('div', 'pq-summary-strip tnum');
     strip.appendChild(createEl('div', 'pq-strip-cell', p.questions.length + ' Question' + (p.questions.length === 1 ? '' : 's')));
-    strip.appendChild(createEl('div', 'pq-strip-cell', p.pointsReward + ' Points'));
+    strip.appendChild(createEl('div', 'pq-strip-cell', p.pointsReward + ' Total ' + (p.pointsReward === 1 ? 'Point' : 'Points')));
     strip.appendChild(createEl('div', 'pq-strip-cell', 'Expires in ' + p.expiryDays + ' days'));
     card.appendChild(strip);
 
     p.questions.forEach((q, idx) => {
       const qHead = createEl('div', 'pq-question-head');
       qHead.appendChild(createEl('span', 'pq-progress-badge tnum', 'Question ' + (idx + 1) + ' of ' + p.questions.length));
+      qHead.appendChild(createEl('span', 'pq-point-badge tnum', q.pointsValue + (q.pointsValue === 1 ? ' point' : ' points')));
       card.appendChild(qHead);
       card.appendChild(createEl('div', 'pq-question-prompt', q.prompt));
       const opts = createEl('div', 'pq-options-list');
@@ -822,17 +1160,21 @@
     frag.appendChild(card);
     els.previewModalBody.replaceChildren(frag);
     els.previewModal.classList.add('open');
+    els.previewModal.scrollTop = 0;
   }
 
   // ==================== PUBLISHED QUIZ INTERFACE ====================
-  async function openPublishedQuiz(quizId) {
+  async function openPublishedQuiz(quizId, navSeq) {
     if (!els.publishedQuizContainer) return;
-    els.publishedQuizContainer.replaceChildren(createEl('div', 'empty-state', 'Loading quiz...'));
+    safeReplaceChildren(els.publishedQuizContainer, createEl('div', 'empty-state', 'Loading quiz...'));
 
     await ensurePlayerIdentity();
+    if (navSeq !== undefined && navSeq !== activeNavSeq) return;
     const res = await apiFetch('/quizzes/' + encodeURIComponent(quizId));
+    if (navSeq !== undefined && navSeq !== activeNavSeq) return;
     if (!res.ok) {
-      els.publishedQuizContainer.replaceChildren(
+      safeReplaceChildren(
+        els.publishedQuizContainer,
         createEl('div', 'empty-state', (res.data && res.data.error) || 'Quiz could not be loaded.')
       );
       return;
@@ -889,7 +1231,8 @@
     c2.appendChild(createSmallIcon('star'));
     c2.lastChild.style.width = '18px';
     c2.lastChild.style.height = '18px';
-    c2.appendChild(createEl('span', null, quiz.pointsReward + ' Points'));
+    const quizTotalPts = Number(quiz.pointsReward || 0);
+    c2.appendChild(createEl('span', null, quizTotalPts + ' ' + (quizTotalPts === 1 ? 'Point' : 'Points')));
     strip.appendChild(c2);
 
     const c3 = createEl('div', 'pq-strip-cell');
@@ -900,6 +1243,16 @@
     strip.appendChild(c3);
 
     card.appendChild(strip);
+
+    if (!existing && !quiz.expired) {
+      card.appendChild(
+        createEl(
+          'div',
+          'pq-scoring-note tnum',
+          'Correct answers earn each question’s points · Wrong answers deduct ' + WRONG_ANSWER_PENALTY + ' pt per question.'
+        )
+      );
+    }
 
     // Submitted Result View OR Interactive Question View
     if (existing) {
@@ -913,9 +1266,10 @@
       k1.appendChild(createEl('div', 'result-kpi-val', existing.score + ' / ' + existing.totalQuestions));
       kpis.appendChild(k1);
 
+      const earnedPts = Number(existing.pointsEarned || 0);
       const k2 = createEl('div', 'result-kpi');
       k2.appendChild(createEl('div', 'result-kpi-label', 'Points Earned'));
-      k2.appendChild(createEl('div', 'result-kpi-val', '+' + existing.pointsEarned));
+      k2.appendChild(createEl('div', 'result-kpi-val' + (earnedPts < 0 ? ' negative' : ''), formatSignedPoints(earnedPts)));
       kpis.appendChild(k2);
 
       const k3 = createEl('div', 'result-kpi');
@@ -934,7 +1288,14 @@
       questions.forEach((q, idx) => {
         const qr = (existing.questionResults || [])[idx] || {};
         const item = createEl('div', 'review-item ' + (qr.isCorrect ? 'correct' : 'wrong'));
-        item.appendChild(createEl('span', 'review-status', qr.isCorrect ? 'Correct (+' + qr.pointsValue + ' pts)' : 'Incorrect'));
+        const qVal = Number(qr.pointsValue !== undefined ? qr.pointsValue : (q.pointsValue || 0));
+        const delta = typeof qr.pointsDelta === 'number'
+          ? qr.pointsDelta
+          : (qr.isCorrect ? qVal : -WRONG_ANSWER_PENALTY);
+        const statusText = qr.isCorrect
+          ? ('Correct (+' + qVal + (qVal === 1 ? ' pt)' : ' pts)'))
+          : ('Incorrect (' + formatSignedPoints(delta) + (Math.abs(delta) === 1 ? ' pt)' : ' pts)'));
+        item.appendChild(createEl('span', 'review-status tnum', statusText));
         item.appendChild(createEl('div', null, (idx + 1) + '. ' + q.prompt));
         item.lastChild.style.fontWeight = '700';
         const chosenTxt = q.options[qr.selectedIndex] !== undefined ? q.options[qr.selectedIndex] : '—';
@@ -985,6 +1346,7 @@
       qHead.appendChild(createEl('span', 'pq-point-badge tnum', curQ.pointsValue + (curQ.pointsValue === 1 ? ' point' : ' points')));
       card.appendChild(qHead);
 
+      let stepDotRefs = [];
       if (questions.length > 1) {
         const pills = createEl('div', 'pq-step-pills tnum');
         questions.forEach((_, i) => {
@@ -995,10 +1357,13 @@
           );
           dot.type = 'button';
           dot.setAttribute('aria-label', 'Go to question ' + (i + 1));
-          dot.addEventListener('click', () => {
+          dot.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (state.activeQuestionIdx === i) return;
             state.activeQuestionIdx = i;
             renderPublishedQuiz();
           });
+          stepDotRefs.push(dot);
           pills.appendChild(dot);
         });
         card.appendChild(pills);
@@ -1007,16 +1372,38 @@
       card.appendChild(createEl('div', 'pq-question-prompt', curQ.prompt));
 
       const optList = createEl('div', 'pq-options-list');
+      const optBtnRefs = [];
+      let primaryActionBtn = null;
+
+      function syncPrimaryActionButton() {
+        if (!primaryActionBtn) return;
+        const allAnsweredNow = state.selectedAnswers.every((a) => a !== null);
+        const showSubmit = !(idx < questions.length - 1 && !allAnsweredNow);
+        primaryActionBtn.textContent = showSubmit ? 'Submit Answer' : 'Next Question';
+        primaryActionBtn.setAttribute('data-action-mode', showSubmit ? 'submit' : 'next');
+      }
+
       curQ.options.forEach((optTxt, oIdx) => {
         const isSel = state.selectedAnswers[idx] === oIdx;
         const optBtn = createEl('button', 'pq-option-btn' + (isSel ? ' selected' : ''));
         optBtn.type = 'button';
+        optBtn.setAttribute('aria-pressed', isSel ? 'true' : 'false');
         optBtn.appendChild(createEl('span', 'pq-option-circle'));
         optBtn.appendChild(createEl('span', null, optTxt));
-        optBtn.addEventListener('click', () => {
+        optBtn.addEventListener('click', (e) => {
+          e.preventDefault();
           state.selectedAnswers[idx] = oIdx;
-          renderPublishedQuiz();
+          optBtnRefs.forEach((btnEl, btnIdx) => {
+            const activeOpt = btnIdx === oIdx;
+            btnEl.classList.toggle('selected', activeOpt);
+            btnEl.setAttribute('aria-pressed', activeOpt ? 'true' : 'false');
+          });
+          if (stepDotRefs[idx]) {
+            stepDotRefs[idx].classList.add('answered');
+          }
+          syncPrimaryActionButton();
         });
+        optBtnRefs.push(optBtn);
         optList.appendChild(optBtn);
       });
       card.appendChild(optList);
@@ -1025,32 +1412,31 @@
       if (idx > 0) {
         const prevBtn = createEl('button', 'btn-secondary-outline', 'Previous');
         prevBtn.type = 'button';
-        prevBtn.addEventListener('click', () => {
+        prevBtn.addEventListener('click', (e) => {
+          e.preventDefault();
           state.activeQuestionIdx = idx - 1;
           renderPublishedQuiz();
         });
         navRow.appendChild(prevBtn);
       }
 
-      const allAnswered = state.selectedAnswers.every((a) => a !== null);
-      if (idx < questions.length - 1 && !allAnswered) {
-        const nextBtn = createEl('button', 'btn-primary-full', 'Next Question');
-        nextBtn.type = 'button';
-        nextBtn.addEventListener('click', () => {
-          if (state.selectedAnswers[idx] === null) {
-            showToast('Please select an answer option first.', 'warn');
-            return;
-          }
-          state.activeQuestionIdx = idx + 1;
-          renderPublishedQuiz();
-        });
-        navRow.appendChild(nextBtn);
-      } else {
-        const submitBtn = createEl('button', 'btn-primary-full', 'Submit Answer');
-        submitBtn.type = 'button';
-        submitBtn.addEventListener('click', () => handleSubmitQuizAnswers(submitBtn));
-        navRow.appendChild(submitBtn);
-      }
+      primaryActionBtn = createEl('button', 'btn-primary-full', 'Next Question');
+      primaryActionBtn.type = 'button';
+      syncPrimaryActionButton();
+      primaryActionBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (primaryActionBtn.getAttribute('data-action-mode') === 'submit') {
+          handleSubmitQuizAnswers(primaryActionBtn);
+          return;
+        }
+        if (state.selectedAnswers[idx] === null) {
+          showToast('Please select an answer option first.', 'warn');
+          return;
+        }
+        state.activeQuestionIdx = idx + 1;
+        renderPublishedQuiz();
+      });
+      navRow.appendChild(primaryActionBtn);
       card.appendChild(navRow);
     }
 
@@ -1058,27 +1444,39 @@
     const footer = createEl('div', 'pq-footer-social tnum');
     const cmtBtn = createEl('button', 'social-action-btn');
     cmtBtn.type = 'button';
+    cmtBtn.setAttribute('aria-expanded', state.commentsExpanded ? 'true' : 'false');
     cmtBtn.appendChild(createSmallIcon('comment'));
     cmtBtn.lastChild.style.width = '18px';
     cmtBtn.lastChild.style.height = '18px';
-    cmtBtn.appendChild(createEl('span', null, (quiz.commentsCount || 0) + ' comment' + (quiz.commentsCount === 1 ? '' : 's')));
-    cmtBtn.addEventListener('click', () => {
-      state.commentsExpanded = !state.commentsExpanded;
-      renderPublishedQuiz();
-    });
+    const cmtCountSpan = createEl('span', null, (quiz.commentsCount || 0) + ' comment' + (quiz.commentsCount === 1 ? '' : 's'));
+    cmtBtn.appendChild(cmtCountSpan);
     footer.appendChild(cmtBtn);
 
     const likeBtn = createEl('button', 'social-action-btn' + (quiz.likedByMe ? ' liked' : ''));
     likeBtn.type = 'button';
+    likeBtn.setAttribute('aria-pressed', quiz.likedByMe ? 'true' : 'false');
     likeBtn.appendChild(createSmallIcon('thumb'));
     likeBtn.lastChild.style.width = '18px';
     likeBtn.lastChild.style.height = '18px';
-    likeBtn.appendChild(createEl('span', null, (quiz.likesCount || 0) + ' like' + (quiz.likesCount === 1 ? '' : 's')));
-    likeBtn.addEventListener('click', () => handleToggleLike(quiz.quizId));
+    const likeCountSpan = createEl('span', null, (quiz.likesCount || 0) + ' like' + (quiz.likesCount === 1 ? '' : 's'));
+    likeBtn.appendChild(likeCountSpan);
+    likeBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      handleToggleLike(quiz.quizId, likeBtn, likeCountSpan);
+    });
     footer.appendChild(likeBtn);
     card.appendChild(footer);
 
-    if (state.commentsExpanded) {
+    const commentsHost = createEl('div', 'comments-drawer-host');
+    card.appendChild(commentsHost);
+
+    function renderCommentsSection() {
+      cmtCountSpan.textContent = (quiz.commentsCount || 0) + ' comment' + (quiz.commentsCount === 1 ? '' : 's');
+      cmtBtn.setAttribute('aria-expanded', state.commentsExpanded ? 'true' : 'false');
+      if (!state.commentsExpanded) {
+        safeReplaceChildren(commentsHost, []);
+        return;
+      }
       const drawer = createEl('div', 'comments-drawer');
       const form = createEl('form', 'comment-form');
       const cInput = createEl('input', 'field-control');
@@ -1106,7 +1504,7 @@
         if (r.ok && r.data.comment) {
           data.comments = [r.data.comment].concat(data.comments || []);
           quiz.commentsCount = r.data.commentsCount;
-          renderPublishedQuiz();
+          renderCommentsSection();
         } else {
           showToast((r.data && r.data.error) || 'Could not post comment.', 'error');
         }
@@ -1127,10 +1525,20 @@
           drawer.appendChild(item);
         }
       }
-      card.appendChild(drawer);
+      safeReplaceChildren(commentsHost, drawer);
     }
 
-    els.publishedQuizContainer.replaceChildren(card);
+    cmtBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      state.commentsExpanded = !state.commentsExpanded;
+      renderCommentsSection();
+    });
+
+    if (state.commentsExpanded) {
+      renderCommentsSection();
+    }
+
+    safeReplaceChildren(els.publishedQuizContainer, card);
   }
 
   async function handleSubmitQuizAnswers(btn) {
@@ -1164,7 +1572,13 @@
         totalQuestions: result.totalQuestions,
         pointsEarned: result.pointsEarned
       };
-      showToast('Quiz submitted! You earned +' + result.pointsEarned + ' points.', 'success');
+      const earned = Number(result.pointsEarned || 0);
+      const toastMsg = earned > 0
+        ? ('Quiz submitted! You earned ' + formatSignedPoints(earned) + (earned === 1 ? ' point.' : ' points.'))
+        : (earned < 0
+          ? ('Quiz submitted. Score change: ' + formatSignedPoints(earned) + (Math.abs(earned) === 1 ? ' point' : ' points') + ' (-1 pt per wrong answer).')
+          : 'Quiz submitted! Net points: 0.');
+      showToast(toastMsg, earned >= 0 ? 'success' : 'warn');
       renderPublishedQuiz();
     } else if (res.status === 409 && res.data && res.data.result) {
       data.existingSubmission = res.data.result;
@@ -1177,63 +1591,284 @@
     }
   }
 
-  async function handleToggleLike(quizId) {
+  async function handleToggleLike(quizId, likeBtn, likeCountSpan) {
     const res = await apiFetchAuthenticated('/quizzes/' + encodeURIComponent(quizId) + '/like', { method: 'POST', body: {} });
     if (res.ok && state.activeQuiz && state.activeQuiz.quiz) {
-      state.activeQuiz.quiz.likedByMe = Boolean(res.data.liked);
-      state.activeQuiz.quiz.likesCount = Number(res.data.likesCount || 0);
-      renderPublishedQuiz();
+      const liked = Boolean(res.data.liked);
+      const likesCount = Number(res.data.likesCount || 0);
+      state.activeQuiz.quiz.likedByMe = liked;
+      state.activeQuiz.quiz.likesCount = likesCount;
+      if (likeBtn && likeBtn.isConnected) {
+        likeBtn.classList.toggle('liked', liked);
+        likeBtn.setAttribute('aria-pressed', liked ? 'true' : 'false');
+        if (likeCountSpan) {
+          likeCountSpan.textContent = likesCount + ' like' + (likesCount === 1 ? '' : 's');
+        }
+      } else {
+        renderPublishedQuiz();
+      }
     }
   }
 
   // ==================== LEADERBOARD & ACTIVITY ====================
-  async function loadLeaderboard() {
-    const res = await apiFetch('/leaderboard');
+  function buildLeaderboardRow(row) {
+    const tr = createEl('tr', row.isMe ? 'is-me' : '');
+
+    const rankTd = createEl('td', 'lb-col-rank');
+    const rankClass = row.rank >= 1 && row.rank <= 3 ? ' rank-' + row.rank : '';
+    rankTd.appendChild(createEl('span', 'lb-rank-badge' + rankClass, formatNumber(row.rank)));
+    tr.appendChild(rankTd);
+
+    const nameTd = createEl('td', 'lb-col-player');
+    const playerWrap = createEl('div', 'lb-player-cell');
+    const nameEl = createEl('span', 'lb-player-name', row.displayName);
+    nameEl.title = row.displayName;
+    playerWrap.appendChild(nameEl);
+    if (row.isMe) {
+      playerWrap.appendChild(createEl('span', 'lb-you-tag', '(You)'));
+    }
+    nameTd.appendChild(playerWrap);
+    tr.appendChild(nameTd);
+
+    tr.appendChild(createEl('td', 'lb-col-points', formatNumber(row.totalPoints)));
+    tr.appendChild(createEl('td', 'lb-col-quizzes', formatNumber(row.quizzesAnswered)));
+    return tr;
+  }
+
+  function updateLeaderboardPaginationUI() {
+    const lb = state.leaderboard;
+    if (!els.leaderboardPagination) return;
+    if (lb.totalPlayers <= 0 && lb.rows.length === 0) {
+      els.leaderboardPagination.hidden = true;
+      if (els.loadMoreLeaderboardBtn) els.loadMoreLeaderboardBtn.hidden = true;
+      return;
+    }
+    const total = Math.max(lb.totalPlayers, lb.rows.length);
+    els.leaderboardPagination.hidden = false;
+    if (els.leaderboardCountText) {
+      els.leaderboardCountText.textContent =
+        'Showing ' + formatNumber(lb.rows.length) + ' of ' + formatNumber(total) + (total === 1 ? ' player' : ' players');
+    }
+    if (els.loadMoreLeaderboardBtn) {
+      els.loadMoreLeaderboardBtn.hidden = !lb.hasMore;
+      els.loadMoreLeaderboardBtn.disabled = lb.loading;
+      els.loadMoreLeaderboardBtn.textContent = lb.loading ? 'Loading...' : 'Load More';
+    }
+  }
+
+  async function loadLeaderboard(append) {
+    const isAppend = Boolean(append);
+    const lb = state.leaderboard;
+    if (isAppend && (lb.loading || !lb.hasMore)) return;
+
+    const reqSeq = ++lb.reqSeq;
+    lb.loading = true;
+    if (els.refreshLeaderboardBtn && !isAppend) {
+      els.refreshLeaderboardBtn.disabled = true;
+    }
+    if (els.loadMoreLeaderboardBtn && isAppend) {
+      els.loadMoreLeaderboardBtn.disabled = true;
+      els.loadMoreLeaderboardBtn.textContent = 'Loading...';
+    }
+
+    const offset = isAppend ? lb.rows.length : 0;
+    const res = await apiFetch('/leaderboard?limit=' + lb.limit + '&offset=' + offset);
+
+    if (reqSeq !== lb.reqSeq) return;
+    lb.loading = false;
+    if (els.refreshLeaderboardBtn) {
+      els.refreshLeaderboardBtn.disabled = false;
+    }
+
     if (!res.ok) {
+      updateLeaderboardPaginationUI();
       showToast('Could not load leaderboard.', 'error');
       return;
     }
-    const { leaders = [], myRank, player } = res.data || {};
+
+    const { leaders = [], myRank, totalPlayers, hasMore, player } = res.data || {};
     if (player && state.identity) {
       state.identity.totalPoints = player.totalPoints;
+      if (typeof player.quizzesAnswered === 'number') {
+        state.identity.quizzesAnswered = player.quizzesAnswered;
+      }
       updatePlayerDisplays();
     }
+
     if (els.myRankText) {
-      els.myRankText.textContent = myRank
-        ? ('#' + myRank + ' · ' + formatNumber((player && player.totalPoints) || 0) + ' pts')
-        : 'Join a quiz to get ranked!';
+      els.myRankText.textContent = myRank ? '#' + formatNumber(myRank) : '—';
+    }
+    if (els.myRankPoints) {
+      els.myRankPoints.textContent = formatNumber((player && player.totalPoints) || 0) + ' pts';
+    }
+    if (els.myRankQuizzes) {
+      const answeredCount = Number((player && player.quizzesAnswered) || 0);
+      els.myRankQuizzes.textContent = formatNumber(answeredCount) + (answeredCount === 1 ? ' quiz' : ' quizzes');
     }
 
-    if (leaders.length === 0) {
+    if (isAppend) {
+      const seen = new Set(lb.rows.map((r) => r.playerId));
+      const nextRows = [];
+      for (const row of leaders) {
+        if (!seen.has(row.playerId)) {
+          seen.add(row.playerId);
+          lb.rows.push(row);
+          nextRows.push(row);
+        }
+      }
+      lb.totalPlayers = typeof totalPlayers === 'number' ? totalPlayers : Math.max(lb.totalPlayers, lb.rows.length);
+      lb.hasMore = Boolean(hasMore) && nextRows.length > 0;
+
+      if (nextRows.length > 0 && els.leaderboardBody) {
+        const frag = document.createDocumentFragment();
+        for (const row of nextRows) {
+          frag.appendChild(buildLeaderboardRow(row));
+        }
+        preserveScrollPosition(() => {
+          els.leaderboardBody.appendChild(frag);
+        });
+      }
+      updateLeaderboardPaginationUI();
+      return;
+    }
+
+    lb.rows = Array.isArray(leaders) ? leaders.slice() : [];
+    lb.totalPlayers = typeof totalPlayers === 'number' ? totalPlayers : lb.rows.length;
+    lb.hasMore = Boolean(hasMore);
+
+    if (lb.rows.length === 0) {
       const tr = createEl('tr');
-      const td = createEl('td', null, 'No ranked players yet.');
-      td.colSpan = 5;
+      const td = createEl('td', 'lb-empty-cell', 'No ranked players yet.');
+      td.colSpan = 4;
       tr.appendChild(td);
-      els.leaderboardBody.replaceChildren(tr);
+      safeReplaceChildren(els.leaderboardBody, tr);
+      updateLeaderboardPaginationUI();
       return;
     }
 
     const frag = document.createDocumentFragment();
-    for (const row of leaders) {
-      const tr = createEl('tr', row.isMe ? 'is-me' : '');
-      const rankTd = createEl('td');
-      rankTd.appendChild(createEl('span', 'rank-badge' + (row.rank <= 3 ? ' top' : ''), String(row.rank)));
-      tr.appendChild(rankTd);
-
-      const nameTd = createEl('td');
-      const nameStrong = createEl('strong', null, row.displayName + (row.isMe ? ' (You)' : ''));
-      nameTd.appendChild(nameStrong);
-      tr.appendChild(nameTd);
-
-      tr.appendChild(createEl('td', null, formatNumber(row.quizzesAnswered)));
-      tr.appendChild(createEl('td', null, formatNumber(row.quizzesPublished)));
-      const ptsTd = createEl('td', null, formatNumber(row.totalPoints) + ' pts');
-      ptsTd.style.textAlign = 'right';
-      ptsTd.style.fontWeight = '800';
-      tr.appendChild(ptsTd);
-      frag.appendChild(tr);
+    for (const row of lb.rows) {
+      frag.appendChild(buildLeaderboardRow(row));
     }
-    els.leaderboardBody.replaceChildren(frag);
+    safeReplaceChildren(els.leaderboardBody, frag);
+    updateLeaderboardPaginationUI();
+  }
+
+  function switchActivityTab(tabName) {
+    const isPublished = tabName === 'published';
+    if (els.actTabAnswered) {
+      els.actTabAnswered.classList.toggle('active', !isPublished);
+      els.actTabAnswered.setAttribute('aria-selected', isPublished ? 'false' : 'true');
+    }
+    if (els.actTabPublished) {
+      els.actTabPublished.classList.toggle('active', isPublished);
+      els.actTabPublished.setAttribute('aria-selected', isPublished ? 'true' : 'false');
+    }
+    if (els.actPanelAnswered) els.actPanelAnswered.hidden = isPublished;
+    if (els.actPanelPublished) els.actPanelPublished.hidden = !isPublished;
+  }
+
+  function createActivityEmptyState(message, btnLabel, targetView) {
+    const wrap = createEl('div', 'act-empty');
+    wrap.appendChild(createEl('p', '', message));
+    const btn = createEl('button', 'act-empty-btn', btnLabel);
+    btn.type = 'button';
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      navigateTo(targetView);
+    });
+    wrap.appendChild(btn);
+    return wrap;
+  }
+
+  function buildActivityAnsweredRow(a) {
+    const row = createEl('div', 'act-row');
+
+    const main = createEl('div', 'act-row-main');
+    main.appendChild(createEl('div', 'act-row-title', a.quizTitle));
+    main.appendChild(
+      createEl(
+        'div',
+        'act-row-meta',
+        a.category + ' · ' + a.difficulty + ' · ' + formatRelativeTime(a.submittedAt)
+      )
+    );
+    row.appendChild(main);
+
+    const side = createEl('div', 'act-row-side');
+    const scoreGroup = createEl('div', 'act-score-group tnum');
+    scoreGroup.appendChild(createEl('span', 'act-score-ratio', a.score + '/' + a.totalQuestions));
+
+    const actPts = Number(a.pointsEarned || 0);
+    const ptsClass = actPts > 0 ? 'is-positive' : actPts < 0 ? 'is-negative' : 'is-neutral';
+    scoreGroup.appendChild(
+      createEl(
+        'span',
+        'act-pts-badge ' + ptsClass,
+        formatSignedPoints(actPts) + (Math.abs(actPts) === 1 ? ' pt' : ' pts')
+      )
+    );
+    side.appendChild(scoreGroup);
+
+    const btn = createEl('button', 'act-action-btn', 'Review');
+    btn.type = 'button';
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      navigateTo('quiz', { quizId: a.quizId });
+    });
+    side.appendChild(btn);
+
+    row.appendChild(side);
+    return row;
+  }
+
+  function buildActivityPublishedRow(q) {
+    const row = createEl('div', 'act-row');
+
+    const main = createEl('div', 'act-row-main');
+    main.appendChild(createEl('div', 'act-row-title', q.title));
+    const qCount = Number(q.questionCount || 0);
+    const ptsReward = Number(q.pointsReward || 0);
+    const expiryText = q.isExpired ? 'Expired' : formatExpiry(q.expiresAt);
+    main.appendChild(
+      createEl(
+        'div',
+        'act-row-meta',
+        q.category +
+          ' · ' +
+          q.difficulty +
+          ' · ' +
+          qCount +
+          (qCount === 1 ? ' Q' : ' Qs') +
+          ' · ' +
+          formatNumber(ptsReward) +
+          (ptsReward === 1 ? ' pt' : ' pts') +
+          ' · ' +
+          expiryText
+      )
+    );
+    row.appendChild(main);
+
+    const side = createEl('div', 'act-row-side');
+    const attempts = Number(q.attemptCount || 0);
+    side.appendChild(
+      createEl(
+        'span',
+        'act-score-group act-attempts-text tnum',
+        formatNumber(attempts) + (attempts === 1 ? ' attempt' : ' attempts')
+      )
+    );
+
+    const btn = createEl('button', 'act-action-btn', 'Open');
+    btn.type = 'button';
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      navigateTo('quiz', { quizId: q.quizId });
+    });
+    side.appendChild(btn);
+
+    row.appendChild(side);
+    return row;
   }
 
   async function loadActivity() {
@@ -1248,60 +1883,49 @@
       state.identity = Object.assign(state.identity, player);
       updatePlayerDisplays();
     }
-    if (els.actTotalPoints) els.actTotalPoints.textContent = formatNumber((player && player.totalPoints) || 0);
+
+    const totalPoints = Number((player && player.totalPoints) || 0);
+    if (els.actTotalPoints) {
+      els.actTotalPoints.textContent = formatNumber(totalPoints);
+      els.actTotalPoints.classList.toggle('is-negative', totalPoints < 0);
+    }
     if (els.actQuizzesAnswered) els.actQuizzesAnswered.textContent = formatNumber(answered.length);
     if (els.actQuizzesPublished) els.actQuizzesPublished.textContent = formatNumber(published.length);
+    if (els.actAnsweredTabCount) els.actAnsweredTabCount.textContent = formatNumber(answered.length);
+    if (els.actPublishedTabCount) els.actPublishedTabCount.textContent = formatNumber(published.length);
 
     if (answered.length === 0) {
-      els.activityAnsweredList.replaceChildren(createEl('div', 'empty-state', 'You have not answered any quizzes yet.'));
+      safeReplaceChildren(
+        els.activityAnsweredList,
+        createActivityEmptyState('You have not answered any quizzes yet.', 'Browse Quizzes', 'quizzes')
+      );
     } else {
-      const frag = createEl('div', 'quizzes-list');
+      const list = createEl('div', 'act-list');
       for (const a of answered) {
-        const card = createEl('div', 'quiz-card');
-        const iconBox = createEl('div', 'quiz-cat-icon');
-        iconBox.appendChild(createCategoryIcon(a.category));
-        card.appendChild(iconBox);
-
-        const body = createEl('div', 'quiz-card-body');
-        body.appendChild(createEl('div', 'quiz-card-title', a.quizTitle));
-        body.appendChild(
-          createEl(
-            'div',
-            'quiz-card-author',
-            a.category + ' · ' + a.difficulty + ' · ' + formatRelativeTime(a.submittedAt)
-          )
-        );
-        body.appendChild(
-          createEl(
-            'div',
-            'quiz-card-meta tnum',
-            'Score: ' + a.score + '/' + a.totalQuestions + ' · Earned +' + a.pointsEarned + ' pts'
-          )
-        );
-        card.appendChild(body);
-
-        const ctaWrap = createEl('div', 'quiz-card-cta');
-        const btn = createEl('button', 'btn-answer-quiz completed', 'Review Result');
-        btn.type = 'button';
-        btn.addEventListener('click', () => navigateTo('quiz', { quizId: a.quizId }));
-        ctaWrap.appendChild(btn);
-        card.appendChild(ctaWrap);
-        frag.appendChild(card);
+        list.appendChild(buildActivityAnsweredRow(a));
       }
-      els.activityAnsweredList.replaceChildren(frag);
+      safeReplaceChildren(els.activityAnsweredList, list);
     }
 
-    renderQuizList(
-      els.activityPublishedList,
-      published,
-      'You have not published any quizzes yet.'
-    );
+    if (published.length === 0) {
+      safeReplaceChildren(
+        els.activityPublishedList,
+        createActivityEmptyState('You have not published any quizzes yet.', 'Post a Quiz', 'post')
+      );
+    } else {
+      const list = createEl('div', 'act-list');
+      for (const q of published) {
+        list.appendChild(buildActivityPublishedRow(q));
+      }
+      safeReplaceChildren(els.activityPublishedList, list);
+    }
   }
 
   // ==================== EVENT LISTENERS ====================
   function bindEvents() {
     document.querySelectorAll('[data-nav]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (e) => {
+        if (btn.tagName === 'A') e.preventDefault();
         const target = btn.getAttribute('data-nav');
         if (target) navigateTo(target);
       });
@@ -1315,15 +1939,32 @@
     }
 
     if (els.globalToastClose) {
-      els.globalToastClose.addEventListener('click', () => showToast(''));
+      els.globalToastClose.addEventListener('click', (e) => {
+        e.preventDefault();
+        showToast('');
+      });
     }
 
     if (els.heroPostQuizBtn) {
-      els.heroPostQuizBtn.addEventListener('click', () => navigateTo('post'));
+      els.heroPostQuizBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        navigateTo('post');
+      });
     }
     if (els.viewAllQuizzesBtn) {
-      els.viewAllQuizzesBtn.addEventListener('click', () => navigateTo('quizzes'));
+      els.viewAllQuizzesBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        navigateTo('quizzes');
+      });
     }
+
+    document.querySelectorAll('[data-act-tab]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const tabName = btn.getAttribute('data-act-tab') || 'answered';
+        switchActivityTab(tabName);
+      });
+    });
 
     // Browse filters
     let searchTimer = null;
@@ -1347,7 +1988,8 @@
       });
     }
     document.querySelectorAll('[data-filter-diff]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
         state.browseFilters.difficulty = btn.getAttribute('data-filter-diff') || 'All';
         document.querySelectorAll('[data-filter-diff]').forEach((b) => b.classList.toggle('active', b === btn));
         loadBrowseQuizzes();
@@ -1356,20 +1998,36 @@
 
     // Post Quiz difficulty & add question
     document.querySelectorAll('[data-post-diff]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.postForm.difficulty = btn.getAttribute('data-post-diff') || 'Easy';
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const nextDiff = btn.getAttribute('data-post-diff') || 'Easy';
+        state.postForm.difficulty = nextDiff;
         document.querySelectorAll('[data-post-diff]').forEach((b) => b.classList.toggle('active', b === btn));
+        syncQuestionPointRangesForDifficulty(nextDiff);
       });
     });
 
     if (els.addQuestionBtn) {
-      els.addQuestionBtn.addEventListener('click', () => {
+      els.addQuestionBtn.addEventListener('click', (e) => {
+        e.preventDefault();
         if (state.postForm.questions.length >= 20) {
           showPostError('Maximum of 20 questions per quiz reached.');
           return;
         }
-        state.postForm.questions.push({ prompt: '', options: ['', '', '', ''], correctIndex: -1 });
-        renderQuestionBuilder();
+        const range = getDifficultyPointRange(state.postForm.difficulty);
+        const newQ = { prompt: '', options: ['', '', '', ''], correctIndex: -1, pointsValue: range.defaultPoints };
+        state.postForm.questions.push(newQ);
+        if (els.questionBuilderList) {
+          preserveScrollPosition(() => {
+            els.questionBuilderList.querySelectorAll('.q-delete-btn').forEach((dBtn) => {
+              dBtn.disabled = false;
+            });
+            els.questionBuilderList.appendChild(buildQuestionCard(newQ, state.postForm.questions.length - 1));
+          });
+          updateTotalQuizPointsDisplay();
+        } else {
+          renderQuestionBuilder();
+        }
       });
     }
 
@@ -1414,7 +2072,10 @@
         document.querySelectorAll('[data-post-diff]').forEach((b) => {
           b.classList.toggle('active', b.getAttribute('data-post-diff') === 'Easy');
         });
-        state.postForm.questions = [{ prompt: '', options: ['', '', '', ''], correctIndex: -1 }];
+        state.postForm.questions = [
+          { prompt: '', options: ['', '', '', ''], correctIndex: -1, pointsValue: getDifficultyPointRange('Easy').defaultPoints }
+        ];
+        syncQuestionPointRangesForDifficulty('Easy');
         renderQuestionBuilder();
 
         showToast('Quiz published successfully!', 'success');
@@ -1423,7 +2084,17 @@
     }
 
     if (els.refreshLeaderboardBtn) {
-      els.refreshLeaderboardBtn.addEventListener('click', loadLeaderboard);
+      els.refreshLeaderboardBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        loadLeaderboard(false);
+      });
+    }
+
+    if (els.loadMoreLeaderboardBtn) {
+      els.loadMoreLeaderboardBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        loadLeaderboard(true);
+      });
     }
 
     // Profile name save
@@ -1448,7 +2119,8 @@
 
     // Recovery code generation & copy
     if (els.generateRecoveryBtn) {
-      els.generateRecoveryBtn.addEventListener('click', async () => {
+      els.generateRecoveryBtn.addEventListener('click', async (e) => {
+        e.preventDefault();
         els.generateRecoveryBtn.disabled = true;
         const res = await apiFetchAuthenticated('/player/recovery-code', { method: 'POST', body: {} });
         els.generateRecoveryBtn.disabled = false;
@@ -1456,14 +2128,17 @@
           showToast((res.data && res.data.error) || 'Could not generate recovery code.', 'error');
           return;
         }
-        els.recoveryCodeValue.textContent = res.data.recoveryCode;
-        els.recoveryCodeContainer.style.display = 'block';
+        preserveScrollPosition(() => {
+          els.recoveryCodeValue.textContent = res.data.recoveryCode;
+          els.recoveryCodeContainer.style.display = 'block';
+        });
         showToast('New recovery code generated. Save it somewhere safe!', 'success');
       });
     }
 
     if (els.copyRecoveryBtn) {
-      els.copyRecoveryBtn.addEventListener('click', async () => {
+      els.copyRecoveryBtn.addEventListener('click', async (e) => {
+        e.preventDefault();
         const code = els.recoveryCodeValue.textContent || '';
         if (!code) return;
         try {

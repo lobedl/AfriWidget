@@ -143,14 +143,16 @@
     }
 
     html {
+      min-height: 100%;
       max-width: 100%;
       overflow-x: clip;
       -webkit-text-size-adjust: 100%;
-      overflow-anchor: none;
+      overflow-anchor: auto;
     }
 
     body {
       min-height: 100vh;
+      min-height: 100svh;
       background: var(--aw-bg);
       color: var(--aw-black);
       font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
@@ -159,13 +161,20 @@
       -webkit-font-smoothing: antialiased;
       display: flex;
       flex-direction: column;
-      padding-bottom: 64px;
+      padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
     }
 
     @media (min-width: 768px) {
       body {
         padding-bottom: 0;
       }
+    }
+
+    .site-nav,
+    .breadcrumb-bar,
+    .comm-header,
+    .comm-subnav {
+      flex-shrink: 0;
     }
 
     img, svg {
@@ -199,6 +208,18 @@
 
     .tnum {
       font-variant-numeric: tabular-nums;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
 
     .comm-container {
@@ -402,14 +423,25 @@
 
     /* ==================== MAIN CONTENT ==================== */
     .comm-main {
-      flex: 1;
-      padding: 18px 0 36px;
+      flex: 1 0 auto;
+      display: flex;
+      flex-direction: column;
+      min-height: calc(100vh - 190px);
+      min-height: calc(100svh - 190px);
+      padding: 18px 0 40px;
     }
 
     @media (min-width: 768px) {
       .comm-main {
-        padding: 24px 0 48px;
+        min-height: calc(100vh - 216px);
+        min-height: calc(100svh - 216px);
+        padding: 24px 0 56px;
       }
+    }
+
+    .comm-main > .comm-container {
+      width: 100%;
+      flex: 1 0 auto;
     }
 
     .view-section {
@@ -976,6 +1008,372 @@
       color: #000000;
     }
 
+    /* ==================== ALL QUIZZES PAGE (#view-quizzes Reference Redesign) ==================== */
+    #view-quizzes .page-back-head {
+      margin-bottom: 10px;
+    }
+
+    #view-quizzes .back-arrow-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+    }
+
+    #view-quizzes .page-heading {
+      font-size: 20px;
+    }
+
+    #view-quizzes .btn-post-quiz {
+      min-height: 38px !important;
+      padding: 6px 14px !important;
+      font-size: 13px !important;
+    }
+
+    @media (min-width: 640px) {
+      #view-quizzes .page-back-head {
+        margin-bottom: 14px;
+      }
+      #view-quizzes .back-arrow-btn {
+        width: 44px;
+        height: 44px;
+      }
+      #view-quizzes .page-heading {
+        font-size: 24px;
+      }
+      #view-quizzes .btn-post-quiz {
+        min-height: 42px !important;
+        padding: 8px 16px !important;
+        font-size: 14px !important;
+      }
+    }
+
+    #view-quizzes .filter-panel {
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      padding: 0;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    @media (min-width: 640px) {
+      #view-quizzes .filter-panel {
+        margin-bottom: 16px;
+        gap: 10px;
+      }
+    }
+
+    #view-quizzes .filter-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (min-width: 768px) {
+      #view-quizzes .filter-row {
+        grid-template-columns: 1.2fr 1.8fr;
+        gap: 10px;
+      }
+    }
+
+    .quiz-search-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .quiz-search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 17px;
+      height: 17px;
+      color: var(--aw-navy);
+      pointer-events: none;
+    }
+
+    #view-quizzes .quiz-search-input {
+      width: 100%;
+      height: 42px;
+      min-height: 42px;
+      padding: 8px 14px 8px 40px;
+      background: var(--aw-white);
+      border: 1px solid var(--aw-border);
+      border-radius: 9999px;
+      font-size: 14px;
+      color: var(--aw-navy);
+    }
+
+    #view-quizzes .quiz-search-input::placeholder {
+      color: var(--aw-subtle);
+    }
+
+    #view-quizzes .quiz-search-input:focus {
+      outline: none;
+      border-color: var(--aw-navy);
+    }
+
+    .filter-selects-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .select-pill-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: var(--aw-white);
+      border: 1px solid var(--aw-border);
+      border-radius: 9999px;
+      height: 40px;
+      min-width: 0;
+      transition: border-color 0.15s ease;
+    }
+
+    .select-pill-wrap:focus-within {
+      border-color: var(--aw-navy);
+    }
+
+    .select-pill-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      color: var(--aw-navy);
+      pointer-events: none;
+    }
+
+    .select-pill-chevron {
+      position: absolute;
+      right: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 15px;
+      height: 15px;
+      color: var(--aw-navy);
+      pointer-events: none;
+    }
+
+    .quiz-select-pill {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      border: none;
+      border-radius: 9999px;
+      padding: 0 28px 0 34px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--aw-navy);
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .quiz-select-pill:focus {
+      outline: none;
+    }
+
+    #view-quizzes .segmented-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      width: 100%;
+    }
+
+    @media (min-width: 640px) {
+      #view-quizzes .segmented-row {
+        gap: 8px;
+      }
+    }
+
+    #view-quizzes .diff-btn {
+      width: 100%;
+      min-width: 0;
+      min-height: 38px;
+      height: 38px;
+      padding: 6px 4px;
+      border-radius: 9999px;
+      border: 1px solid var(--aw-border);
+      background: var(--aw-white);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--aw-navy);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    @media (min-width: 640px) {
+      #view-quizzes .diff-btn {
+        min-height: 40px;
+        height: 40px;
+        padding: 8px 12px;
+        font-size: 13.5px;
+      }
+    }
+
+    #view-quizzes .diff-btn.active {
+      background: var(--aw-yellow);
+      border-color: var(--aw-yellow);
+      color: #000000;
+    }
+
+    #view-quizzes .quizzes-list {
+      gap: 8px;
+    }
+
+    @media (min-width: 640px) {
+      #view-quizzes .quizzes-list {
+        gap: 10px;
+      }
+    }
+
+    #view-quizzes .quiz-card {
+      grid-template-columns: 42px minmax(0, 1fr) auto;
+      padding: 10px 11px;
+      gap: 10px;
+      border-radius: 14px;
+      align-items: center;
+    }
+
+    @media (min-width: 640px) {
+      #view-quizzes .quiz-card {
+        grid-template-columns: 54px minmax(0, 1fr) auto;
+        padding: 14px 18px;
+        gap: 14px;
+      }
+    }
+
+    #view-quizzes .quiz-cat-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+    }
+
+    #view-quizzes .quiz-cat-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    @media (min-width: 640px) {
+      #view-quizzes .quiz-cat-icon {
+        width: 54px;
+        height: 54px;
+        border-radius: 12px;
+      }
+      #view-quizzes .quiz-cat-icon svg {
+        width: 26px;
+        height: 26px;
+      }
+    }
+
+    #view-quizzes .quiz-card-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--aw-navy);
+      line-height: 1.25;
+      margin-bottom: 2px;
+    }
+
+    @media (min-width: 640px) {
+      #view-quizzes .quiz-card-title {
+        font-size: 16px;
+      }
+    }
+
+    #view-quizzes .quiz-card-author {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--aw-muted);
+      margin-bottom: 4px;
+      gap: 4px;
+      line-height: 1.3;
+    }
+
+    @media (min-width: 640px) {
+      #view-quizzes .quiz-card-author {
+        font-size: 13.5px;
+        margin-bottom: 5px;
+        gap: 5px;
+      }
+    }
+
+    #view-quizzes .quiz-card-meta {
+      gap: 2px 5px;
+      font-size: 11px;
+      color: var(--aw-muted);
+      font-weight: 500;
+      line-height: 1.35;
+    }
+
+    #view-quizzes .quiz-meta-item {
+      gap: 3px;
+    }
+
+    #view-quizzes .quiz-meta-item svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    .quiz-meta-sep {
+      color: var(--aw-border-strong);
+      font-size: 11px;
+      line-height: 1;
+      user-select: none;
+    }
+
+    @media (min-width: 640px) {
+      #view-quizzes .quiz-card-meta {
+        gap: 4px 8px;
+        font-size: 13px;
+      }
+      #view-quizzes .quiz-meta-item {
+        gap: 4px;
+      }
+      #view-quizzes .quiz-meta-item svg {
+        width: 14px;
+        height: 14px;
+      }
+      .quiz-meta-sep {
+        font-size: 12px;
+      }
+    }
+
+    #view-quizzes .quiz-card-cta {
+      grid-column: auto;
+      display: flex;
+      justify-content: flex-end;
+      flex-shrink: 0;
+    }
+
+    #view-quizzes .btn-answer-quiz {
+      width: auto;
+      min-height: 36px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    @media (min-width: 640px) {
+      #view-quizzes .btn-answer-quiz {
+        min-height: 40px;
+        padding: 9px 16px;
+        border-radius: 10px;
+        font-size: 13.5px;
+      }
+    }
+
     /* ==================== POST A QUIZ (Matches Reference Image 2) ==================== */
     .page-back-head {
       display: flex;
@@ -1180,14 +1578,52 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      justify-content: space-between;
+      gap: 10px 16px;
       padding-left: 8px;
+    }
+
+    .q-footer-field {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .q-correct-label {
       font-size: 14px;
       font-weight: 700;
       color: #000000;
+    }
+
+    .q-points-input {
+      width: 72px;
+      min-height: 40px;
+      padding: 6px 10px;
+      border: 1px solid var(--aw-border-strong);
+      border-radius: var(--aw-radius-sm);
+      background: var(--aw-white);
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .q-points-input.is-invalid {
+      border-color: var(--aw-red);
+      background: #FEF2F2;
+    }
+
+    .q-points-range-hint {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--aw-subtle);
+    }
+
+    .post-diff-hint {
+      margin-top: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--aw-muted);
     }
 
     .btn-add-question {
@@ -1225,6 +1661,19 @@
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
+    }
+
+    .quiz-total-points-badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 8px 14px;
+      border: 1px solid #E5D47C;
+      border-radius: var(--aw-radius-sm);
+      background: var(--aw-yellow-soft);
+      color: var(--aw-navy);
+      font-size: 15px;
+      font-weight: 800;
     }
 
     .points-number-input {
@@ -1424,6 +1873,14 @@
         flex-direction: column;
         gap: 2px;
       }
+    }
+
+    .pq-scoring-note {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--aw-muted);
+      margin: -10px 0 16px;
+      text-align: center;
     }
 
     .pq-question-head {
@@ -1638,6 +2095,10 @@
       color: var(--aw-navy);
     }
 
+    .result-kpi-val.negative {
+      color: var(--aw-red);
+    }
+
     .review-list {
       display: flex;
       flex-direction: column;
@@ -1772,18 +2233,1098 @@
       color: #000000;
     }
 
-    .recovery-code-box {
-      background: var(--aw-yellow-soft);
-      border: 1px dashed #CA8A04;
-      border-radius: var(--aw-radius-sm);
-      padding: 14px 16px;
+    /* ==================== LEADERBOARD REDESIGN ==================== */
+    .lb-shell {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .lb-summary-card {
+      background: var(--aw-navy);
+      color: var(--aw-white);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .lb-summary-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .lb-summary-trophy {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding-right: 12px;
+      border-right: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .lb-summary-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .lb-summary-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #CBD5E1;
+      line-height: 1.3;
+    }
+
+    .lb-summary-rank {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.1;
+      color: #FFFFFF;
+      letter-spacing: -0.02em;
+    }
+
+    .lb-summary-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 3px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #E2E8F0;
+    }
+
+    .lb-summary-star {
+      width: 14px;
+      height: 14px;
+      color: var(--aw-yellow);
+      flex-shrink: 0;
+    }
+
+    .lb-meta-sep {
+      color: #94A3B8;
+    }
+
+    .lb-refresh-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      background: rgba(255, 255, 255, 0.06);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .lb-refresh-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.55);
+    }
+
+    .lb-refresh-btn:focus-visible {
+      outline: 2px solid var(--aw-yellow);
+      outline-offset: 2px;
+    }
+
+    .lb-refresh-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .lb-table-card {
+      background: var(--aw-white);
+      border: 1px solid var(--aw-border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .lb-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .lb-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    .lb-table th {
+      padding: 11px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--aw-subtle);
+      background: var(--aw-white);
+      border-bottom: 1px solid var(--aw-border);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .lb-table td {
+      padding: 12px 10px;
+      border-bottom: 1px solid #F1F5F9;
+      vertical-align: middle;
+    }
+
+    .lb-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .lb-table tbody tr.is-me {
+      background: #FFF9DB;
+    }
+
+    .lb-table tbody tr.is-me td {
+      border-bottom-color: #FDE68A;
+    }
+
+    .lb-table .lb-col-rank {
+      width: 52px;
+      text-align: center;
+      padding-left: 12px;
+      padding-right: 6px;
+    }
+
+    .lb-table .lb-col-player {
+      min-width: 0;
+    }
+
+    .lb-table .lb-col-points,
+    .lb-table .lb-col-quizzes {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .lb-table .lb-col-quizzes {
+      padding-right: 14px;
+    }
+
+    .lb-th-full {
+      display: none;
+    }
+
+    .lb-th-short {
+      display: inline;
+    }
+
+    .lb-player-cell {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .lb-player-name {
+      font-weight: 700;
+      color: var(--aw-navy);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 145px;
+    }
+
+    .lb-you-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--aw-yellow);
+      color: var(--aw-navy);
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.3;
+      flex-shrink: 0;
+    }
+
+    .lb-table td.lb-col-points {
+      font-weight: 800;
+      color: var(--aw-navy);
+    }
+
+    .lb-table td.lb-col-quizzes {
+      font-weight: 600;
+      color: var(--aw-muted);
+    }
+
+    .lb-rank-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 7px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 800;
+      background: #F1F5F9;
+      color: #334155;
+      border: 1px solid #E2E8F0;
+    }
+
+    .lb-rank-badge.rank-1 {
+      background: var(--aw-yellow);
+      color: var(--aw-navy);
+      border-color: #EAB308;
+    }
+
+    .lb-rank-badge.rank-2 {
+      background: #E2E8F0;
+      color: var(--aw-navy);
+      border-color: #CBD5E1;
+    }
+
+    .lb-rank-badge.rank-3 {
+      background: #DDA165;
+      color: var(--aw-navy);
+      border-color: #C98A4B;
+    }
+
+    .lb-pagination-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      border-top: 1px solid var(--aw-border);
+      background: #FAFAFA;
+      flex-wrap: wrap;
+    }
+
+    .lb-pagination-bar[hidden] {
+      display: none;
+    }
+
+    .lb-count-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--aw-subtle);
+    }
+
+    .lb-load-more-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--aw-border-strong);
+      background: var(--aw-white);
+      color: var(--aw-navy);
+      font-size: 13px;
+      font-weight: 700;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .lb-load-more-btn:hover {
+      background: var(--aw-surface-muted);
+      border-color: var(--aw-navy);
+    }
+
+    .lb-load-more-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .lb-load-more-btn[hidden] {
+      display: none;
+    }
+
+    .lb-empty-cell {
+      text-align: center;
+      color: var(--aw-muted);
+      padding: 28px 16px;
+      font-size: 14px;
+    }
+
+    .lb-invite-card {
+      background: var(--aw-white);
+      border: 1px solid var(--aw-border);
+      border-radius: 10px;
+      padding: 20px 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lb-invite-icon {
+      margin-bottom: 2px;
+    }
+
+    .lb-invite-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--aw-navy);
+      line-height: 1.3;
+    }
+
+    .lb-invite-sub {
+      font-size: 14px;
+      color: var(--aw-muted);
+      margin-bottom: 8px;
+    }
+
+    .lb-start-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 22px;
+      border-radius: 8px;
+      background: var(--aw-yellow);
+      color: var(--aw-navy);
+      font-size: 14px;
+      font-weight: 800;
+      transition: background 0.15s ease;
+    }
+
+    .lb-start-btn:hover {
+      background: var(--aw-yellow-hover);
+    }
+
+    @media (min-width: 420px) {
+      .lb-player-name {
+        max-width: 195px;
+      }
+    }
+
+    @media (min-width: 520px) {
+      .lb-th-full {
+        display: inline;
+      }
+
+      .lb-th-short {
+        display: none;
+      }
+    }
+
+    @media (min-width: 640px) {
+      .lb-summary-card {
+        padding: 18px 22px;
+      }
+
+      .lb-summary-left {
+        gap: 16px;
+      }
+
+      .lb-summary-trophy {
+        padding-right: 16px;
+      }
+
+      .lb-summary-rank {
+        font-size: 30px;
+      }
+
+      .lb-refresh-btn {
+        min-height: 40px;
+        padding: 8px 16px;
+      }
+
+      .lb-table th {
+        padding: 12px 16px;
+      }
+
+      .lb-table td {
+        padding: 13px 16px;
+      }
+
+      .lb-table .lb-col-rank {
+        width: 76px;
+        padding-left: 16px;
+        padding-right: 8px;
+      }
+
+      .lb-table .lb-col-points {
+        width: 120px;
+      }
+
+      .lb-table .lb-col-quizzes {
+        width: 160px;
+        padding-right: 20px;
+      }
+
+      .lb-player-name {
+        max-width: none;
+      }
+
+      .lb-pagination-bar {
+        padding: 12px 16px;
+      }
+
+      .lb-load-more-btn {
+        min-height: 38px;
+      }
+
+      .lb-invite-card {
+        padding: 24px 22px;
+      }
+    }
+
+    /* ==================== PROFILE REDESIGN ==================== */
+    .prof-shell {
+      background: var(--aw-white);
+      border: 1px solid var(--aw-border);
+      border-radius: 10px;
+      padding: 20px 16px;
+    }
+
+    .prof-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .prof-header-icon {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--aw-navy);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .prof-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--aw-navy);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    .prof-subtitle {
+      font-size: 13.5px;
+      color: var(--aw-subtle);
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+
+    .prof-accent-bar {
+      width: 36px;
+      height: 3px;
+      background: var(--aw-yellow);
+      border-radius: 2px;
+      margin-top: 8px;
+    }
+
+    .prof-notice {
+      background: #FEF9E3;
+      border: 1px solid #FDE047;
+      border-radius: 8px;
+      padding: 13px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .prof-notice-icon {
+      width: 24px;
+      height: 24px;
+      color: #855806;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .prof-notice-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--aw-navy);
+      margin-bottom: 3px;
+    }
+
+    .prof-notice-body {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #334155;
+    }
+
+    .prof-stats-bar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      border: 1px solid var(--aw-border);
+      border-radius: 8px;
+      background: var(--aw-white);
+      margin-bottom: 20px;
+    }
+
+    .prof-stat-cell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      min-width: 0;
+    }
+
+    .prof-stat-cell + .prof-stat-cell {
+      border-left: 1px solid var(--aw-border);
+    }
+
+    .prof-stat-icon {
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .prof-stat-icon.is-navy {
+      color: var(--aw-navy);
+    }
+
+    .prof-stat-icon.is-yellow {
+      color: #EAB308;
+    }
+
+    .prof-stat-meta {
+      min-width: 0;
+    }
+
+    .prof-stat-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--aw-subtle);
+      line-height: 1.3;
+    }
+
+    .prof-stat-val {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--aw-navy);
+      line-height: 1.3;
+      margin-top: 1px;
+    }
+
+    .prof-id-val {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .prof-section {
+      padding: 2px 0;
+    }
+
+    .prof-section-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .prof-section-icon {
+      width: 18px;
+      height: 18px;
+      color: var(--aw-navy);
+      flex-shrink: 0;
+    }
+
+    .prof-section-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--aw-navy);
+      line-height: 1.3;
+    }
+
+    .prof-section-desc {
+      font-size: 13.5px;
+      color: var(--aw-muted);
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+
+    .prof-divider {
+      border: none;
+      border-top: 1px solid var(--aw-border);
+      margin: 20px 0;
+    }
+
+    .prof-form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .prof-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 13px;
+      border: 1px solid var(--aw-border-strong);
+      border-radius: 8px;
+      background: #F8FAFC;
+      font-size: 15px;
+      color: var(--aw-navy);
+    }
+
+    .prof-input:focus {
+      outline: none;
+      border-color: var(--aw-navy);
+      background: var(--aw-white);
+    }
+
+    .prof-input-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      text-transform: uppercase;
+      background: var(--aw-white);
+    }
+
+    .prof-btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      background: var(--aw-yellow);
+      color: var(--aw-navy);
+      font-size: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+
+    .prof-btn-primary:hover {
+      background: var(--aw-yellow-hover);
+    }
+
+    .prof-btn-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--aw-border-strong);
+      background: var(--aw-white);
+      color: var(--aw-navy);
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .prof-btn-outline:hover {
+      background: var(--aw-surface-muted);
+      border-color: var(--aw-navy);
+    }
+
+    .prof-btn-outline:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .prof-recovery-panel {
+      margin-bottom: 12px;
+    }
+
+    @media (min-width: 600px) {
+      .prof-shell {
+        padding: 26px 28px;
+      }
+
+      .prof-title {
+        font-size: 24px;
+      }
+
+      .prof-stat-cell {
+        padding: 14px 18px;
+      }
+
+      .prof-id-val {
+        font-size: 13.5px;
+      }
+
+      .prof-form-stack {
+        flex-direction: row;
+        align-items: center;
+      }
+
+      .prof-input {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .prof-btn-primary,
+      .prof-btn-outline {
+        width: auto;
+        flex-shrink: 0;
+      }
+    }
+
+    /* ==================== ACTIVITY REDESIGN ==================== */
+    .act-shell {
+      background: var(--aw-white);
+      border: 1px solid var(--aw-border);
+      border-radius: 10px;
+      padding: 20px 16px;
+    }
+
+    .act-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .act-header-text {
+      min-width: 0;
+    }
+
+    .act-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--aw-navy);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    .act-subtitle {
+      font-size: 13.5px;
+      color: var(--aw-subtle);
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+
+    .act-accent-bar {
+      width: 36px;
+      height: 3px;
+      background: var(--aw-yellow);
+      border-radius: 2px;
+      margin-top: 8px;
+    }
+
+    .act-post-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: var(--aw-yellow);
+      color: var(--aw-navy);
+      font-size: 13.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease;
+    }
+
+    .act-post-btn:hover {
+      background: var(--aw-yellow-hover);
+    }
+
+    .act-stats-bar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border: 1px solid var(--aw-border);
+      border-radius: 8px;
+      background: #FAFAFA;
+      margin-bottom: 16px;
+    }
+
+    .act-stat-cell {
+      padding: 11px 10px;
+      text-align: center;
+      min-width: 0;
+    }
+
+    .act-stat-cell + .act-stat-cell {
+      border-left: 1px solid var(--aw-border);
+    }
+
+    .act-stat-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--aw-subtle);
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .act-stat-val {
       font-size: 18px;
+      font-weight: 800;
+      color: var(--aw-navy);
+      line-height: 1.25;
+      margin-top: 2px;
+    }
+
+    .act-stat-val.is-negative {
+      color: #B91C1C;
+    }
+
+    .act-tabs {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      border-bottom: 1px solid var(--aw-border);
+      margin-bottom: 4px;
+    }
+
+    .act-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 8px 2px;
+      border-bottom: 2.5px solid transparent;
+      margin-bottom: -1px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--aw-subtle);
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .act-tab-btn:hover {
+      color: var(--aw-navy);
+    }
+
+    .act-tab-btn.active {
+      color: var(--aw-navy);
+      font-weight: 800;
+      border-bottom-color: var(--aw-yellow);
+    }
+
+    .act-tab-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 6px;
+      background: #F1F5F9;
+      color: var(--aw-navy);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .act-tab-btn.active .act-tab-count {
+      background: #FEF9E3;
+    }
+
+    .act-tab-panel[hidden] {
+      display: none;
+    }
+
+    .act-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .act-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 4px;
+    }
+
+    .act-row + .act-row {
+      border-top: 1px solid #F1F5F9;
+    }
+
+    .act-row-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .act-row-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--aw-navy);
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .act-row-meta {
+      font-size: 12.5px;
+      color: var(--aw-subtle);
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+
+    .act-row-side {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .act-score-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .act-score-ratio {
+      color: var(--aw-navy);
+    }
+
+    .act-attempts-text {
+      color: var(--aw-subtle);
+      font-weight: 600;
+    }
+
+    .act-pts-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .act-pts-badge.is-positive {
+      background: #ECFDF5;
+      color: #047857;
+    }
+
+    .act-pts-badge.is-negative {
+      background: #FEF2F2;
+      color: #B91C1C;
+    }
+
+    .act-pts-badge.is-neutral {
+      background: #F1F5F9;
+      color: #475569;
+    }
+
+    .act-action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--aw-border-strong);
+      background: var(--aw-white);
+      color: var(--aw-navy);
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .act-action-btn:hover {
+      background: var(--aw-surface-muted);
+      border-color: var(--aw-navy);
+    }
+
+    .act-empty {
+      padding: 30px 14px 20px;
+      text-align: center;
+      color: var(--aw-muted);
+      font-size: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .act-empty-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--aw-border-strong);
+      background: var(--aw-white);
+      color: var(--aw-navy);
+      font-size: 13px;
+      font-weight: 700;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .act-empty-btn:hover {
+      background: var(--aw-surface-muted);
+      border-color: var(--aw-navy);
+    }
+
+    @media (min-width: 520px) {
+      .act-row-side {
+        flex-direction: row;
+        align-items: center;
+        gap: 12px;
+      }
+    }
+
+    @media (min-width: 600px) {
+      .act-shell {
+        padding: 26px 28px;
+      }
+
+      .act-title {
+        font-size: 24px;
+      }
+
+      .act-stat-cell {
+        padding: 13px 16px;
+      }
+
+      .act-stat-label {
+        font-size: 12px;
+      }
+
+      .act-stat-val {
+        font-size: 20px;
+      }
+
+      .act-row {
+        padding: 14px 8px;
+        margin: 0 -8px;
+        border-radius: 8px;
+      }
+
+      .act-row:hover {
+        background: #F8FAFC;
+      }
+    }
+
+    .recovery-code-box {
+      background: #FEF9E3;
+      border: 1px dashed #CA8A04;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 17px;
       font-weight: 800;
       letter-spacing: 0.06em;
       color: var(--aw-navy);
       text-align: center;
-      margin: 12px 0;
+      margin: 10px 0;
       word-break: break-all;
     }
 
@@ -1844,9 +3385,10 @@
       border-top: 1px solid var(--aw-border);
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      padding: 6px 8px;
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
       gap: 4px;
-      height: 64px;
+      min-height: 64px;
+      height: calc(64px + env(safe-area-inset-bottom, 0px));
     }
 
     @media (min-width: 768px) {
@@ -1958,6 +3500,93 @@
       border-top: 1px solid var(--aw-border);
     }
 
+    /* ==================== HOW COMMUNITY WORKS & ABOUT SECTIONS ==================== */
+    .how-works-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    @media (min-width: 640px) {
+      .how-works-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+    }
+    .how-works-card {
+      background: var(--aw-white);
+      border: 1px solid var(--aw-border);
+      border-radius: var(--aw-radius);
+      padding: 18px 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .how-works-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--aw-surface-muted);
+      color: var(--aw-navy);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 2px;
+    }
+    .how-works-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+    .how-works-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--aw-black);
+    }
+    .how-works-sub {
+      font-size: 13px;
+      color: var(--aw-muted);
+      line-height: 1.4;
+    }
+
+    .about-community-card {
+      background: var(--aw-white);
+      border: 1px solid var(--aw-border);
+      border-radius: var(--aw-radius);
+      padding: 20px;
+      margin-top: 24px;
+    }
+    .about-expandable-details {
+      width: 100%;
+    }
+    .about-expandable-details summary::-webkit-details-marker {
+      display: none;
+    }
+    .read-more-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 44px;
+      background: var(--aw-white);
+      border: 1px solid var(--aw-yellow);
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--aw-navy);
+      cursor: pointer;
+      transition: background 0.15s ease;
+      list-style: none;
+    }
+    .read-more-btn:hover {
+      background: var(--aw-yellow-soft);
+    }
+    .about-expandable-details[open] .read-more-btn svg {
+      transform: rotate(180deg);
+    }
+
     .comm-seo-link {
       display: inline-flex;
       align-items: center;
@@ -2031,6 +3660,7 @@
     }
     /* ==================== SITE FOOTER ==================== */
     .site-footer {
+      flex-shrink: 0;
       background: #111111;
       color: #9CA3AF;
       padding: 3rem 0 2rem;
@@ -2432,7 +4062,7 @@
         <div class="section-head">
           <h2 class="section-title">Latest Quizzes</h2>
           <button type="button" id="viewAllQuizzesBtn" class="view-all-link">
-            <span>View all</span>
+            <span>View All</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
           </button>
         </div>
@@ -2441,67 +4071,109 @@
           <div class="empty-state">Loading community quizzes...</div>
         </div>
 
-        <!-- Search-Intent Overview & FAQ -->
-        <div class="comm-seo-section" aria-label="About AfriWidget Community Quizzes">
-          <div class="comm-seo-card">
-            <div class="comm-seo-kicker">Free Online Quiz Platform</div>
-            <h2 class="comm-seo-heading">Answer Quizzes, Build Challenges, and Earn Points Without Signing Up</h2>
-            <p class="comm-seo-copy">AfriWidget Community is a free browser quiz platform and quiz maker designed for students, study groups, and lifelong learners. Practice Mathematics, Science, General Knowledge, and exam revision topics or publish your own multi-question challenge in seconds.</p>
-            <div class="comm-seo-grid">
-              <div class="comm-seo-step">
-                <div class="comm-seo-step-title">1. Instant Anonymous Identity</div>
-                <p class="comm-seo-step-desc">A unique Player ID starts working automatically in your browser so you never need an email or password to participate.</p>
-              </div>
-              <div class="comm-seo-step">
-                <div class="comm-seo-step-title">2. Free Online Quiz Maker</div>
-                <p class="comm-seo-step-desc">Choose a category and difficulty, add multiple-choice questions, set point rewards, and share your published quiz link.</p>
-              </div>
-              <div class="comm-seo-step">
-                <div class="comm-seo-step-title">3. Portable Recovery Codes</div>
-                <p class="comm-seo-step-desc">Generate an optional recovery code in Profile to carry your saved points, leaderboard rank, and quiz history across devices.</p>
-              </div>
+        <!-- How AfriWidget Community Works -->
+        <div class="section-head" style="margin-top:24px;">
+          <h2 class="section-title">How AfriWidget Community Works</h2>
+        </div>
+        <div class="how-works-grid">
+          <div class="how-works-card">
+            <div class="how-works-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
             </div>
-            <div class="comm-seo-links">
-              <a href="/education" class="comm-seo-link">Education Calculators &rarr;</a>
-              <a href="/discussion/" class="comm-seo-link">Discussion Study Rooms &rarr;</a>
-              <a href="/" class="comm-seo-link">All AfriWidget Tools &rarr;</a>
-            </div>
+            <div class="how-works-title">Answer Quizzes</div>
+            <div class="how-works-sub">Test your knowledge with fun quizzes.</div>
           </div>
+          <div class="how-works-card">
+            <div class="how-works-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/></svg>
+            </div>
+            <div class="how-works-title">Create Challenges</div>
+            <div class="how-works-sub">Share quizzes and challenge others.</div>
+          </div>
+          <div class="how-works-card">
+            <div class="how-works-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </div>
+            <div class="how-works-title">Earn Points</div>
+            <div class="how-works-sub">Get rewarded for your participation.</div>
+          </div>
+        </div>
 
-          <div class="comm-seo-card">
-            <div class="comm-seo-kicker">Common Questions</div>
-            <h2 class="comm-seo-heading">Frequently Asked Questions</h2>
-            <div class="comm-faq-list">
-              <details class="comm-faq-item">
-                <summary class="comm-faq-summary">
-                  <span>Do I need an account or email to play or create quizzes on AfriWidget Community?</span>
-                  <svg class="comm-faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-                </summary>
-                <div class="comm-faq-body">No. AfriWidget Community requires zero registration, login, email address, or password. An anonymous Player ID is generated automatically in your browser so you can take quizzes, publish challenges, and earn leaderboard points right away.</div>
-              </details>
-              <details class="comm-faq-item">
-                <summary class="comm-faq-summary">
-                  <span>How do I earn points and climb the leaderboard?</span>
-                  <svg class="comm-faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-                </summary>
-                <div class="comm-faq-body">You earn points by answering community quiz questions accurately and by publishing quizzes for other learners to solve. Your score updates automatically on the live leaderboard under your display name or default player handle.</div>
-              </details>
-              <details class="comm-faq-item">
-                <summary class="comm-faq-summary">
-                  <span>How does the anonymous Recovery Code work?</span>
-                  <svg class="comm-faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-                </summary>
-                <div class="comm-faq-body">Inside the Profile tab, you can generate and copy an optional recovery code tied to your saved points and quiz activity. Clearing your browser site data without saving a recovery code may prevent restoring that anonymous profile.</div>
-              </details>
-              <details class="comm-faq-item">
-                <summary class="comm-faq-summary">
-                  <span>What topics can I practice or create quizzes for?</span>
-                  <svg class="comm-faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-                </summary>
-                <div class="comm-faq-body">Learners use AfriWidget Community for Mathematics, Science, General Knowledge, Geography, History, Technology, Business, and exam revision topics linked to WASSCE, JAMB, KCSE, APS, and university courses.</div>
-              </details>
+        <!-- About AfriWidget Community -->
+        <div class="about-community-card">
+          <h2 class="section-title" style="font-size:18px;margin-bottom:6px;">About AfriWidget Community</h2>
+          <p style="font-size:14px;color:var(--aw-muted);line-height:1.55;margin-bottom:14px;">
+            AfriWidget Community is a free platform where students, learners, and curious minds can answer quizzes, build challenges, and earn points.
+          </p>
+          <details class="about-expandable-details">
+            <summary class="read-more-btn">
+              <span>Read More</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </summary>
+            <div class="about-expandable-content" style="margin-top:14px;">
+              <div class="comm-seo-section" style="margin-top:0;" aria-label="About AfriWidget Community Quizzes">
+                <div class="comm-seo-card" style="border:none;padding:0;background:transparent;">
+                  <div class="comm-seo-kicker">Free Online Quiz Platform</div>
+                  <h2 class="comm-seo-heading" style="font-size:17px;">Answer Quizzes, Build Challenges, and Earn Points Without Signing Up</h2>
+                  <p class="comm-seo-copy">AfriWidget Community is a free browser quiz platform and quiz maker designed for students, study groups, and lifelong learners. Practice Mathematics, Science, General Knowledge, and exam revision topics or publish your own multi-question challenge in seconds.</p>
+                  <div class="comm-seo-grid">
+                    <div class="comm-seo-step">
+                      <div class="comm-seo-step-title">1. Instant Anonymous Identity</div>
+                      <p class="comm-seo-step-desc">A unique Player ID starts working automatically in your browser so you never need an email or password to participate.</p>
+                    </div>
+                    <div class="comm-seo-step">
+                      <div class="comm-seo-step-title">2. Free Online Quiz Maker</div>
+                      <p class="comm-seo-step-desc">Choose a category and difficulty, add multiple-choice questions, set point rewards, and share your published quiz link.</p>
+                    </div>
+                    <div class="comm-seo-step">
+                      <div class="comm-seo-step-title">3. Portable Recovery Codes</div>
+                      <p class="comm-seo-step-desc">Generate an optional recovery code in Profile to carry your saved points, leaderboard rank, and quiz history across devices.</p>
+                    </div>
+                  </div>
+                  <div class="comm-seo-links">
+                    <a href="/education" class="comm-seo-link">Education Calculators &rarr;</a>
+                    <a href="/discussion/" class="comm-seo-link">Discussion Study Rooms &rarr;</a>
+                    <a href="/" class="comm-seo-link">All AfriWidget Tools &rarr;</a>
+                  </div>
+                </div>
+
+                <div class="comm-seo-card" style="border:none;padding:0;margin-top:16px;background:transparent;">
+                  <div class="comm-seo-kicker">Common Questions</div>
+                  <h2 class="comm-seo-heading" style="font-size:17px;">Frequently Asked Questions</h2>
+                  <div class="comm-faq-list">
+                    <details class="comm-faq-item">
+                      <summary class="comm-faq-summary">
+                        <span>Do I need an account or email to play or create quizzes on AfriWidget Community?</span>
+                        <svg class="comm-faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                      </summary>
+                      <div class="comm-faq-body">No. AfriWidget Community requires zero registration, login, email address, or password. An anonymous Player ID is generated automatically in your browser so you can take quizzes, publish challenges, and earn leaderboard points right away.</div>
+                    </details>
+                    <details class="comm-faq-item">
+                      <summary class="comm-faq-summary">
+                        <span>How do I earn points and climb the leaderboard?</span>
+                        <svg class="comm-faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                      </summary>
+                      <div class="comm-faq-body">You earn points by answering community quiz questions accurately and by publishing quizzes for other learners to solve. Your score updates automatically on the live leaderboard under your display name or default player handle.</div>
+                    </details>
+                    <details class="comm-faq-item">
+                      <summary class="comm-faq-summary">
+                        <span>How does the anonymous Recovery Code work?</span>
+                        <svg class="comm-faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                      </summary>
+                      <div class="comm-faq-body">Inside the Profile tab, you can generate and copy an optional recovery code tied to your saved points and quiz activity. Clearing your browser site data without saving a recovery code may prevent restoring that anonymous profile.</div>
+                    </details>
+                    <details class="comm-faq-item">
+                      <summary class="comm-faq-summary">
+                        <span>What topics can I practice or create quizzes for?</span>
+                        <svg class="comm-faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                      </summary>
+                      <div class="comm-faq-body">Learners use AfriWidget Community for Mathematics, Science, General Knowledge, Geography, History, Technology, Business, and exam revision topics linked to WASSCE, JAMB, KCSE, APS, and university courses.</div>
+                    </details>
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
+          </details>
         </div>
       </section>
 
@@ -2519,15 +4191,28 @@
 
         <div class="filter-panel">
           <div class="filter-row">
-            <input type="search" id="quizSearchInput" class="field-control" placeholder="Search quiz title, creator, or topic..." aria-label="Search quizzes" />
-            <select id="quizCategoryFilter" class="field-control" aria-label="Filter by category">
-              <option value="All">All Categories</option>
-            </select>
-            <select id="quizSortSelect" class="field-control" aria-label="Sort quizzes">
-              <option value="latest">Latest First</option>
-              <option value="popular">Most Answered</option>
-              <option value="points">Highest Points</option>
-            </select>
+            <div class="quiz-search-wrap">
+              <svg class="quiz-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="search" id="quizSearchInput" class="field-control quiz-search-input" placeholder="Search quiz title, creator, or topic..." aria-label="Search quizzes" />
+            </div>
+            <div class="filter-selects-row">
+              <div class="select-pill-wrap">
+                <svg class="select-pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                <select id="quizCategoryFilter" class="quiz-select-pill" aria-label="Filter by category">
+                  <option value="All">All Categories</option>
+                </select>
+                <svg class="select-pill-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+              </div>
+              <div class="select-pill-wrap">
+                <svg class="select-pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16"/><path d="M7 4l-3 3"/><path d="M7 4l3 3"/><path d="M17 20V4"/><path d="M17 20l-3-3"/><path d="M17 20l3-3"/></svg>
+                <select id="quizSortSelect" class="quiz-select-pill" aria-label="Sort quizzes">
+                  <option value="latest">Latest First</option>
+                  <option value="popular">Most Answered</option>
+                  <option value="points">Highest Points</option>
+                </select>
+                <svg class="select-pill-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+              </div>
+            </div>
           </div>
           <div class="segmented-row" role="group" aria-label="Filter by difficulty">
             <button type="button" class="diff-btn active" data-filter-diff="All">All Levels</button>
@@ -2586,6 +4271,7 @@
               <button type="button" class="diff-btn" data-post-diff="Medium">Medium</button>
               <button type="button" class="diff-btn" data-post-diff="Hard">Hard</button>
             </div>
+            <p id="postDiffPointsHint" class="post-diff-hint">Easy: 1–3 pts per question · Wrong answers deduct 1 pt per question.</p>
           </div>
 
           <div class="form-group">
@@ -2599,9 +4285,8 @@
 
           <div class="points-expiry-row">
             <div class="inline-config-field">
-              <label for="quizPointsInput" class="form-label" style="margin:0">Points for this Quiz</label>
-              <input type="number" id="quizPointsInput" class="points-number-input tnum" min="5" max="100" value="10" required />
-              <span style="font-size:15px;font-weight:600;">points</span>
+              <span class="form-label" style="margin:0">Total Quiz Points</span>
+              <span id="quizTotalPointsDisplay" class="quiz-total-points-badge tnum">2 points</span>
             </div>
 
             <div class="inline-config-field">
@@ -2643,127 +4328,235 @@
 
       <!-- ==================== VIEW 5: LEADERBOARD ==================== -->
       <section id="view-leaderboard" class="view-section" aria-label="Leaderboard">
-        <div class="page-back-head">
-          <h1 class="page-heading">Leaderboard</h1>
-          <button type="button" class="btn-ghost-sm" id="refreshLeaderboardBtn">Refresh Rankings</button>
-        </div>
-
-        <div id="myRankSummary" class="panel-card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-          <div>
-            <div style="font-size:13px;font-weight:700;color:var(--aw-subtle);">Your Global Ranking</div>
-            <div id="myRankText" class="tnum" style="font-size:22px;font-weight:900;color:var(--aw-navy);">—</div>
+        <h1 class="sr-only">AfriWidget Community Leaderboard</h1>
+        <div class="lb-shell">
+          <div id="myRankSummary" class="lb-summary-card">
+            <div class="lb-summary-left">
+              <div class="lb-summary-trophy" aria-hidden="true">
+                <svg width="46" height="40" viewBox="0 0 64 56" fill="none">
+                  <path d="M16 42C10 38 7 31 8 24M14 38C9 34 8 28 11 22M18 45C13 43 9 39 7 34" stroke="#EAB308" stroke-width="2.4" stroke-linecap="round"/>
+                  <path d="M48 42C54 38 57 31 56 24M50 38C55 34 56 28 53 22M46 45C51 43 55 39 57 34" stroke="#EAB308" stroke-width="2.4" stroke-linecap="round"/>
+                  <path d="M22 10H42V22C42 27.5 37.5 32 32 32C26.5 32 22 27.5 22 22V10Z" fill="#FFD500"/>
+                  <path d="M22 14H15C15 20.5 18 24 22 24" stroke="#FFD500" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M42 14H49C49 20.5 46 24 42 24" stroke="#FFD500" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                  <rect x="29" y="32" width="6" height="8" fill="#EAB308"/>
+                  <rect x="23" y="40" width="18" height="4" rx="1.5" fill="#94A3B8"/>
+                  <rect x="20" y="44" width="24" height="5" rx="1.5" fill="#334155"/>
+                </svg>
+              </div>
+              <div class="lb-summary-info">
+                <div class="lb-summary-label">Your Global Ranking</div>
+                <div id="myRankText" class="lb-summary-rank tnum">—</div>
+                <div class="lb-summary-meta tnum">
+                  <svg class="lb-summary-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  <span id="myRankPoints">0 pts</span>
+                  <span class="lb-meta-sep" aria-hidden="true">·</span>
+                  <span id="myRankQuizzes">0 quizzes</span>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="lb-refresh-btn" id="refreshLeaderboardBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              <span>Refresh</span>
+            </button>
           </div>
-          <button type="button" class="btn-post-quiz" data-nav="quizzes" style="min-height:42px;padding:8px 18px;font-size:14px;">Earn More Points</button>
-        </div>
 
-        <div class="panel-card">
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Rank</th>
-                  <th>Player</th>
-                  <th>Quizzes Answered</th>
-                  <th>Quizzes Created</th>
-                  <th style="text-align:right">Total Points</th>
-                </tr>
-              </thead>
-              <tbody id="leaderboardBody" class="tnum"></tbody>
-            </table>
+          <div class="lb-table-card">
+            <div class="lb-table-wrap">
+              <table class="lb-table">
+                <thead>
+                  <tr>
+                    <th class="lb-col-rank" scope="col">Rank</th>
+                    <th class="lb-col-player" scope="col">Player</th>
+                    <th class="lb-col-points" scope="col">Points</th>
+                    <th class="lb-col-quizzes" scope="col">
+                      <span class="lb-th-full">Quizzes Answered</span>
+                      <span class="lb-th-short" aria-hidden="true">Quizzes</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody id="leaderboardBody" class="tnum"></tbody>
+              </table>
+            </div>
+            <div id="leaderboardPagination" class="lb-pagination-bar" hidden>
+              <span id="leaderboardCountText" class="lb-count-text tnum"></span>
+              <button type="button" id="loadMoreLeaderboardBtn" class="lb-load-more-btn" hidden>Load More</button>
+            </div>
+          </div>
+
+          <div class="lb-invite-card">
+            <div class="lb-invite-icon" aria-hidden="true">
+              <svg width="46" height="30" viewBox="0 0 64 40" fill="none">
+                <path d="M12 15L8 12M11 20H6M12 25L8 28" stroke="#FFD500" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M52 15L56 12M53 20H58M52 25L56 28" stroke="#FFD500" stroke-width="2.4" stroke-linecap="round"/>
+                <circle cx="32" cy="13" r="5" fill="#0B1F3A"/>
+                <path d="M23 32C23 26.5 27 23 32 23C37 23 41 26.5 41 32" fill="#0B1F3A"/>
+                <circle cx="20" cy="16" r="3.6" fill="#0B1F3A"/>
+                <path d="M14 32C14 28 16.6 25 20 25C21.4 25 22.6 25.4 23.6 26.1" fill="#0B1F3A"/>
+                <circle cx="44" cy="16" r="3.6" fill="#0B1F3A"/>
+                <path d="M50 32C50 28 47.4 25 44 25C42.6 25 41.4 25.4 40.4 26.1" fill="#0B1F3A"/>
+              </svg>
+            </div>
+            <h2 class="lb-invite-title">Join the Competition!</h2>
+            <p class="lb-invite-sub">Take quizzes and climb the leaderboard.</p>
+            <button type="button" class="lb-start-btn" data-nav="quizzes">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><polygon points="3,2 14,8 3,14"/></svg>
+              <span>Start a Quiz</span>
+            </button>
           </div>
         </div>
       </section>
 
       <!-- ==================== VIEW 6: MY ACTIVITY ==================== -->
       <section id="view-activity" class="view-section" aria-label="My Activity">
-        <div class="page-back-head">
-          <h1 class="page-heading">My Activity</h1>
-          <button type="button" class="btn-post-quiz" data-nav="post" style="min-height:42px;padding:8px 18px;font-size:14px;">Post a Quiz +</button>
-        </div>
-
-        <div class="stats-grid">
-          <div class="stat-card">
-            <div class="stat-icon-circle" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <div class="act-shell">
+          <div class="act-header">
+            <div class="act-header-text">
+              <h1 class="act-title">My Activity</h1>
+              <p class="act-subtitle">Review your quiz results, points, and published challenges.</p>
+              <div class="act-accent-bar" aria-hidden="true"></div>
             </div>
-            <div>
-              <div class="stat-label">Your Total Points</div>
-              <div id="actTotalPoints" class="stat-value tnum">0</div>
+            <button type="button" class="act-post-btn" data-nav="post">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>Post Quiz</span>
+            </button>
+          </div>
+
+          <div class="act-stats-bar">
+            <div class="act-stat-cell">
+              <div class="act-stat-label">Total Points</div>
+              <div id="actTotalPoints" class="act-stat-val tnum">0</div>
+            </div>
+            <div class="act-stat-cell">
+              <div class="act-stat-label">Answered</div>
+              <div id="actQuizzesAnswered" class="act-stat-val tnum">0</div>
+            </div>
+            <div class="act-stat-cell">
+              <div class="act-stat-label">Published</div>
+              <div id="actQuizzesPublished" class="act-stat-val tnum">0</div>
             </div>
           </div>
-          <div class="stat-card">
-            <div class="stat-icon-circle" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
-            </div>
-            <div>
-              <div class="stat-label">Quizzes Answered</div>
-              <div id="actQuizzesAnswered" class="stat-value tnum">0</div>
-            </div>
-          </div>
-          <div class="stat-card stat-wide-mobile">
-            <div class="stat-icon-circle" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z"/></svg>
-            </div>
-            <div>
-              <div class="stat-label">Quizzes Published</div>
-              <div id="actQuizzesPublished" class="stat-value tnum">0</div>
-            </div>
-          </div>
-        </div>
 
-        <div class="panel-card">
-          <h2 class="section-title" style="font-size:18px;margin-bottom:12px;">Answered Quizzes &amp; Earned Points</h2>
-          <div id="activityAnsweredList"></div>
-        </div>
+          <div class="act-tabs" role="tablist" aria-label="Activity sections">
+            <button type="button" id="actTabAnswered" class="act-tab-btn active" role="tab" aria-selected="true" aria-controls="actPanelAnswered" data-act-tab="answered">
+              <span>Answered</span>
+              <span id="actAnsweredTabCount" class="act-tab-count tnum">0</span>
+            </button>
+            <button type="button" id="actTabPublished" class="act-tab-btn" role="tab" aria-selected="false" aria-controls="actPanelPublished" data-act-tab="published">
+              <span>Published</span>
+              <span id="actPublishedTabCount" class="act-tab-count tnum">0</span>
+            </button>
+          </div>
 
-        <div class="panel-card">
-          <h2 class="section-title" style="font-size:18px;margin-bottom:12px;">Quizzes You Published</h2>
-          <div id="activityPublishedList"></div>
+          <div id="actPanelAnswered" class="act-tab-panel" role="tabpanel" aria-labelledby="actTabAnswered">
+            <div id="activityAnsweredList"></div>
+          </div>
+
+          <div id="actPanelPublished" class="act-tab-panel" role="tabpanel" aria-labelledby="actTabPublished" hidden>
+            <div id="activityPublishedList"></div>
+          </div>
         </div>
       </section>
 
       <!-- ==================== VIEW 7: PROFILE & ANONYMOUS RECOVERY ==================== -->
       <section id="view-profile" class="view-section" aria-label="Anonymous Profile and Recovery">
-        <div class="page-back-head">
-          <h1 class="page-heading">Your Profile</h1>
-        </div>
-
-        <div class="warn-callout" role="note">
-          <strong>Anonymous Identity Notice:</strong> No registration or password is required to play. Your anonymous Player ID is stored in this browser's local storage while your points, submissions, and quizzes are saved securely in AfriWidget's database. <strong>Clearing browser data without saving a Recovery Code may cause you to lose access to this identity and its points on this device.</strong>
-        </div>
-
-        <div class="panel-card">
-          <h2 class="section-title" style="font-size:18px;margin-bottom:10px;">Display Name &amp; Player ID</h2>
-          <p style="font-size:14px;color:var(--aw-muted);margin-bottom:14px;">
-            Anonymous Player ID: <strong id="profilePlayerId" class="tnum" style="font-family:monospace;">—</strong> · Total Points: <strong id="profilePoints" class="tnum">0</strong>
-          </p>
-          <form id="profileNameForm" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
-            <input type="text" id="profileNameInput" class="field-control" style="flex:1;min-width:200px;" placeholder="Choose a display name (2-24 chars)" minlength="2" maxlength="24" required />
-            <button type="submit" class="btn-post-quiz" style="border-radius:10px;min-height:44px;padding:10px 18px;font-size:15px;">Save Display Name</button>
-          </form>
-        </div>
-
-        <div class="panel-card">
-          <h2 class="section-title" style="font-size:18px;margin-bottom:8px;">Cross-Device Recovery Code</h2>
-          <p style="font-size:14px;color:var(--aw-muted);margin-bottom:12px;">
-            Generate a one-time Recovery Code and save it somewhere safe so you can restore your identity and points on any phone or computer without an account.
-          </p>
-          <div id="recoveryCodeContainer" style="display:none;">
-            <div id="recoveryCodeValue" class="recovery-code-box"></div>
-            <button type="button" id="copyRecoveryBtn" class="btn-ghost-sm" style="margin-bottom:10px;">Copy Recovery Code</button>
+        <div class="prof-shell">
+          <div class="prof-header">
+            <div class="prof-header-icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.42 0-8 2.24-8 5v1.5c0 .55.45 1 1 1h14c.55 0 1-.45 1-1V19c0-2.76-3.58-5-8-5z"/></svg>
+            </div>
+            <div>
+              <h1 class="prof-title">Your Profile</h1>
+              <p class="prof-subtitle">Manage your account and keep your progress safe.</p>
+              <div class="prof-accent-bar" aria-hidden="true"></div>
+            </div>
           </div>
-          <button type="button" id="generateRecoveryBtn" class="btn-secondary-outline" style="min-height:44px;">Generate New Recovery Code</button>
-        </div>
 
-        <div class="panel-card">
-          <h2 class="section-title" style="font-size:18px;margin-bottom:8px;">Recover an Existing Identity</h2>
-          <p style="font-size:14px;color:var(--aw-muted);margin-bottom:12px;">
-            Already have a Recovery Code from another browser or device? Enter it below to restore your profile, points, and quiz history here.
-          </p>
-          <form id="recoverIdentityForm" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
-            <input type="text" id="recoverCodeInput" class="field-control" style="flex:1;min-width:220px;font-family:monospace;text-transform:uppercase;" placeholder="AFRI-XXXX-XXXX-XXXX" required />
-            <button type="submit" class="btn-secondary-outline" style="min-height:44px;">Restore Identity</button>
-          </form>
+          <div class="prof-notice" role="note">
+            <div class="prof-notice-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm0 14.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm1-4h-2V7h2v5.5z"/></svg>
+            </div>
+            <div>
+              <div class="prof-notice-title">Anonymous Player Account</div>
+              <p class="prof-notice-body">
+                No registration or password is required to play. Your anonymous Player ID is stored in this browser's local storage while your points, submissions, and quizzes are saved securely in AfriWidget's database. Clearing browser data without saving a Recovery Code may cause you to lose access to this identity and its points on this device.
+              </p>
+            </div>
+          </div>
+
+          <div class="prof-stats-bar">
+            <div class="prof-stat-cell">
+              <div class="prof-stat-icon is-navy" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
+              </div>
+              <div class="prof-stat-meta">
+                <div class="prof-stat-label">Player ID</div>
+                <div id="profilePlayerId" class="prof-stat-val prof-id-val tnum">—</div>
+              </div>
+            </div>
+            <div class="prof-stat-cell">
+              <div class="prof-stat-icon is-yellow" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </div>
+              <div class="prof-stat-meta">
+                <div class="prof-stat-label">Total Points</div>
+                <div class="prof-stat-val tnum"><span id="profilePoints">0</span> pts</div>
+              </div>
+            </div>
+          </div>
+
+          <section class="prof-section" aria-labelledby="profDisplayNameTitle">
+            <div class="prof-section-head">
+              <svg class="prof-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+              <label id="profDisplayNameTitle" for="profileNameInput" class="prof-section-title">Display Name</label>
+            </div>
+            <form id="profileNameForm" class="prof-form-stack">
+              <input type="text" id="profileNameInput" class="prof-input" placeholder="Choose a display name (2-24 chars)" minlength="2" maxlength="24" required />
+              <button type="submit" class="prof-btn-primary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                <span>Save Display Name</span>
+              </button>
+            </form>
+          </section>
+
+          <hr class="prof-divider" />
+
+          <section class="prof-section" aria-labelledby="profRecoveryTitle">
+            <div class="prof-section-head">
+              <svg class="prof-section-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.25 13.42L7.3 12l1.41-1.41 2.04 2.04 4.54-4.54L16.7 9.5l-5.95 5.92z"/></svg>
+              <h2 id="profRecoveryTitle" class="prof-section-title">Cross-Device Recovery Code</h2>
+            </div>
+            <p class="prof-section-desc">
+              Generate a one-time Recovery Code and save it somewhere safe so you can restore your identity and points on any phone or computer without an account.
+            </p>
+            <div id="recoveryCodeContainer" class="prof-recovery-panel" style="display:none;">
+              <div id="recoveryCodeValue" class="recovery-code-box"></div>
+              <button type="button" id="copyRecoveryBtn" class="btn-ghost-sm">Copy Recovery Code</button>
+            </div>
+            <button type="button" id="generateRecoveryBtn" class="prof-btn-outline">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              <span>Generate Recovery Code</span>
+            </button>
+          </section>
+
+          <hr class="prof-divider" />
+
+          <section class="prof-section" aria-labelledby="profRestoreTitle">
+            <div class="prof-section-head">
+              <svg class="prof-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              <h2 id="profRestoreTitle" class="prof-section-title">Recover an Existing Identity</h2>
+            </div>
+            <p class="prof-section-desc">
+              Already have a Recovery Code from another browser or device? Enter it below to restore your profile, points, and quiz history here.
+            </p>
+            <form id="recoverIdentityForm" class="prof-form-stack">
+              <input type="text" id="recoverCodeInput" class="prof-input prof-input-mono" placeholder="AFRI-XXXX-XXXX-XXXX" required aria-label="Recovery Code" />
+              <button type="submit" class="prof-btn-primary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                <span>Restore Identity</span>
+              </button>
+            </form>
+          </section>
         </div>
       </section>
     </div>

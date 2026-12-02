@@ -248,54 +248,142 @@ async function runTests() {
     assert.equal(renameOk.data.player.displayName, 'TechSavvy');
     playerA.displayName = 'TechSavvy';
 
-    console.log('5. Testing structured quiz publishing, shard distribution & strict validation...');
+    console.log('5. Testing structured quiz publishing, difficulty point ranges & shard distribution...');
     const badQuiz = await callApi(cluster, env, 'POST', '/quizzes', {
       title: 'Ok',
       category: 'Mathematics',
       difficulty: 'Medium',
-      pointsReward: 99999,
       questions: []
     }, playerA);
     assert.equal(badQuiz.status, 400);
+
+    // Reject out-of-range per-question points for Easy (1-3), Medium (3-6), Hard (6-10)
+    const badEasyLow = await callApi(cluster, env, 'POST', '/quizzes', {
+      title: 'Easy Out Low',
+      category: 'Science',
+      difficulty: 'Easy',
+      questions: [{ prompt: 'Sample Q?', options: ['A', 'B'], correctIndex: 0, pointsValue: 0 }]
+    }, playerA);
+    assert.equal(badEasyLow.status, 400);
+
+    const badEasyHigh = await callApi(cluster, env, 'POST', '/quizzes', {
+      title: 'Easy Out High',
+      category: 'Science',
+      difficulty: 'Easy',
+      questions: [{ prompt: 'Sample Q?', options: ['A', 'B'], correctIndex: 0, pointsValue: 4 }]
+    }, playerA);
+    assert.equal(badEasyHigh.status, 400);
+
+    const badMediumLow = await callApi(cluster, env, 'POST', '/quizzes', {
+      title: 'Med Out Low',
+      category: 'Science',
+      difficulty: 'Medium',
+      questions: [{ prompt: 'Sample Q?', options: ['A', 'B'], correctIndex: 0, pointsValue: 2 }]
+    }, playerA);
+    assert.equal(badMediumLow.status, 400);
+
+    const badMediumHigh = await callApi(cluster, env, 'POST', '/quizzes', {
+      title: 'Med Out High',
+      category: 'Science',
+      difficulty: 'Medium',
+      questions: [{ prompt: 'Sample Q?', options: ['A', 'B'], correctIndex: 0, pointsValue: 7 }]
+    }, playerA);
+    assert.equal(badMediumHigh.status, 400);
+
+    const badHardLow = await callApi(cluster, env, 'POST', '/quizzes', {
+      title: 'Hard Out Low',
+      category: 'Science',
+      difficulty: 'Hard',
+      questions: [{ prompt: 'Sample Q?', options: ['A', 'B'], correctIndex: 0, pointsValue: 5 }]
+    }, playerA);
+    assert.equal(badHardLow.status, 400);
+
+    const badHardHigh = await callApi(cluster, env, 'POST', '/quizzes', {
+      title: 'Hard Out High',
+      category: 'Science',
+      difficulty: 'Hard',
+      questions: [{ prompt: 'Sample Q?', options: ['A', 'B'], correctIndex: 0, pointsValue: 11 }]
+    }, playerA);
+    assert.equal(badHardHigh.status, 400);
 
     const quizPayload = {
       title: 'Mathematics Challenge',
       description: 'Test your knowledge! Answer all questions correctly and earn points.',
       category: 'Mathematics',
       difficulty: 'Medium',
-      pointsReward: 20,
       expiryDays: 7,
       questions: [
-        { prompt: 'What is 12 x 8?', options: ['64', '72', '84', '96'], correctIndex: 3 },
-        { prompt: 'What is 15 + 27?', options: ['32', '42', '44', '52'], correctIndex: 1 }
+        { prompt: 'What is 12 x 8?', options: ['64', '72', '84', '96'], correctIndex: 3, pointsValue: 4 },
+        { prompt: 'What is 15 + 27?', options: ['32', '42', '44', '52'], correctIndex: 1, pointsValue: 6 }
       ]
     };
     const q1Res = await callApi(cluster, env, 'POST', '/quizzes', quizPayload, playerA);
     assert.equal(q1Res.status, 201);
     const quiz1 = q1Res.data.quiz;
+    assert.equal(quiz1.pointsReward, 10, 'Posted quiz total pointsReward must equal sum of per-question points (4 + 6 = 10)');
     assert.notEqual(quiz1.hostShardId, cluster.coordinatorId, 'Quizzes should allocate onto data shards when available');
 
-    // Create additional quizzes to confirm workload distributes across shards
-    await callApi(cluster, env, 'POST', '/quizzes', { ...quizPayload, title: 'Science Challenge', category: 'Science', difficulty: 'Easy', pointsReward: 30 }, playerA);
-    await callApi(cluster, env, 'POST', '/quizzes', { ...quizPayload, title: 'History Quiz', category: 'History & Geography', difficulty: 'Hard', pointsReward: 15 }, playerB);
+    // Create additional Easy (1-3) and Hard (6-10) quizzes to confirm ranges & shard distribution
+    const easyQuizRes = await callApi(cluster, env, 'POST', '/quizzes', {
+      title: 'Science Challenge',
+      category: 'Science',
+      difficulty: 'Easy',
+      questions: [
+        { prompt: 'Water boils at?', options: ['50C', '100C'], correctIndex: 1, pointsValue: 1 },
+        { prompt: 'Earth orbits the?', options: ['Sun', 'Moon'], correctIndex: 0, pointsValue: 3 }
+      ]
+    }, playerA);
+    assert.equal(easyQuizRes.status, 201);
+    assert.equal(easyQuizRes.data.quiz.pointsReward, 4);
+
+    const hardQuizRes = await callApi(cluster, env, 'POST', '/quizzes', {
+      title: 'History Quiz',
+      category: 'History & Geography',
+      difficulty: 'Hard',
+      questions: [
+        { prompt: 'Year UN founded?', options: ['1945', '1955'], correctIndex: 0, pointsValue: 6 },
+        { prompt: 'Longest African river?', options: ['Congo', 'Nile'], correctIndex: 1, pointsValue: 10 }
+      ]
+    }, playerB);
+    assert.equal(hardQuizRes.status, 201);
+    assert.equal(hardQuizRes.data.quiz.pointsReward, 16);
 
     const qDetail = await callApi(cluster, env, 'GET', `/quizzes/${quiz1.quizId}`, null, playerB);
     assert.equal(qDetail.status, 200);
     assert.equal(qDetail.data.questions.length, 2);
+    assert.equal(qDetail.data.questions[0].pointsValue, 4);
+    assert.equal(qDetail.data.questions[1].pointsValue, 6);
     assert.equal(qDetail.data.questions[0].correctIndex, undefined, 'correctIndex must never be exposed before submission');
 
-    console.log('6. Testing server-side scoring, anti-cheat duplicate prevention & creator bonus...');
+    console.log('6. Testing server-side scoring, -1 wrong penalty, duplicate prevention & creator bonus...');
     // Self-submission check
     const selfSub = await callApi(cluster, env, 'POST', `/quizzes/${quiz1.quizId}/submit`, { answers: [3, 1] }, playerA);
     assert.equal(selfSub.status, 403, 'Creators cannot self-submit their own quiz for points');
 
-    // Player B answers both correctly -> gets full 20 pts; Creator A gets +2 creator bonus
+    // Player B answers both correctly -> gets full 10 pts; Creator A gets +2 creator bonus
     const subOk = await callApi(cluster, env, 'POST', `/quizzes/${quiz1.quizId}/submit`, { answers: [3, 1] }, playerB);
     assert.equal(subOk.status, 200);
     assert.equal(subOk.data.result.score, 2);
-    assert.equal(subOk.data.result.pointsEarned, 20);
-    assert.equal(subOk.data.result.updatedTotalPoints, 20);
+    assert.equal(subOk.data.result.pointsEarned, 10);
+    assert.equal(subOk.data.result.updatedTotalPoints, 10);
     assert.equal(subOk.data.result.creatorBonusGiven, 2);
+
+    // Player B gets Q1 right (+1 pt) and Q2 wrong (-1 pt) on Easy quiz -> net 0 pts
+    const subMixed = await callApi(cluster, env, 'POST', `/quizzes/${easyQuizRes.data.quiz.quizId}/submit`, { answers: [1, 1] }, playerB);
+    assert.equal(subMixed.status, 200);
+    assert.equal(subMixed.data.result.score, 1);
+    assert.equal(subMixed.data.result.pointsEarned, 0);
+    assert.equal(subMixed.data.result.questionResults[0].pointsDelta, 1);
+    assert.equal(subMixed.data.result.questionResults[1].pointsDelta, -1);
+
+    // Player A had 4 creator bonus pts (2 from quiz1 + 2 from easyQuizRes), gets both wrong on Hard quiz -> -2 pts (4 + (-2) = 2 total)
+    const subWrong = await callApi(cluster, env, 'POST', `/quizzes/${hardQuizRes.data.quiz.quizId}/submit`, { answers: [1, 0] }, playerA);
+    assert.equal(subWrong.status, 200);
+    assert.equal(subWrong.data.result.score, 0);
+    assert.equal(subWrong.data.result.pointsEarned, -2);
+    assert.equal(subWrong.data.result.updatedTotalPoints, 2);
+    assert.equal(subWrong.data.result.questionResults[0].pointsDelta, -1);
+    assert.equal(subWrong.data.result.questionResults[1].pointsDelta, -1);
 
     // Duplicate submission attempt -> blocked with 409, zero additional points
     const dupSub = await callApi(cluster, env, 'POST', `/quizzes/${quiz1.quizId}/submit`, { answers: [3, 1] }, playerB);
@@ -312,16 +400,17 @@ async function runTests() {
     assert.equal(cmtRes.status, 201);
     assert.equal(cmtRes.data.commentsCount, 1);
 
-    const lbRes = await callApi(cluster, env, 'GET', '/leaderboard', null, playerB);
+    const lbRes = await callApi(cluster, env, 'GET', '/leaderboard?limit=10&offset=0', null, playerB);
     assert.equal(lbRes.status, 200);
     assert.equal(lbRes.data.leaders[0].displayName, 'BrightLearner');
-    assert.equal(lbRes.data.leaders[0].totalPoints, 20);
+    assert.equal(lbRes.data.leaders[0].totalPoints, 10);
     assert.equal(lbRes.data.myRank, 1);
+    assert.equal(lbRes.data.totalPlayers, 2);
 
     const actRes = await callApi(cluster, env, 'GET', '/activity', null, playerB);
     assert.equal(actRes.status, 200);
-    assert.equal(actRes.data.answered.length, 1);
-    assert.equal(actRes.data.answered[0].pointsEarned, 20);
+    assert.equal(actRes.data.answered.length, 2);
+    assert.equal(actRes.data.answered.find((a) => a.quizId === quiz1.quizId).pointsEarned, 10);
     assert.equal(actRes.data.published.length, 1);
 
     console.log('8. Testing anonymous Recovery Code generation & cross-device restore...');
@@ -334,7 +423,7 @@ async function runTests() {
     });
     assert.equal(recRestore.status, 200);
     assert.equal(recRestore.data.player.playerId, playerB.playerId);
-    assert.equal(recRestore.data.player.totalPoints, 20);
+    assert.equal(recRestore.data.player.totalPoints, 10);
     assert.notEqual(recRestore.data.player.playerKey, playerB.playerKey, 'Recovery rotates browser key securely');
 
     // Old browser key is now invalid
