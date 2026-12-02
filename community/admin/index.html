@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Community Moderation &amp; Turso Shards – AfriWidget Admin</title>
+<meta name="robots" content="noindex, nofollow" />
+<link rel="icon" href="/favicon.ico?v=2" sizes="any" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --aw-canvas:#F8FAFC;
+  --aw-surface:#FFFFFF;
+  --aw-surface-muted:#F1F5F9;
+  --aw-navy:#0B1F3A;
+  --aw-navy-hover:#152E52;
+  --aw-ink:#0F172A;
+  --aw-muted:#64748B;
+  --aw-subtle:#475569;
+  --aw-border:#E2E8F0;
+  --aw-border-strong:#CBD5E1;
+  --aw-yellow:#FFD500;
+  --aw-yellow-hover:#F5C400;
+  --aw-green:#16A34A;
+  --aw-green-bg:#DCFCE7;
+  --aw-green-ink:#166534;
+  --aw-amber:#D97706;
+  --aw-amber-bg:#FEF3C7;
+  --aw-amber-ink:#92400E;
+  --aw-red:#DC2626;
+  --aw-red-bg:#FEE2E2;
+  --aw-red-ink:#991B1B;
+  --aw-info-bg:#EFF6FF;
+  --aw-info-border:#BFDBFE;
+  --aw-info-ink:#1E3A8A;
+  --aw-sidebar-w:256px;
+  --aw-radius:12px;
+  --aw-radius-sm:8px;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{max-width:100%;overflow-x:clip;-webkit-text-size-adjust:100%}
+body{
+  min-height:100vh;
+  background:var(--aw-canvas);
+  color:var(--aw-ink);
+  font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-size:14px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+}
+a{color:inherit;text-decoration:none}
+button,input,select{font-family:inherit}
+button{cursor:pointer;background:none;border:none}
+ul,ol{list-style:none}
+
+.mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+.tnum{font-variant-numeric:tabular-nums}
+
+:focus-visible{
+  outline:2px solid var(--aw-navy);
+  outline-offset:2px;
+}
+
+/* ==================== AUTH SCREEN ==================== */
+.auth-shell{
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:1.5rem 1rem;
+  background:var(--aw-canvas);
+}
+.auth-brand{
+  display:flex;
+  align-items:center;
+  gap:0.75rem;
+  margin-bottom:1.5rem;
+}
+.auth-brand img{width:40px;height:40px;object-fit:contain;display:block}
+.auth-brand-text{display:flex;flex-direction:column}
+.auth-brand-name{font-size:1.375rem;font-weight:800;letter-spacing:-0.03em;color:var(--aw-navy);line-height:1.1}
+.auth-brand-name span{color:#E5A800}
+.auth-brand-sub{font-size:0.75rem;font-weight:600;color:var(--aw-muted)}
+
+.auth-card{
+  width:100%;
+  max-width:430px;
+  background:var(--aw-surface);
+  border:1px solid var(--aw-border);
+  border-top:3px solid var(--aw-yellow);
+  border-radius:var(--aw-radius);
+  padding:1.75rem;
+}
+.auth-title{font-size:1.25rem;font-weight:800;color:var(--aw-navy);letter-spacing:-0.02em;margin-bottom:0.375rem}
+.auth-sub{font-size:0.875rem;color:var(--aw-subtle);margin-bottom:1.25rem;line-height:1.5}
+.auth-sub code{
+  font-family:"JetBrains Mono",monospace;
+  font-size:0.75rem;
+  background:var(--aw-surface-muted);
+  padding:0.125rem 0.375rem;
+  border-radius:4px;
+  color:var(--aw-navy);
+}
+.auth-footer-links{
+  margin-top:1.25rem;
+  display:flex;
+  align-items:center;
+  gap:1rem;
+  font-size:0.8125rem;
+  font-weight:600;
+  color:var(--aw-muted);
+  flex-wrap:wrap;
+  justify-content:center;
+}
+.auth-footer-links a:hover{color:var(--aw-navy);text-decoration:underline}
+
+/* ==================== FORM CONTROLS & BUTTONS ==================== */
+.field{display:flex;flex-direction:column;gap:0.375rem;margin-bottom:1rem}
+.field label{
+  font-size:0.75rem;
+  font-weight:700;
+  color:var(--aw-ink);
+}
+.field input,.field select{
+  min-height:42px;
+  padding:0.5rem 0.75rem;
+  border:1px solid var(--aw-border-strong);
+  border-radius:var(--aw-radius-sm);
+  font-size:14px;
+  background:var(--aw-surface);
+  color:var(--aw-ink);
+  transition:border-color 0.15s ease,box-shadow 0.15s ease;
+}
+.field input:focus,.field select:focus{
+  outline:none;
+  border-color:var(--aw-navy);
+  box-shadow:0 0 0 3px rgba(255,213,0,0.35);
+}
+.field-hint{font-size:0.75rem;color:var(--aw-muted);line-height:1.4}
+
+.btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:0.45rem;
+  min-height:40px;
+  padding:0.5rem 0.95rem;
+  border-radius:var(--aw-radius-sm);
+  font-size:0.8125rem;
+  font-weight:700;
+  white-space:nowrap;
+  flex-shrink:0;
+  transition:background-color 0.15s ease,border-color 0.15s ease,color 0.15s ease;
+}
+.btn:disabled{opacity:0.55;cursor:not-allowed}
+.btn svg{width:16px;height:16px;flex-shrink:0}
+
+.btn-navy{background:var(--aw-navy);color:#FFFFFF;border:1px solid var(--aw-navy)}
+.btn-navy:hover:not(:disabled){background:var(--aw-navy-hover)}
+
+.btn-yellow{background:var(--aw-yellow);color:var(--aw-navy);border:1px solid #EAB308}
+.btn-yellow:hover:not(:disabled){background:var(--aw-yellow-hover)}
+
+.btn-outline{background:var(--aw-surface);color:var(--aw-ink);border:1px solid var(--aw-border-strong)}
+.btn-outline:hover:not(:disabled){background:var(--aw-surface-muted);border-color:var(--aw-navy)}
+
+.btn-danger-outline{background:var(--aw-surface);color:var(--aw-red-ink);border:1px solid #FECACA}
+.btn-danger-outline:hover:not(:disabled){background:var(--aw-red-bg);border-color:#FCA5A5}
+
+.btn-danger{background:var(--aw-red);color:#FFFFFF;border:1px solid var(--aw-red)}
+.btn-danger:hover:not(:disabled){background:#B91C1C}
+
+.btn-sm{min-height:34px;padding:0.32rem 0.7rem;font-size:0.75rem}
+
+.feedback-banner{
+  display:none;
+  padding:0.75rem 1rem;
+  border-radius:var(--aw-radius-sm);
+  font-size:0.8125rem;
+  font-weight:600;
+  margin-top:0.875rem;
+  border:1px solid transparent;
+}
+.feedback-banner.error{background:var(--aw-red-bg);color:var(--aw-red-ink);border-color:#FECACA}
+.feedback-banner.success{background:var(--aw-green-bg);color:var(--aw-green-ink);border-color:#BBF7D0}
+.feedback-banner.warning{background:var(--aw-amber-bg);color:var(--aw-amber-ink);border-color:#FDE68A}
+
+/* ==================== APP SHELL ==================== */
+.app-shell{
+  display:flex;
+  min-height:100vh;
+  background:var(--aw-canvas);
+}
+
+.sidebar{
+  width:var(--aw-sidebar-w);
+  flex-shrink:0;
+  background:var(--aw-surface);
+  border-right:1px solid var(--aw-border);
+  display:flex;
+  flex-direction:column;
+  position:sticky;
+  top:0;
+  height:100vh;
+  z-index:40;
+}
+.sidebar-brand{
+  display:flex;
+  align-items:center;
+  gap:0.75rem;
+  padding:1.25rem 1.25rem 1rem;
+  border-bottom:1px solid var(--aw-border);
+}
+.sidebar-brand img{width:36px;height:36px;object-fit:contain;flex-shrink:0}
+.sidebar-brand-copy{min-width:0}
+.sidebar-brand-title{font-size:1.125rem;font-weight:800;letter-spacing:-0.025em;color:var(--aw-navy);line-height:1.15}
+.sidebar-brand-title span{color:#E5A800}
+.sidebar-brand-sub{font-size:0.75rem;font-weight:600;color:var(--aw-muted)}
+
+.sidebar-nav{
+  flex:1;
+  overflow-y:auto;
+  padding:0.875rem 0.75rem;
+  display:flex;
+  flex-direction:column;
+  gap:0.25rem;
+}
+.nav-section-label{
+  font-size:0.6875rem;
+  font-weight:700;
+  color:var(--aw-muted);
+  padding:0.5rem 0.75rem 0.25rem;
+  letter-spacing:0.02em;
+  text-transform:uppercase;
+}
+.sidebar-item{
+  width:100%;
+  min-height:40px;
+  display:flex;
+  align-items:center;
+  gap:0.6875rem;
+  padding:0.5rem 0.75rem;
+  border-radius:var(--aw-radius-sm);
+  font-size:0.875rem;
+  font-weight:600;
+  color:var(--aw-subtle);
+  text-align:left;
+  white-space:nowrap;
+  transition:background-color 0.15s ease,color 0.15s ease;
+}
+.sidebar-item svg{width:18px;height:18px;flex-shrink:0;color:currentColor}
+.sidebar-item:hover{background:var(--aw-surface-muted);color:var(--aw-navy)}
+.sidebar-item.active{
+  background:var(--aw-yellow);
+  color:var(--aw-navy);
+  font-weight:700;
+}
+.sidebar-item-ext-hint{
+  margin-left:auto;
+  width:14px;
+  height:14px;
+  opacity:0.45;
+}
+.sidebar-divider{
+  height:1px;
+  background:var(--aw-border);
+  margin:0.5rem 0.5rem;
+}
+.sidebar-footer{
+  padding:0.75rem;
+  border-top:1px solid var(--aw-border);
+}
+.sidebar-item-logout{color:var(--aw-subtle)}
+.sidebar-item-logout:hover{background:var(--aw-red-bg);color:var(--aw-red-ink)}
+
+/* Mobile Header & Drawer */
+.mobile-topbar{
+  display:none;
+  position:sticky;
+  top:0;
+  z-index:35;
+  height:56px;
+  background:var(--aw-surface);
+  border-bottom:1px solid var(--aw-border);
+  padding:0 1rem;
+  align-items:center;
+  justify-content:space-between;
+  gap:0.75rem;
+}
+.mobile-topbar-left{display:flex;align-items:center;gap:0.625rem;min-width:0}
+.mobile-menu-trigger{
+  width:44px;
+  height:44px;
+  margin-left:-0.5rem;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:var(--aw-radius-sm);
+  color:var(--aw-navy);
+}
+.mobile-menu-trigger:hover{background:var(--aw-surface-muted)}
+.mobile-brand-compact{display:flex;align-items:center;gap:0.5rem;min-width:0}
+.mobile-brand-compact img{width:26px;height:26px;object-fit:contain;flex-shrink:0}
+.mobile-brand-title{font-size:0.9375rem;font-weight:800;color:var(--aw-navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.sidebar-backdrop{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(15,23,42,0.45);
+  z-index:38;
+}
+.sidebar-backdrop.open{display:block}
+.sidebar-close-btn{
+  display:none;
+  margin-left:auto;
+  width:40px;
+  height:40px;
+  align-items:center;
+  justify-content:center;
+  border-radius:var(--aw-radius-sm);
+  color:var(--aw-subtle);
+}
+.sidebar-close-btn:hover{background:var(--aw-surface-muted);color:var(--aw-navy)}
+
+@media (max-width:1023px){
+  .mobile-topbar{display:flex}
+  .sidebar{
+    position:fixed;
+    left:0;
+    top:0;
+    bottom:0;
+    transform:translateX(-100%);
+    transition:transform 0.2s cubic-bezier(0.16,1,0.3,1);
+    z-index:45;
+  }
+  .sidebar.open{transform:translateX(0)}
+  .sidebar-close-btn{display:inline-flex}
+  .sidebar-item{min-height:44px}
+}
+
+/* ==================== MAIN WORKSPACE ==================== */
+.main-workspace{
+  flex:1;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+}
+.workspace-inner{
+  width:100%;
+  max-width:1180px;
+  margin:0 auto;
+  padding:1.5rem 1.75rem 3rem;
+}
+@media (max-width:767px){
+  .workspace-inner{padding:1rem 1rem 2.5rem}
+}
+
+.workspace-header{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:1rem;
+  flex-wrap:wrap;
+  margin-bottom:1.25rem;
+}
+.workspace-title{
+  font-size:1.625rem;
+  font-weight:800;
+  letter-spacing:-0.03em;
+  color:var(--aw-navy);
+  line-height:1.15;
+}
+.workspace-title span{color:#E5A800}
+.workspace-subtitle{
+  font-size:0.875rem;
+  color:var(--aw-subtle);
+  margin-top:0.25rem;
+}
+.workspace-header-meta{
+  display:flex;
+  align-items:center;
+  gap:0.625rem;
+  flex-wrap:wrap;
+}
+
+.status-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:0.4rem;
+  padding:0.32rem 0.7rem;
+  border-radius:6px;
+  font-size:0.75rem;
+  font-weight:700;
+  white-space:nowrap;
+}
+.status-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.status-online{background:var(--aw-green-bg);color:var(--aw-green-ink)}
+.status-online .status-dot{background:var(--aw-green)}
+.status-degraded{background:var(--aw-amber-bg);color:var(--aw-amber-ink)}
+.status-degraded .status-dot{background:var(--aw-amber)}
+.status-offline{background:var(--aw-red-bg);color:var(--aw-red-ink)}
+.status-offline .status-dot{background:var(--aw-red)}
+.status-neutral{background:var(--aw-surface-muted);color:var(--aw-subtle)}
+.status-neutral .status-dot{background:var(--aw-muted)}
+.status-yellow{background:#FEF9C3;color:#854D0E}
+.status-yellow .status-dot{background:#EAB308}
+
+.header-timestamp{
+  font-size:0.75rem;
+  font-weight:600;
+  color:var(--aw-muted);
+  white-space:nowrap;
+}
+
+/* ==================== CARDS & GRIDS ==================== */
+.card{
+  background:var(--aw-surface);
+  border:1px solid var(--aw-border);
+  border-radius:var(--aw-radius);
+  padding:1.25rem;
+}
+.section-stack > * + *{margin-top:1rem}
+.card-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:0.75rem;
+  flex-wrap:wrap;
+  margin-bottom:0.875rem;
+}
+.card-title-group{display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap}
+.card-title-icon{width:18px;height:18px;color:var(--aw-navy);flex-shrink:0}
+.card-title-icon.accent{color:#E5A800}
+.card-title{font-size:1rem;font-weight:800;color:var(--aw-navy);letter-spacing:-0.015em}
+.card-link-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:0.35rem;
+  font-size:0.8125rem;
+  font-weight:700;
+  color:#1D4ED8;
+  padding:0.25rem 0.5rem;
+  border-radius:6px;
+}
+.card-link-btn:hover{background:var(--aw-info-bg);text-decoration:underline}
+
+.kpi-grid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:0.875rem;
+}
+@media (max-width:900px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.kpi-grid{grid-template-columns:1fr 1fr;gap:0.625rem}}
+
+.kpi-card{
+  background:var(--aw-surface);
+  border:1px solid var(--aw-border);
+  border-top:3px solid var(--aw-navy);
+  border-radius:var(--aw-radius);
+  padding:1rem 1.125rem;
+  display:flex;
+  flex-direction:column;
+  gap:0.35rem;
+}
+.kpi-card.accent-green{border-top-color:var(--aw-green)}
+.kpi-card.accent-yellow{border-top-color:var(--aw-yellow)}
+.kpi-card.accent-navy{border-top-color:var(--aw-navy)}
+.kpi-icon-row{display:flex;align-items:center;justify-content:space-between;gap:0.5rem}
+.kpi-icon{width:20px;height:20px;color:var(--aw-navy)}
+.kpi-value{
+  font-size:1.55rem;
+  font-weight:800;
+  color:var(--aw-navy);
+  letter-spacing:-0.03em;
+  line-height:1.15;
+}
+.kpi-label{font-size:0.78rem;font-weight:600;color:var(--aw-subtle)}
+.kpi-sub{font-size:0.72rem;color:var(--aw-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Progress Bars */
+.health-metric-row{display:flex;flex-direction:column;gap:0.375rem}
+.health-metric-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:0.5rem;
+  font-size:0.8125rem;
+}
+.health-metric-label{font-weight:600;color:var(--aw-ink)}
+.health-metric-val{font-weight:700;color:var(--aw-green-ink)}
+.progress-track{
+  width:100%;
+  height:8px;
+  background:var(--aw-surface-muted);
+  border-radius:9999px;
+  overflow:hidden;
+}
+.progress-fill{
+  height:100%;
+  border-radius:9999px;
+  background:var(--aw-green);
+  transition:width 0.25s ease;
+}
+.progress-fill.degraded{background:var(--aw-amber)}
+.progress-fill.offline{background:var(--aw-red)}
+
+.meta-inline-row{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:0.5rem;
+  margin-top:0.875rem;
+  padding-top:0.75rem;
+  border-top:1px solid var(--aw-border);
+  font-size:0.75rem;
+  color:var(--aw-muted);
+}
+.meta-inline-row strong{color:var(--aw-ink);font-weight:700}
+
+/* Filter Toolbars */
+.filter-toolbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:0.75rem;
+  flex-wrap:wrap;
+  margin-bottom:1rem;
+}
+.filter-controls{
+  display:flex;
+  align-items:center;
+  gap:0.5rem;
+  flex-wrap:wrap;
+}
+.search-input-wrap{
+  position:relative;
+  flex:1;
+  min-width:210px;
+  max-width:340px;
+}
+.search-input-wrap svg{
+  position:absolute;
+  left:0.75rem;
+  top:50%;
+  transform:translateY(-50%);
+  width:16px;
+  height:16px;
+  color:var(--aw-muted);
+  pointer-events:none;
+}
+.search-input,.filter-select{
+  min-height:38px;
+  border:1px solid var(--aw-border-strong);
+  border-radius:var(--aw-radius-sm);
+  font-size:0.8125rem;
+  background:var(--aw-surface);
+  color:var(--aw-ink);
+}
+.search-input{
+  width:100%;
+  padding:0.4rem 0.75rem 0.4rem 2.25rem;
+}
+.filter-select{padding:0.4rem 0.7rem}
+.search-input:focus,.filter-select:focus{outline:none;border-color:var(--aw-navy)}
+
+.segmented-group{
+  display:inline-flex;
+  align-items:center;
+  gap:0.25rem;
+  padding:0.2rem;
+  background:var(--aw-surface-muted);
+  border-radius:var(--aw-radius-sm);
+  border:1px solid var(--aw-border);
+  flex-wrap:wrap;
+}
+.seg-btn{
+  min-height:30px;
+  padding:0.25rem 0.6875rem;
+  border-radius:6px;
+  font-size:0.75rem;
+  font-weight:600;
+  color:var(--aw-subtle);
+  white-space:nowrap;
+}
+.seg-btn:hover{color:var(--aw-navy)}
+.seg-btn.active{
+  background:var(--aw-surface);
+  color:var(--aw-navy);
+  font-weight:700;
+  border:1px solid var(--aw-border);
+}
+
+/* Moderation Lists */
+.mod-list{display:flex;flex-direction:column;gap:0.625rem}
+.mod-item{
+  border:1px solid var(--aw-border);
+  border-radius:var(--aw-radius-sm);
+  background:var(--aw-surface);
+  padding:0.9rem 1rem;
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:1rem;
+  flex-wrap:wrap;
+}
+.mod-item:hover{border-color:var(--aw-border-strong)}
+.mod-main{min-width:0;flex:1}
+.mod-title-row{display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.25rem}
+.mod-title{font-size:0.9375rem;font-weight:700;color:var(--aw-navy);word-break:break-word}
+.mod-sub{font-size:0.8125rem;color:var(--aw-subtle);margin-bottom:0.4rem;word-break:break-word}
+.mod-meta{
+  display:flex;
+  align-items:center;
+  gap:0.5rem 0.75rem;
+  flex-wrap:wrap;
+  font-size:0.75rem;
+  color:var(--aw-muted);
+}
+.mod-actions{display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;flex-shrink:0}
+
+/* Two-column overview split */
+.overview-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:1rem;
+}
+@media (max-width:960px){.overview-grid{grid-template-columns:1fr}}
+
+/* Tables */
+.table-scroll{width:100%;overflow-x:auto}
+.data-table{width:100%;border-collapse:collapse;font-size:0.8125rem}
+.data-table th{
+  text-align:left;
+  padding:0.625rem 0.75rem;
+  font-size:0.72rem;
+  font-weight:700;
+  color:var(--aw-muted);
+  border-bottom:1px solid var(--aw-border);
+  white-space:nowrap;
+}
+.data-table td{
+  padding:0.6875rem 0.75rem;
+  border-bottom:1px solid var(--aw-border);
+  color:var(--aw-ink);
+  white-space:nowrap;
+  vertical-align:middle;
+}
+.data-table tbody tr:last-child td{border-bottom:none}
+.data-table tbody tr:hover{background:#FAFBFC}
+.data-table th.num,.data-table td.num{text-align:right}
+
+/* Shard cards */
+.shard-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(310px,1fr));
+  gap:0.875rem;
+}
+.shard-card{
+  border:1px solid var(--aw-border);
+  border-radius:var(--aw-radius-sm);
+  padding:1rem;
+  background:#FAFBFC;
+  display:flex;
+  flex-direction:column;
+  gap:0.65rem;
+}
+.shard-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:0.5rem}
+.shard-card-name{font-size:0.9375rem;font-weight:800;color:var(--aw-navy)}
+.shard-card-host{font-size:0.75rem;color:var(--aw-muted);word-break:break-all}
+.shard-kv{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:0.45rem 0.75rem;
+  padding-top:0.5rem;
+  border-top:1px solid var(--aw-border);
+  font-size:0.75rem;
+}
+.shard-kv-label{color:var(--aw-muted);font-weight:600}
+.shard-kv-val{color:var(--aw-ink);font-weight:700}
+.shard-card-foot{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:0.5rem;
+  padding-top:0.5rem;
+  border-top:1px solid var(--aw-border);
+}
+
+/* Question preview inside modal */
+.q-inspect-card{
+  border:1px solid var(--aw-border);
+  border-radius:var(--aw-radius-sm);
+  padding:0.75rem 0.875rem;
+  background:#FAFBFC;
+}
+.q-inspect-prompt{font-size:0.875rem;font-weight:700;color:var(--aw-navy);margin-bottom:0.45rem}
+.q-inspect-opts{display:flex;flex-direction:column;gap:0.25rem}
+.q-inspect-opt{
+  font-size:0.8rem;
+  padding:0.3rem 0.55rem;
+  border-radius:6px;
+  border:1px solid var(--aw-border);
+  background:var(--aw-surface);
+  color:var(--aw-ink);
+}
+.q-inspect-opt.is-correct{
+  background:var(--aw-green-bg);
+  border-color:#BBF7D0;
+  color:var(--aw-green-ink);
+  font-weight:700;
+}
+
+.empty-state{
+  border:1px dashed var(--aw-border-strong);
+  border-radius:var(--aw-radius-sm);
+  padding:1.75rem 1rem;
+  text-align:center;
+  color:var(--aw-muted);
+  font-size:0.8125rem;
+}
+
+.info-callout{
+  display:flex;
+  align-items:flex-start;
+  gap:0.75rem;
+  background:var(--aw-info-bg);
+  border:1px solid var(--aw-info-border);
+  border-radius:var(--aw-radius);
+  padding:0.875rem 1rem;
+  color:var(--aw-info-ink);
+  font-size:0.8125rem;
+  line-height:1.5;
+}
+.info-callout svg{width:18px;height:18px;flex-shrink:0;margin-top:0.1rem}
+.info-callout strong{display:block;font-weight:800;margin-bottom:0.125rem}
+
+/* Modal Dialog */
+.modal-backdrop{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(15,23,42,0.5);
+  z-index:60;
+  align-items:center;
+  justify-content:center;
+  padding:1rem;
+}
+.modal-backdrop.open{display:flex}
+.modal-dialog{
+  width:100%;
+  max-width:540px;
+  background:var(--aw-surface);
+  border:1px solid var(--aw-border);
+  border-top:3px solid var(--aw-yellow);
+  border-radius:var(--aw-radius);
+  padding:1.5rem;
+  max-height:90vh;
+  overflow-y:auto;
+}
+.modal-dialog.wide{max-width:740px}
+.modal-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:0.75rem;
+  margin-bottom:1rem;
+}
+.modal-title{font-size:1.125rem;font-weight:800;color:var(--aw-navy)}
+.modal-close{
+  width:36px;
+  height:36px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:6px;
+  color:var(--aw-subtle);
+}
+.modal-close:hover{background:var(--aw-surface-muted);color:var(--aw-navy)}
+.modal-actions{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:0.625rem;
+  margin-top:1.25rem;
+  flex-wrap:wrap;
+}
+
+.view-panel{display:none}
+.view-panel.active{display:block}
+</style>
+</head>
+<body>
+
+<!-- ==================== AUTHENTICATION VIEW ==================== -->
+<section id="authSection" class="auth-shell" style="display:none">
+  <div class="auth-brand">
+    <img src="/assets/afriwidget-icon.png" alt="AfriWidget" width="40" height="40" />
+    <div class="auth-brand-text">
+      <div class="auth-brand-name">Afri<span>Widget</span></div>
+      <div class="auth-brand-sub">Community Moderation &amp; Turso Admin</div>
+    </div>
+  </div>
+
+  <div id="setupCard" class="auth-card" style="display:none">
+    <h1 class="auth-title">First-Run Admin Setup</h1>
+    <p class="auth-sub">Create a management password to protect Community quiz moderation, user controls, and Turso database shard management. You can also set <code>COMMUNITY_ADMIN_PASSWORD</code> in Cloudflare Pages.</p>
+    <form id="setupForm">
+      <div class="field">
+        <label for="setupPassword">Admin Password (min 10 characters)</label>
+        <input id="setupPassword" type="password" autocomplete="new-password" required minlength="10" maxlength="128" />
+      </div>
+      <div class="field">
+        <label for="setupPasswordConfirm">Confirm Password</label>
+        <input id="setupPasswordConfirm" type="password" autocomplete="new-password" required minlength="10" maxlength="128" />
+      </div>
+      <button type="submit" class="btn btn-navy" style="width:100%">Create Admin Password</button>
+      <div id="setupError" class="feedback-banner error" role="alert"></div>
+    </form>
+  </div>
+
+  <div id="loginCard" class="auth-card" style="display:none">
+    <h1 class="auth-title">Community Admin Sign In</h1>
+    <p id="loginSourceHint" class="auth-sub">Sign in to moderate quizzes, comments, players, and Turso database shards.</p>
+    <form id="loginForm">
+      <div class="field">
+        <label for="loginPassword">Admin Password</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" required />
+      </div>
+      <button type="submit" class="btn btn-navy" style="width:100%">Sign In to Community Admin</button>
+      <div id="loginError" class="feedback-banner error" role="alert"></div>
+    </form>
+  </div>
+
+  <div class="auth-footer-links">
+    <a href="/community/">Community Quizzes</a>
+    <span aria-hidden="true">&middot;</span>
+    <a href="/discussion/admin/">Discussion Admin</a>
+    <span aria-hidden="true">&middot;</span>
+    <a href="/">AfriWidget Home</a>
+  </div>
+</section>
+
+<!-- ==================== DASHBOARD SHELL ==================== -->
+<div id="dashboardSection" class="app-shell" style="display:none">
+  <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+  <aside id="adminSidebar" class="sidebar" aria-label="Community admin navigation">
+    <div class="sidebar-brand">
+      <img src="/assets/afriwidget-icon.png" alt="AfriWidget" width="36" height="36" />
+      <div class="sidebar-brand-copy">
+        <div class="sidebar-brand-title">Afri<span>Widget</span></div>
+        <div class="sidebar-brand-sub">Community Admin</div>
+      </div>
+      <button id="closeSidebarBtn" type="button" class="sidebar-close-btn" aria-label="Close navigation menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Moderation</div>
+
+      <button type="button" class="sidebar-item active" data-nav-view="overview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+        <span>Overview</span>
+      </button>
+
+      <button type="button" class="sidebar-item" data-nav-view="quizzes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>
+        <span>Quizzes</span>
+      </button>
+
+      <button type="button" class="sidebar-item" data-nav-view="comments">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Comments</span>
+      </button>
+
+      <button type="button" class="sidebar-item" data-nav-view="players">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Users &amp; Points</span>
+      </button>
+
+      <div class="sidebar-divider" role="separator"></div>
+      <div class="nav-section-label">Database &amp; Links</div>
+
+      <button type="button" class="sidebar-item" data-nav-view="shards">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+        <span>Turso Shards</span>
+      </button>
+
+      <a href="/community/" class="sidebar-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m12 8 4 4-4 4"/><path d="M8 12h8"/></svg>
+        <span>Public Community</span>
+        <svg class="sidebar-item-ext-hint" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+      </a>
+
+      <a href="/discussion/admin/" class="sidebar-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/></svg>
+        <span>Discussion Admin</span>
+        <svg class="sidebar-item-ext-hint" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button id="logoutBtn" type="button" class="sidebar-item sidebar-item-logout">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+        <span>Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-workspace">
+    <!-- Mobile Top Bar -->
+    <header class="mobile-topbar">
+      <div class="mobile-topbar-left">
+        <button id="openSidebarBtn" type="button" class="mobile-menu-trigger" aria-label="Open navigation menu" aria-controls="adminSidebar" aria-expanded="false">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+        </button>
+        <div class="mobile-brand-compact">
+          <img src="/assets/afriwidget-icon.png" alt="AfriWidget" width="26" height="26" />
+          <span id="mobileSectionLabel" class="mobile-brand-title">Community Admin</span>
+        </div>
+      </div>
+      <span id="mobileClusterChip" class="status-chip status-online">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>Operational</span>
+      </span>
+    </header>
+
+    <main class="workspace-inner">
+      <div class="workspace-header">
+        <div>
+          <h1 id="workspaceHeading" class="workspace-title">Community <span>Admin</span></h1>
+          <p id="workspaceSubheading" class="workspace-subtitle">Moderate published quizzes, comments, users, and Turso database shards.</p>
+        </div>
+        <div class="workspace-header-meta">
+          <span id="clusterStatusChip" class="status-chip status-online">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="clusterStatusText">Cluster Operational</span>
+          </span>
+          <span id="lastScanText" class="header-timestamp tnum">Loading...</span>
+          <button id="globalRefreshBtn" type="button" class="btn btn-outline btn-sm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+            <span>Refresh</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="actionFeedback" class="feedback-banner error" style="margin-top:0;margin-bottom:1rem" role="alert"></div>
+
+      <!-- ==================== VIEW 1: OVERVIEW ==================== -->
+      <div id="view-overview" class="view-panel active section-stack">
+        <section class="kpi-grid" aria-label="Community statistics">
+          <div class="kpi-card accent-yellow">
+            <div class="kpi-icon-row">
+              <svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>
+            </div>
+            <div id="kpiQuizzes" class="kpi-value tnum">0</div>
+            <div class="kpi-label">Published Quizzes</div>
+            <div id="kpiQuizzesSub" class="kpi-sub tnum">0 active &middot; 0 expired</div>
+          </div>
+
+          <div class="kpi-card accent-navy">
+            <div class="kpi-icon-row">
+              <svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div id="kpiPlayers" class="kpi-value tnum">0</div>
+            <div class="kpi-label">Registered Learners</div>
+            <div id="kpiPlayersSub" class="kpi-sub tnum">0 online recently</div>
+          </div>
+
+          <div class="kpi-card accent-navy">
+            <div class="kpi-icon-row">
+              <svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <div id="kpiComments" class="kpi-value tnum">0</div>
+            <div class="kpi-label">Comments &amp; Attempts</div>
+            <div id="kpiCommentsSub" class="kpi-sub tnum">0 attempts &middot; 0 likes</div>
+          </div>
+
+          <div class="kpi-card accent-green">
+            <div class="kpi-icon-row">
+              <svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/></svg>
+            </div>
+            <div id="kpiShards" class="kpi-value tnum">0 / 0</div>
+            <div class="kpi-label">Turso Shards</div>
+            <div id="kpiShardsSub" class="kpi-sub tnum">Checking cluster mode...</div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="clusterHealthHeading">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+              <h2 id="clusterHealthHeading" class="card-title">Database Cluster Summary</h2>
+            </div>
+            <div class="filter-controls">
+              <button id="overviewManageShardsBtn" type="button" class="btn btn-outline btn-sm">Manage Turso Shards</button>
+              <button id="overviewAddShardBtn" type="button" class="btn btn-navy btn-sm">+ Add Turso Shard</button>
+            </div>
+          </div>
+          <div class="health-metric-row">
+            <div class="health-metric-head">
+              <span class="health-metric-label">Healthy shard availability</span>
+              <span id="overviewShardBarLabel" class="health-metric-val tnum">0 of 0 healthy</span>
+            </div>
+            <div class="progress-track">
+              <div id="overviewShardBar" class="progress-fill" style="width:0%"></div>
+            </div>
+          </div>
+          <div class="meta-inline-row tnum">
+            <span>Cluster mode: <strong id="overviewClusterMode">—</strong></span>
+            <span aria-hidden="true">&middot;</span>
+            <span>Total leaderboard points: <strong id="overviewTotalPoints">0</strong></span>
+            <span aria-hidden="true">&middot;</span>
+            <span>Auth source: <strong id="overviewAuthSource" class="mono">—</strong></span>
+          </div>
+        </section>
+
+        <div class="overview-grid">
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h2 class="card-title">Recent Quizzes</h2>
+              </div>
+              <button id="viewAllQuizzesBtn" type="button" class="card-link-btn">All Quizzes &rarr;</button>
+            </div>
+            <div id="overviewRecentQuizzes" class="mod-list"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h2 class="card-title">Recent Comments</h2>
+              </div>
+              <button id="viewAllCommentsBtn" type="button" class="card-link-btn">All Comments &rarr;</button>
+            </div>
+            <div id="overviewRecentComments" class="mod-list"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ==================== VIEW 2: QUIZZES ==================== -->
+      <div id="view-quizzes" class="view-panel section-stack">
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Published Quizzes Moderation</h2>
+              <span id="quizzesTotalBadge" class="status-chip status-neutral tnum">0 total</span>
+            </div>
+            <button id="quizzesRefreshBtn" type="button" class="btn btn-outline btn-sm">Refresh List</button>
+          </div>
+
+          <div class="filter-toolbar">
+            <div class="search-input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="quizSearchInput" type="search" class="search-input" placeholder="Search title, creator, ID, or category..." aria-label="Search quizzes" />
+            </div>
+            <div class="filter-controls">
+              <div class="segmented-group" role="group" aria-label="Filter quizzes by status">
+                <button type="button" class="seg-btn active" data-quiz-status="all">All</button>
+                <button type="button" class="seg-btn" data-quiz-status="active">Active</button>
+                <button type="button" class="seg-btn" data-quiz-status="expired">Expired</button>
+              </div>
+              <select id="quizCategorySelect" class="filter-select" aria-label="Filter quizzes by category">
+                <option value="All">All Categories</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="quizzesList" class="mod-list"></div>
+        </section>
+      </div>
+
+      <!-- ==================== VIEW 3: COMMENTS ==================== -->
+      <div id="view-comments" class="view-panel section-stack">
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Quiz Comments Moderation</h2>
+              <span id="commentsCountBadge" class="status-chip status-neutral tnum">0 loaded</span>
+            </div>
+            <button id="commentsRefreshBtn" type="button" class="btn btn-outline btn-sm">Refresh Comments</button>
+          </div>
+
+          <div class="filter-toolbar">
+            <div class="search-input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="commentSearchInput" type="search" class="search-input" placeholder="Search comment text, author, or quiz..." aria-label="Search comments" />
+            </div>
+          </div>
+
+          <div id="commentsList" class="mod-list"></div>
+        </section>
+      </div>
+
+      <!-- ==================== VIEW 4: USERS & POINTS ==================== -->
+      <div id="view-players" class="view-panel section-stack">
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Registered Users &amp; Leaderboard</h2>
+              <span id="playersTotalBadge" class="status-chip status-neutral tnum">0 total</span>
+            </div>
+            <button id="playersRefreshBtn" type="button" class="btn btn-outline btn-sm">Refresh Users</button>
+          </div>
+
+          <div class="filter-toolbar">
+            <div class="search-input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="playerSearchInput" type="search" class="search-input" placeholder="Search display name or player ID..." aria-label="Search users" />
+            </div>
+            <select id="playerSortSelect" class="filter-select" aria-label="Sort users">
+              <option value="points">Sort: Top Points</option>
+              <option value="recent">Sort: Recently Active</option>
+              <option value="published">Sort: Most Quizzes</option>
+            </select>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Display Name</th>
+                  <th>Player ID</th>
+                  <th class="num">Points</th>
+                  <th class="num">Answered</th>
+                  <th class="num">Published</th>
+                  <th>Home Shard</th>
+                  <th>Last Active</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="playersTableBody" class="tnum"></tbody>
+            </table>
+          </div>
+          <div id="playersEmptyState" class="empty-state" style="display:none;margin-top:0.75rem">No community users match your filter.</div>
+        </section>
+      </div>
+
+      <!-- ==================== VIEW 5: TURSO SHARDS ==================== -->
+      <div id="view-shards" class="view-panel section-stack">
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Turso Database Shards</h2>
+              <span id="shardsCountBadge" class="status-chip status-neutral tnum">0 shards</span>
+            </div>
+            <div class="filter-controls">
+              <button id="probeShardsBtn" type="button" class="btn btn-outline btn-sm">Probe All Shards</button>
+              <button id="openAddShardModalBtn" type="button" class="btn btn-navy btn-sm">+ Add Turso Shard</button>
+            </div>
+          </div>
+
+          <div id="shardsGrid" class="shard-grid"></div>
+        </section>
+
+        <aside class="info-callout" role="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          <div>
+            <strong>How Multi-Account Turso Scaling Works</strong>
+            <span>Your primary database (<code>TURSO_DB_1_URL</code> / <code>TURSO_DATABASE_URL</code>) acts as coordinator. You can attach additional Turso databases at runtime here or via <code>TURSO_DB_2_URL</code> &amp; <code>TURSO_DB_2_TOKEN</code> in Cloudflare Pages to automatically spread new quizzes and players across accounts. Database tokens are stored server-side and never exposed to the browser.</span>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ==================== QUIZ INSPECTOR MODAL ==================== -->
+<div id="quizModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="quizModalTitle">
+  <div class="modal-dialog wide">
+    <div class="modal-header">
+      <h2 id="quizModalTitle" class="modal-title">Inspect Quiz</h2>
+      <button id="closeQuizModalBtn" type="button" class="modal-close" aria-label="Close quiz inspector">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div id="quizModalBody" class="section-stack"></div>
+    <div class="modal-actions">
+      <button id="quizModalDeleteBtn" type="button" class="btn btn-danger">Delete Quiz</button>
+      <button id="closeQuizModalFooterBtn" type="button" class="btn btn-outline">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ADD TURSO SHARD MODAL ==================== -->
+<div id="shardModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="shardModalTitle">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h2 id="shardModalTitle" class="modal-title">Add Turso Database Shard</h2>
+      <button id="closeShardModalBtn" type="button" class="modal-close" aria-label="Close dialog">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <form id="addShardForm">
+      <div class="field">
+        <label for="shardUrlInput">Turso Database URL</label>
+        <input id="shardUrlInput" type="text" placeholder="libsql://your-db-name.turso.io" required />
+        <div class="field-hint">Accepts <code>libsql://</code> or <code>https://</code> Turso URLs.</div>
+      </div>
+      <div class="field">
+        <label for="shardTokenInput">Turso Auth Token</label>
+        <input id="shardTokenInput" type="password" placeholder="eyJhbGci..." autocomplete="off" required />
+        <div class="field-hint">Stored in your coordinator database; never displayed again after saving.</div>
+      </div>
+      <div class="field">
+        <label for="shardLabelInput">Display Label (optional)</label>
+        <input id="shardLabelInput" type="text" placeholder="e.g. Turso Account 2" maxlength="64" />
+      </div>
+      <div class="field">
+        <label for="shardWeightInput">Routing Weight (10–1000)</label>
+        <input id="shardWeightInput" type="number" min="10" max="1000" value="100" required />
+      </div>
+      <div id="addShardFeedback" class="feedback-banner error" role="status"></div>
+      <div class="modal-actions">
+        <button id="cancelShardModalBtn" type="button" class="btn btn-outline">Cancel</button>
+        <button id="submitShardBtn" type="submit" class="btn btn-navy">Verify &amp; Add Shard</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ==================== CONFIRMATION MODAL ==================== -->
+<div id="confirmModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h2 id="confirmModalTitle" class="modal-title">Confirm Action</h2>
+      <button id="closeConfirmModalBtn" type="button" class="modal-close" aria-label="Close confirmation dialog">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <p id="confirmModalMessage" style="font-size:0.875rem;color:var(--aw-subtle);line-height:1.55"></p>
+    <div class="modal-actions">
+      <button id="cancelConfirmBtn" type="button" class="btn btn-outline">Cancel</button>
+      <button id="acceptConfirmBtn" type="button" class="btn btn-danger">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script src="/community/admin/admin.js"></script>
+</body>
+</html>

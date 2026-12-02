@@ -1460,9 +1460,19 @@
   function observeDynamicCards() {
     const observer = new MutationObserver((mutations) => {
       let needsScan = false;
-      mutations.forEach(m => {
-        if (m.addedNodes.length > 0) needsScan = true;
-      });
+      for (let i = 0; i < mutations.length; i++) {
+        const m = mutations[i];
+        if (m.addedNodes.length > 0) {
+          for (let j = 0; j < m.addedNodes.length; j++) {
+            const node = m.addedNodes[j];
+            if (node.nodeType === 1 && (node.classList.contains('tool-card') || node.classList.contains('app-card') || node.querySelector('.tool-card'))) {
+              needsScan = true;
+              break;
+            }
+          }
+        }
+        if (needsScan) break;
+      }
       if (needsScan) {
         attachCardFavoriteButtons(document);
       }

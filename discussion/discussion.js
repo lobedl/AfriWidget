@@ -1526,8 +1526,8 @@
     const inputFocused = Boolean(activeEl && (activeEl === els.chatInput || activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA'));
     const kbdShrink = vv ? ((window.innerHeight - vv.height > 120) || vv.height < 480) : (window.innerHeight < 480);
     document.body.classList.toggle('disc-kbd-open', Boolean(inputFocused && kbdShrink));
-    if (window.scrollY !== 0 || window.scrollX !== 0) {
-      window.scrollTo(0, 0);
+    if ((window.scrollY !== 0 || window.scrollX !== 0) && !inputFocused) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     }
   }
 

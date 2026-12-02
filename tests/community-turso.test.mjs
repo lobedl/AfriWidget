@@ -399,6 +399,62 @@ async function runTests() {
     const proxiedPublishData = await proxiedPublishRes.json();
     assert.ok(proxiedPublishData.quiz && proxiedPublishData.quiz.quizId.startsWith('qz_'));
 
+    console.log('12. Testing Community Admin auth, first-run bootstrap, moderation & shard controls...');
+    // First-run bootstrap on singleCluster (no COMMUNITY_ADMIN_PASSWORD in singleEnv)
+    const adminUnauth = await callApi(singleCluster, singleEnv, 'GET', '/admin/overview');
+    assert.equal(adminUnauth.status, 401, 'Unauthenticated admin overview must be rejected');
+
+    const statusBefore = await callApi(singleCluster, singleEnv, 'GET', '/admin/status');
+    assert.equal(statusBefore.status, 200);
+    assert.equal(statusBefore.data.adminConfigured, false);
+
+    const bootOk = await callApi(singleCluster, singleEnv, 'POST', '/admin/bootstrap', { password: 'StrongAdminPass!2026' });
+    assert.equal(bootOk.status, 201);
+    assert.ok(bootOk.data.token && bootOk.data.token.includes('.'));
+
+    const bootAgain = await callApi(singleCluster, singleEnv, 'POST', '/admin/bootstrap', { password: 'AnotherPass!2026' });
+    assert.equal(bootAgain.status, 403, 'Second bootstrap attempt must be locked');
+
+    const badLogin = await callApi(singleCluster, singleEnv, 'POST', '/admin/login', { password: 'WrongPassword123' });
+    assert.equal(badLogin.status, 401);
+
+    const goodLogin = await callApi(singleCluster, singleEnv, 'POST', '/admin/login', { password: 'StrongAdminPass!2026' });
+    assert.equal(goodLogin.status, 200);
+    const signedAdminHeader = { Authorization: `Bearer ${goodLogin.data.token}` };
+
+    // Post a comment on proxied quiz and moderate via admin APIs
+    const spQuizId = proxiedPublishData.quiz.quizId;
+    const spCmt = await callApi(singleCluster, singleEnv, 'POST', `/quizzes/${spQuizId}/comments`, { body: 'Test admin moderation comment' }, singlePlayer);
+    assert.equal(spCmt.status, 201);
+
+    const overviewRes = await callApi(singleCluster, singleEnv, 'GET', '/admin/overview', null, null, signedAdminHeader);
+    assert.equal(overviewRes.status, 200);
+    assert.equal(overviewRes.data.stats.totalQuizzes, 1);
+    assert.equal(overviewRes.data.stats.totalComments, 1);
+
+    const inspectRes = await callApi(singleCluster, singleEnv, 'GET', `/admin/quizzes/${spQuizId}`, null, null, signedAdminHeader);
+    assert.equal(inspectRes.status, 200);
+    assert.equal(inspectRes.data.questions[0].correctIndex, 3);
+    assert.equal(inspectRes.data.comments.length, 1);
+
+    const delCmtRes = await callApi(singleCluster, singleEnv, 'DELETE', `/admin/comments/${spQuizId}/${spCmt.data.comment.commentId}`, null, null, signedAdminHeader);
+    assert.equal(delCmtRes.status, 200);
+    assert.equal(delCmtRes.data.commentsCount, 0);
+
+    const delQuizRes = await callApi(singleCluster, singleEnv, 'DELETE', `/admin/quizzes/${spQuizId}`, null, null, signedAdminHeader);
+    assert.equal(delQuizRes.status, 200);
+    assert.equal(delQuizRes.data.shardCleaned, true);
+
+    const playersListRes = await callApi(singleCluster, singleEnv, 'GET', '/admin/players', null, null, signedAdminHeader);
+    assert.equal(playersListRes.status, 200);
+    assert.equal(playersListRes.data.players[0].quizzesPublished, 0);
+
+    const resetPlayerRes = await callApi(singleCluster, singleEnv, 'POST', `/admin/players/${singlePlayer.playerId}/reset-points`, {}, null, signedAdminHeader);
+    assert.equal(resetPlayerRes.status, 200);
+
+    const delPlayerRes = await callApi(singleCluster, singleEnv, 'DELETE', `/admin/players/${singlePlayer.playerId}`, null, null, signedAdminHeader);
+    assert.equal(delPlayerRes.status, 200);
+
     console.log('ALL AFRIWIDGET COMMUNITY & MULTI-TURSO TESTS PASSED!');
   } finally {
     for (const s of servers) {

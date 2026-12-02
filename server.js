@@ -74,6 +74,10 @@ app.use((req, res, next) => {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     }
   }
+  if (p.startsWith('/community/admin')) {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  }
   next();
 });
 
@@ -166,7 +170,8 @@ const discussionPageRoutes = [
   { base: '/discussion/random-connect', dir: 'discussion/random-connect' },
   { base: '/discussion/rooms', dir: 'discussion/rooms' },
   { base: '/discussion/admin', dir: 'discussion/admin' },
-  { base: '/community', dir: 'community' }
+  { base: '/community', dir: 'community' },
+  { base: '/community/admin', dir: 'community/admin' }
 ];
 
 for (const route of discussionPageRoutes) {
