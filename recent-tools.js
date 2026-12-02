@@ -894,24 +894,24 @@
     var actionsEl = document.getElementById('continueActions');
     if (!container) return;
 
-    var tools = getRecentTools();
+    var tools = getRecentTools().slice(0, 3);
 
     if (tools.length === 0) {
       if (actionsEl) actionsEl.style.display = 'none';
-      container.innerHTML = 
-        '<div class="recent-empty-state">' +
-          '<div class="recent-empty-icon" aria-hidden="true">' +
-            '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>' +
-          '</div>' +
-          '<h3 class="recent-empty-title">No recent tools yet</h3>' +
-          '<p class="recent-empty-desc">Use any AfriWidget tool and it will appear here automatically.</p>' +
+      container.innerHTML =
+        '<div class="recent-empty-bar">' +
+          '<span class="recent-empty-clock" aria-hidden="true">' +
+            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>' +
+          '</span>' +
+          '<span class="recent-empty-msg">Your recently used tools will appear here.</span>' +
         '</div>';
       return;
     }
 
-    if (actionsEl) actionsEl.style.display = 'block';
+    if (actionsEl) actionsEl.style.display = 'flex';
 
-    var html = '<div class="tool-grid tool-grid-6">';
+    var arrowSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
+    var html = '<div class="recent-compact-grid">';
     tools.forEach(function (tool) {
       var iconSvg = getToolIcon(tool);
       var cat = escapeHtml(tool.category || 'General');
@@ -919,17 +919,17 @@
       var url = escapeHtml(tool.url);
       var timeAgo = escapeHtml(formatTimeAgo(tool.lastVisited));
 
-      html += '<a href="' + url + '" class="tool-card continue-card" data-recent-url="' + url + '">' +
-        '<div class="tool-card-icon">' +
-          iconSvg +
-          '<span class="tool-card-cat">' + cat + '</span>' +
+      html += '<a href="' + url + '" class="tool-card continue-card recent-compact-card" data-recent-url="' + url + '">' +
+        '<div class="recent-compact-icon" aria-hidden="true">' + iconSvg + '</div>' +
+        '<div class="recent-compact-body">' +
+          '<h3 class="tool-card-title recent-compact-title">' + name + '</h3>' +
+          '<div class="recent-compact-meta">' +
+            '<span class="tool-card-cat recent-compact-cat">' + cat + '</span>' +
+            '<span aria-hidden="true">&middot;</span>' +
+            '<span class="tool-card-time recent-compact-time">' + CLOCK_ICON + '<span>' + timeAgo + '</span></span>' +
+          '</div>' +
         '</div>' +
-        '<h3 class="tool-card-title">' + name + '</h3>' +
-        '<div class="tool-card-time">' +
-          CLOCK_ICON +
-          '<span>' + timeAgo + '</span>' +
-        '</div>' +
-        '<span class="tool-card-cta">Continue &rarr;</span>' +
+        '<span class="recent-compact-arrow" aria-hidden="true">' + arrowSvg + '</span>' +
       '</a>';
     });
     html += '</div>';

@@ -115,7 +115,7 @@ app.get('/api/discussion/ice-config', async (req, res) => {
   }
 });
 
-discussionCluster.attachRoutes(app);
+discussionCluster.attachRoutes(app, { exposeRootHealthRoute: false });
 
 // AfriWidget Community API routes (mirrors Cloudflare Pages /api/community/*)
 app.all('/api/community/*', async (req, res) => {

@@ -6,8 +6,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --aw-yellow: #F5B900;
-      --aw-yellow-hover: #E0A800;
+      --aw-yellow: #FFD500;
+      --aw-yellow-hover: #E6BF00;
       --aw-black: #111111;
       --aw-white: #FFFFFF;
       --aw-surface: #F7F7F5;
@@ -469,211 +469,151 @@
     }
 
     /* ========================================================================
-       HERO SECTION (2-Column Desktop, Compact Search-First Mobile)
+       HERO SECTION (Compact Reference Layout: Title + Highlight + SVG + Search)
        ======================================================================== */
     .hero-section {
       background: var(--aw-white);
       border-bottom: 1px solid var(--aw-border);
-      padding: 1.75rem 0 2rem;
+      padding: 1.25rem 0 1.375rem;
     }
 
-    @media (min-width: 768px) {
+    @media (min-width: 640px) {
       .hero-section {
-        padding: 2.75rem 0 3rem;
+        padding: 1.875rem 0 2rem;
       }
     }
 
     @media (min-width: 1024px) {
       .hero-section {
-        padding: 3.5rem 0 3.75rem;
+        padding: 2.375rem 0 2.5rem;
       }
     }
 
-    .hero-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 1.75rem;
-      align-items: center;
-    }
-
-    @media (min-width: 960px) {
-      .hero-grid {
-        grid-template-columns: minmax(0, 1.32fr) minmax(290px, 0.78fr);
-        gap: 3rem;
-      }
-    }
-
-    .hero-content {
-      min-width: 0;
-    }
-
-    .hero-top-mobile-row {
+    .hero-top-split {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
       gap: 0.875rem;
     }
 
-    .hero-tag {
-      display: inline-block;
-      background: var(--aw-yellow);
-      color: var(--aw-black);
-      font-size: 0.6875rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      padding: 0.28rem 0.65rem;
-      border-radius: 0.375rem;
-      margin-bottom: 0.75rem;
+    @media (min-width: 640px) {
+      .hero-top-split {
+        gap: 1.75rem;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .hero-top-split {
+        gap: 2.75rem;
+      }
+    }
+
+    .hero-content {
+      flex: 1;
+      min-width: 0;
     }
 
     .hero-title {
-      font-size: clamp(1.75rem, 4.2vw, 2.875rem);
+      font-size: clamp(1.5rem, 4.4vw, 2.75rem);
       font-weight: 800;
       color: var(--aw-black);
       line-height: 1.12;
-      letter-spacing: -0.025em;
+      letter-spacing: -0.028em;
       text-wrap: balance;
-      margin-bottom: 0.875rem;
+      margin-bottom: 0.55rem;
     }
 
-    .hero-title-accent {
-      display: inline;
-      box-shadow: inset 0 -0.26em 0 var(--aw-yellow);
+    .hero-title-highlight {
+      display: inline-block;
+      background: var(--aw-yellow);
+      color: var(--aw-black);
+      padding: 0.04em 0.36em 0.08em;
+      border-radius: 0.42em;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
     }
 
     .hero-subtitle {
-      font-size: 0.9375rem;
+      font-size: 0.875rem;
       color: var(--aw-muted);
-      line-height: 1.6;
-      max-width: 39rem;
-      margin-bottom: 1.375rem;
+      line-height: 1.5;
+      max-width: 34rem;
+      margin-bottom: 0;
     }
 
     @media (min-width: 640px) {
       .hero-subtitle {
-        font-size: 1.03125rem;
+        font-size: 1rem;
       }
     }
 
-    .hero-visual-mobile {
-      display: block;
+    .hero-accent-line {
+      width: 3.5rem;
+      height: 4px;
+      background: var(--aw-yellow);
+      border-radius: 9999px;
+      margin-top: 0.65rem;
+    }
+
+    .hero-visual {
       flex-shrink: 0;
-      width: 118px;
-      margin-top: 0.125rem;
-    }
-
-    @media (min-width: 480px) {
-      .hero-visual-mobile {
-        width: 142px;
-      }
-    }
-
-    @media (min-width: 960px) {
-      .hero-visual-mobile {
-        display: none;
-      }
-    }
-
-    .hero-visual-desktop {
-      display: none;
-    }
-
-    @media (min-width: 960px) {
-      .hero-visual-desktop {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-      }
-    }
-
-    .hero-graphic-card {
-      width: 100%;
-      max-width: 370px;
-      background: var(--aw-white);
+      width: 112px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    .hero-calc-img {
+    @media (min-width: 480px) {
+      .hero-visual {
+        width: 138px;
+      }
+    }
+
+    @media (min-width: 768px) {
+      .hero-visual {
+        width: 210px;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .hero-visual {
+        width: 268px;
+      }
+    }
+
+    .hero-illustration-svg {
       width: 100%;
       height: auto;
       display: block;
-      object-fit: contain;
-      border-radius: 0.75rem;
-      background: var(--aw-white);
     }
 
     /* Integrated Search Form */
     .hero-search-form {
       width: 100%;
-      max-width: 42rem;
+      margin-top: 1.125rem;
+    }
+
+    @media (min-width: 768px) {
+      .hero-search-form {
+        margin-top: 1.375rem;
+      }
     }
 
     .hero-search-bar {
       display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      background: var(--aw-white);
-      border: 1.5px solid var(--aw-border-strong);
-      border-radius: 0.75rem;
-      padding: 0.45rem;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      align-items: center;
+      gap: 0.35rem;
+      background: #F3F4F6;
+      border: 1px solid var(--aw-border);
+      border-radius: 0.875rem;
+      padding: 0.25rem 0.3rem;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
     }
 
     .hero-search-bar:focus-within {
+      background: var(--aw-white);
       border-color: var(--aw-black);
-      box-shadow: 0 0 0 3px rgba(245, 185, 0, 0.22);
-    }
-
-    @media (min-width: 640px) {
-      .hero-search-bar {
-        flex-direction: row;
-        align-items: center;
-        gap: 0.375rem;
-      }
-    }
-
-    .category-select-wrap {
-      position: relative;
-      flex-shrink: 0;
-      border-bottom: 1px solid var(--aw-border);
-      padding-bottom: 0.35rem;
-    }
-
-    @media (min-width: 640px) {
-      .category-select-wrap {
-        border-bottom: none;
-        border-right: 1px solid var(--aw-border);
-        padding-bottom: 0;
-        padding-right: 0.375rem;
-        width: 185px;
-      }
-    }
-
-    .category-select-input {
-      width: 100%;
-      min-height: 44px;
-      padding: 0.5rem 2rem 0.5rem 0.625rem;
-      font-size: 0.875rem;
-      font-weight: 600;
-      color: var(--aw-black);
-      background-color: transparent;
-      border: none;
-      border-radius: 0.5rem;
-      cursor: pointer;
-      -webkit-appearance: none;
-      -moz-appearance: none;
-      appearance: none;
-      background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111111' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 0.5rem center;
-      background-size: 0.95rem;
-    }
-
-    .category-select-input:focus {
-      outline: none;
+      box-shadow: 0 0 0 3px rgba(255, 213, 0, 0.28);
     }
 
     .category-search-field-wrap {
@@ -696,19 +636,13 @@
 
     .category-search-input {
       width: 100%;
-      min-height: 44px;
-      padding: 0.5rem 2.25rem 0.5rem 2.35rem;
-      font-size: 1rem;
+      min-height: 42px;
+      padding: 0.45rem 2.25rem 0.45rem 2.3rem;
+      font-size: 0.9375rem;
       font-weight: 500;
       color: var(--aw-black);
       background: transparent;
       border: none;
-    }
-
-    @media (min-width: 640px) {
-      .category-search-input {
-        font-size: 0.9375rem;
-      }
     }
 
     .category-search-input:focus {
@@ -716,7 +650,7 @@
     }
 
     .category-search-input::placeholder {
-      color: #9CA3AF;
+      color: #6B7280;
     }
 
     .category-search-input::-webkit-search-decoration,
@@ -748,17 +682,17 @@
 
     .category-search-clear:hover {
       color: var(--aw-black);
-      background: var(--aw-surface);
+      background: var(--aw-white);
     }
 
     .hero-search-btn {
-      min-height: 44px;
-      padding: 0.625rem 1.375rem;
+      min-height: 40px;
+      padding: 0.5rem 1rem;
       background: var(--aw-yellow);
       color: var(--aw-black);
-      font-size: 0.9375rem;
+      font-size: 0.875rem;
       font-weight: 700;
-      border-radius: 0.5rem;
+      border-radius: 0.625rem;
       flex-shrink: 0;
       transition: background 0.15s ease;
       white-space: nowrap;
@@ -768,45 +702,16 @@
       background: var(--aw-yellow-hover);
     }
 
-    .hero-trust-row {
+    .hero-search-meta {
       display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.625rem;
       flex-wrap: wrap;
-      align-items: center;
-      gap: 0.75rem 1rem;
-      margin-top: 1.125rem;
-      font-size: 0.8125rem;
-      font-weight: 600;
-      color: var(--aw-black);
-    }
-
-    .hero-trust-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-    }
-
-    .hero-trust-icon {
-      width: 1.125rem;
-      height: 1.125rem;
-      color: #B45309;
-      flex-shrink: 0;
-    }
-
-    .hero-trust-sep {
-      width: 1px;
-      height: 1rem;
-      background: var(--aw-border);
-      display: none;
-    }
-
-    @media (min-width: 480px) {
-      .hero-trust-sep {
-        display: block;
-      }
+      margin-top: 0.625rem;
     }
 
     .category-search-count {
-      margin-top: 0.75rem;
       font-size: 0.8125rem;
       color: var(--aw-subtle);
     }
@@ -815,18 +720,49 @@
       color: var(--aw-black);
     }
 
+    .category-select-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .category-select-input {
+      min-height: 34px;
+      padding: 0.3rem 1.85rem 0.3rem 0.65rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--aw-black);
+      background-color: var(--aw-surface);
+      border: 1px solid var(--aw-border);
+      border-radius: 0.5rem;
+      cursor: pointer;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111111' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.5rem center;
+      background-size: 0.85rem;
+      transition: border-color 0.15s ease;
+    }
+
+    .category-select-input:hover,
+    .category-select-input:focus {
+      outline: none;
+      border-color: var(--aw-black);
+    }
+
     /* Search No Results Band */
     .search-results-section {
       background: var(--aw-surface);
       border-bottom: 1px solid var(--aw-border);
-      padding: 2.5rem 0;
+      padding: 2rem 0;
     }
 
     .category-no-results {
       text-align: center;
-      padding: 2.5rem 1.5rem;
+      padding: 2rem 1.25rem;
       border: 1px solid var(--aw-border);
-      border-radius: 0.75rem;
+      border-radius: 0.875rem;
       background: var(--aw-white);
       margin: 0 auto;
       max-width: 32rem;
@@ -869,7 +805,7 @@
        ======================================================================== */
     .section {
       background: var(--aw-white);
-      padding: 2.5rem 0;
+      padding: 1.625rem 0;
       border-bottom: 1px solid var(--aw-border);
     }
 
@@ -879,7 +815,7 @@
 
     @media (min-width: 640px) {
       .section {
-        padding: 3.25rem 0;
+        padding: 2.5rem 0;
       }
     }
 
@@ -887,9 +823,15 @@
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
-      gap: 1rem;
-      margin-bottom: 1.5rem;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
       flex-wrap: wrap;
+    }
+
+    @media (min-width: 640px) {
+      .section-header {
+        margin-bottom: 1.375rem;
+      }
     }
 
     .section-rule {
@@ -897,71 +839,97 @@
       height: 3px;
       background: var(--aw-yellow);
       border-radius: 2px;
-      margin-bottom: 0.5rem;
+      margin-bottom: 0.4rem;
     }
 
     .section-label {
       font-size: 0.6875rem;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.14em;
+      letter-spacing: 0.12em;
       color: var(--aw-subtle);
     }
 
     .section-title {
-      font-size: 1.375rem;
+      font-size: 1.25rem;
       font-weight: 800;
       color: var(--aw-black);
-      margin-top: 0.2rem;
+      margin-top: 0.15rem;
       letter-spacing: -0.02em;
     }
 
     @media (min-width: 640px) {
       .section-title {
-        font-size: 1.625rem;
+        font-size: 1.5rem;
       }
     }
 
+    .section-desc {
+      font-size: 0.875rem;
+      color: var(--aw-muted);
+      margin-top: 0.25rem;
+      line-height: 1.5;
+      max-width: 42rem;
+    }
+
+    .section-link {
+      font-size: 0.8125rem;
+      font-weight: 700;
+      color: var(--aw-black);
+      border-bottom: 2px solid var(--aw-yellow);
+      padding-bottom: 1px;
+      white-space: nowrap;
+    }
+
+    .section-link:hover {
+      opacity: 0.8;
+    }
+
     /* ========================================================================
-       TOOL CARDS & GRIDS (Unified with Homepage & favorites.js)
+       TOOL CARDS & GRIDS (2-Col Compact Mobile Grid + Reference Card Design)
        ======================================================================== */
     .tool-grid {
       display: grid;
-      gap: 0.875rem;
+      gap: 0.625rem;
     }
 
     @media (min-width: 640px) {
+      .tool-grid {
+        gap: 0.875rem;
+      }
+    }
+
+    @media (min-width: 1024px) {
       .tool-grid {
         gap: 1rem;
       }
     }
 
-    .tool-grid-3,
-    .tool-grid-6 {
-      grid-template-columns: 1fr;
+    .tool-grid-popular {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    @media (min-width: 640px) {
-      .tool-grid-3,
-      .tool-grid-6 {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+    @media (max-width: 767px) {
+      .tool-grid-popular > .tool-card:nth-child(3) {
+        grid-column: 1 / -1;
       }
     }
 
-    @media (min-width: 1024px) {
-      .tool-grid-3,
-      .tool-grid-6 {
+    @media (min-width: 768px) {
+      .tool-grid-popular {
         grid-template-columns: repeat(3, minmax(0, 1fr));
       }
     }
 
+    .tool-grid-3,
     .tool-grid-4 {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    @media (min-width: 640px) {
+    @media (min-width: 768px) {
+      .tool-grid-3,
       .tool-grid-4 {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
       }
     }
 
@@ -977,11 +945,39 @@
       flex-direction: column;
       background: var(--aw-white);
       border: 1px solid var(--aw-border);
-      border-radius: 0.75rem;
-      padding: 1.125rem;
+      border-radius: 0.9375rem;
+      padding: 0.875rem;
       min-width: 0;
       height: 100%;
+      overflow: hidden;
       transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+    }
+
+    @media (min-width: 640px) {
+      .tool-card {
+        padding: 1.125rem;
+        border-radius: 1rem;
+      }
+    }
+
+    .tool-card::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 1.35rem;
+      height: 1.35rem;
+      background: var(--aw-yellow);
+      border-top-left-radius: 100%;
+      pointer-events: none;
+      transition: transform 0.18s ease;
+    }
+
+    @media (min-width: 640px) {
+      .tool-card::after {
+        width: 1.8rem;
+        height: 1.8rem;
+      }
     }
 
     .tool-card:hover {
@@ -990,89 +986,142 @@
       transform: translateY(-1px);
     }
 
+    .tool-card:hover::after {
+      transform: scale(1.08);
+    }
+
     .tool-card-icon {
       display: flex;
       align-items: center;
-      gap: 0.65rem;
-      margin-bottom: 0.75rem;
+      gap: 0.45rem;
+      margin-bottom: 0.55rem;
       padding-right: 2.25rem;
+      min-width: 0;
+    }
+
+    @media (min-width: 640px) {
+      .tool-card-icon {
+        gap: 0.65rem;
+        margin-bottom: 0.75rem;
+      }
     }
 
     .tool-card-icon > svg {
-      width: 2.5rem;
-      height: 2.5rem;
-      padding: 0.55rem;
+      width: 2.125rem;
+      height: 2.125rem;
+      padding: 0.45rem;
       background: var(--aw-yellow);
       color: var(--aw-black);
       border-radius: 0.625rem;
       flex-shrink: 0;
     }
 
-    .tool-card-cat {
-      font-size: 0.6875rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--aw-subtle);
+    @media (min-width: 640px) {
+      .tool-card-icon > svg {
+        width: 2.5rem;
+        height: 2.5rem;
+        padding: 0.525rem;
+      }
     }
 
-    .featured-label {
-      font-size: 0.6875rem;
-      font-weight: 800;
+    .tool-card-cat {
+      font-size: 0.625rem;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: #B45309;
+      letter-spacing: 0.05em;
+      color: var(--aw-subtle);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    @media (min-width: 640px) {
+      .tool-card-cat {
+        font-size: 0.6875rem;
+      }
     }
 
     .tool-card-title {
-      font-size: 1rem;
+      font-size: 0.875rem;
       font-weight: 700;
       color: var(--aw-black);
       line-height: 1.3;
       overflow-wrap: break-word;
     }
 
+    @media (min-width: 640px) {
+      .tool-card-title {
+        font-size: 1rem;
+      }
+    }
+
     .tool-card-desc {
-      font-size: 0.8125rem;
+      font-size: 0.75rem;
       color: var(--aw-muted);
-      margin-top: 0.35rem;
-      line-height: 1.5;
+      margin-top: 0.25rem;
+      line-height: 1.42;
       overflow-wrap: break-word;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    @media (min-width: 640px) {
+      .tool-card-desc {
+        font-size: 0.8125rem;
+        margin-top: 0.35rem;
+        line-height: 1.5;
+        display: block;
+        -webkit-line-clamp: unset;
+      }
     }
 
     .tool-card-foot {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
+      justify-content: flex-start;
+      gap: 0.35rem;
       margin-top: auto;
-      padding-top: 0.875rem;
+      padding-top: 0.65rem;
+      padding-right: 1.35rem;
+    }
+
+    @media (min-width: 640px) {
+      .tool-card-foot {
+        padding-top: 0.85rem;
+        padding-right: 1.75rem;
+      }
     }
 
     .tool-card-cta {
       display: inline-block;
-      font-size: 0.8125rem;
+      font-size: 0.75rem;
       font-weight: 700;
       color: var(--aw-black);
+      border-bottom: 2px solid var(--aw-yellow);
+      padding-bottom: 1px;
+      white-space: nowrap;
+    }
+
+    @media (min-width: 640px) {
+      .tool-card-cta {
+        font-size: 0.8125rem;
+      }
     }
 
     .tool-card-arrow {
-      width: 1.875rem;
-      height: 1.875rem;
-      border-radius: 9999px;
-      border: 1px solid var(--aw-border);
-      background: var(--aw-white);
-      color: var(--aw-black);
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      color: var(--aw-black);
       flex-shrink: 0;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      transition: transform 0.15s ease;
     }
 
     .tool-card:hover .tool-card-arrow {
-      background: var(--aw-yellow);
-      border-color: var(--aw-yellow);
+      transform: translateX(2px);
     }
 
     /* ========================================================================
@@ -1670,83 +1719,84 @@
   <main>
     <header class="hero-section">
       <div class="container">
-        <div class="hero-grid">
+        <div class="hero-top-split">
           <div class="hero-content">
-            <div class="hero-top-mobile-row">
-              <div>
-                <span class="hero-tag">Finance &amp; Wealth</span>
-                <h1 class="hero-title">Free Finance &amp; <span class="hero-title-accent">Wealth Calculators</span></h1>
-              </div>
-              <div class="hero-visual-mobile">
-                <img src="/assets/hero-calculator.jpg" alt="AfriWidget calculator and chart illustration" class="hero-calc-img" width="142" height="142" decoding="async" referrerpolicy="no-referrer" />
-              </div>
-            </div>
-            <p class="hero-subtitle">Calculate compound interest growth, debt avalanche payoffs, student loans, mortgage amortization, rent affordability, and profit margins — all with 100% private, in-browser computation and zero tracking.</p>
+            <h1 class="hero-title">Most popular <span class="hero-title-highlight">finance</span> calculators</h1>
+            <p class="hero-subtitle">Quick and easy calculators for interest, loans, mortgages, and savings.</p>
+            <div class="hero-accent-line" aria-hidden="true"></div>
+          </div>
+          <div class="hero-visual">
+            <svg class="hero-illustration-svg" viewBox="0 0 240 200" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <circle cx="128" cy="102" r="82" fill="#FEF3C7"/>
+    <path d="M40 30L31 18M24 44L14 40" stroke="#FFD500" stroke-width="5" stroke-linecap="round"/>
+    <g transform="rotate(7 166 86)">
+      <rect x="118" y="28" width="88" height="114" rx="12" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="2"/>
+      <rect x="134" y="88" width="12" height="36" rx="3" fill="#E5E7EB"/>
+      <rect x="154" y="72" width="12" height="52" rx="3" fill="#FFD500"/>
+      <rect x="174" y="52" width="12" height="72" rx="3" fill="#FFD500"/>
+      <path d="M134 68l22-14 26-14" stroke="#111111" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g transform="rotate(-9 84 106)">
+      <rect x="38" y="38" width="90" height="128" rx="14" fill="#111111"/>
+      <rect x="48" y="49" width="70" height="22" rx="5" fill="#FFFFFF"/>
+      <rect x="48" y="81" width="15" height="15" rx="4" fill="#2A2A2E"/>
+      <rect x="67" y="81" width="15" height="15" rx="4" fill="#2A2A2E"/>
+      <rect x="86" y="81" width="15" height="15" rx="4" fill="#2A2A2E"/>
+      <rect x="105" y="81" width="13" height="15" rx="4" fill="#3F3F46"/>
+      <rect x="48" y="100" width="15" height="15" rx="4" fill="#2A2A2E"/>
+      <rect x="67" y="100" width="15" height="15" rx="4" fill="#2A2A2E"/>
+      <rect x="86" y="100" width="15" height="15" rx="4" fill="#2A2A2E"/>
+      <rect x="105" y="100" width="13" height="15" rx="4" fill="#3F3F46"/>
+      <rect x="48" y="119" width="15" height="15" rx="4" fill="#2A2A2E"/>
+      <rect x="67" y="119" width="15" height="15" rx="4" fill="#2A2A2E"/>
+      <rect x="86" y="119" width="15" height="15" rx="4" fill="#2A2A2E"/>
+      <rect x="48" y="138" width="34" height="15" rx="4" fill="#2A2A2E"/>
+      <rect x="86" y="138" width="15" height="15" rx="4" fill="#2A2A2E"/>
+      <rect x="105" y="119" width="13" height="34" rx="4" fill="#FFD500"/>
+    </g>
+    <ellipse cx="166" cy="158" rx="34" ry="11" fill="#111111"/>
+    <ellipse cx="166" cy="147" rx="34" ry="11" fill="#FFD500"/>
+    <ellipse cx="166" cy="135" rx="34" ry="11" fill="#111111"/>
+    <ellipse cx="166" cy="124" rx="34" ry="11" fill="#FFD500"/>
+    <circle cx="196" cy="142" r="21" fill="#FFD500" stroke="#111111" stroke-width="3"/>
+    <path d="M196 131v22M201 136c0-2-2.2-3.5-5-3.5s-5 1.5-5 3.5c0 4.5 10 2.5 10 7.5 0 2-2.2 3.5-5 3.5s-5-1.5-5-3.5" stroke="#111111" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>
+          </div>
+        </div>
 
-            <form id="categorySearchForm" class="hero-search-form" role="search" aria-label="Search Finance tools">
-              <div class="hero-search-bar">
-                <div class="category-select-wrap">
-                  <label for="categoryFilterSelect" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">Category</label>
-                  <select id="categoryFilterSelect" class="category-select-input" aria-label="Switch tool category">
+        <form id="categorySearchForm" class="hero-search-form" role="search" aria-label="Search finance tools">
+          <div class="hero-search-bar">
+            <div class="category-search-field-wrap">
+              <span class="category-search-icon" aria-hidden="true">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </span>
+              <label for="categorySearchInput" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">Search finance tools</label>
+              <input type="search" id="categorySearchInput" class="category-search-input" placeholder="Search finance tools (e.g. compound, mortgage, loan, tax, paye)..." autocomplete="off" spellcheck="false" />
+              <button type="button" id="categorySearchClear" class="category-search-clear" aria-label="Clear search" style="display:none;">
+                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <button type="submit" id="heroSearchSubmitBtn" class="hero-search-btn">Search</button>
+          </div>
+          <div class="hero-search-meta">
+            <p id="categorySearchCount" class="category-search-count">Showing all <strong>19</strong> finance tools</p>
+            <div class="category-select-wrap">
+              <label for="categoryFilterSelect" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">Switch tool category</label>
+              <select id="categoryFilterSelect" class="category-select-input" aria-label="Switch tool category">
                     <option value="/">All Categories</option>
                     <option value="/education">Education &amp; Academics</option>
                     <option value="/finance" selected>Finance &amp; Wealth</option>
                     <option value="/health">Health &amp; Wellness</option>
                     <option value="/productivity">Productivity Tools</option>
                     <option value="/business">Business &amp; Freelance</option>
-                  </select>
-                </div>
-                <div class="category-search-field-wrap">
-                  <span class="category-search-icon" aria-hidden="true">
-                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                    </svg>
-                  </span>
-                  <label for="categorySearchInput" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">Search Finance tools</label>
-                  <input type="search" id="categorySearchInput" class="category-search-input" placeholder="Search finance &amp; wealth tools (e.g. loan, mortgage, tax, savings, interest)..." autocomplete="off" spellcheck="false" />
-                  <button type="button" id="categorySearchClear" class="category-search-clear" aria-label="Clear search" style="display:none;">
-                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </button>
-                </div>
-                <button type="submit" id="heroSearchSubmitBtn" class="hero-search-btn">Search</button>
-              </div>
-              <p id="categorySearchCount" class="category-search-count">Showing all <strong>19</strong> finance tools</p>
-            </form>
-
-            <div class="hero-trust-row">
-              <div class="hero-trust-item">
-                <svg class="hero-trust-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-                </svg>
-                <span>19 Free Tools</span>
-              </div>
-              <span class="hero-trust-sep" aria-hidden="true"></span>
-              <div class="hero-trust-item">
-                <svg class="hero-trust-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                  <path d="M9 12l2 2 4-4" />
-                </svg>
-                <span>Private by Design</span>
-              </div>
-              <span class="hero-trust-sep" aria-hidden="true"></span>
-              <div class="hero-trust-item">
-                <svg class="hero-trust-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="10" />
-                  <polyline points="12 6 12 12 16 14" />
-                </svg>
-                <span>No Signup Required</span>
-              </div>
+              </select>
             </div>
           </div>
-
-          <div class="hero-visual-desktop">
-            <div class="hero-graphic-card">
-              <img src="/assets/hero-calculator.jpg" alt="AfriWidget calculator and chart illustration" class="hero-calc-img" width="370" height="370" decoding="async" fetchpriority="high" referrerpolicy="no-referrer" />
-            </div>
-          </div>
-        </div>
+        </form>
       </div>
     </header>
 
@@ -1765,17 +1815,13 @@
         <div class="section-header">
           <div>
             <div class="section-rule"></div>
-            <p class="section-label">Featured tools</p>
-            <h2 class="section-title">Most popular finance calculators</h2>
+            <h2 class="section-title">Popular Finance Tools</h2>
           </div>
         </div>
-        <div class="tool-grid tool-grid-6">
-          <a href="/compound-interest" class="tool-card"><div class="tool-card-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 19h16M6 16V8m4 8v-5m4 5V6m4 10V4"/></svg><span class="featured-label">Featured</span></div><h3 class="tool-card-title">Compound Interest</h3><p class="tool-card-desc">Model investment growth with contributions.</p><div class="tool-card-foot"><span class="tool-card-cta">Open tool</span><span class="tool-card-arrow" aria-hidden="true"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div></a>
-          <a href="/mortgage-calculator" class="tool-card"><div class="tool-card-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m3 11 9-7 9 7M5 10v9h14v-9M9 19v-5h6v5"/></svg><span class="featured-label">Featured</span></div><h3 class="tool-card-title">Mortgage Calculator</h3><p class="tool-card-desc">Monthly payments &amp; total interest.</p><div class="tool-card-foot"><span class="tool-card-cta">Open tool</span><span class="tool-card-arrow" aria-hidden="true"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div></a>
-          <a href="/loan-calculator" class="tool-card"><div class="tool-card-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16v12H4zM8 10h8M8 14h4"/></svg><span class="featured-label">Featured</span></div><h3 class="tool-card-title">Loan Calculator</h3><p class="tool-card-desc">Payments, interest &amp; amortization.</p><div class="tool-card-foot"><span class="tool-card-cta">Open tool</span><span class="tool-card-arrow" aria-hidden="true"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div></a>
-          <a href="/savings-calculator" class="tool-card"><div class="tool-card-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 18h16M6 15l4-4 3 2 5-6M6 6h4"/></svg><span class="featured-label">Featured</span></div><h3 class="tool-card-title">Savings Calculator</h3><p class="tool-card-desc">Project growth from deposits.</p><div class="tool-card-foot"><span class="tool-card-cta">Open tool</span><span class="tool-card-arrow" aria-hidden="true"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div></a>
-          <a href="/debt-payoff-calculator" class="tool-card"><div class="tool-card-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span class="featured-label">Featured</span></div><h3 class="tool-card-title">Debt Payoff</h3><p class="tool-card-desc">Avalanche vs snowball strategies.</p><div class="tool-card-foot"><span class="tool-card-cta">Open tool</span><span class="tool-card-arrow" aria-hidden="true"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div></a>
-          <a href="/profit-margin-calculator" class="tool-card"><div class="tool-card-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 19h16M7 15l3-3 3 2 5-6"/></svg><span class="featured-label">Featured</span></div><h3 class="tool-card-title">Profit Margin</h3><p class="tool-card-desc">Gross profit, margin &amp; markup.</p><div class="tool-card-foot"><span class="tool-card-cta">Open tool</span><span class="tool-card-arrow" aria-hidden="true"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div></a>
+        <div class="tool-grid tool-grid-popular">
+          <a href="/compound-interest" class="tool-card"><div class="tool-card-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg><span class="tool-card-cat">Investing</span></div><h3 class="tool-card-title">Compound Interest</h3><p class="tool-card-desc">Investment growth with monthly contributions.</p><div class="tool-card-foot"><span class="tool-card-cta">Open tool</span><span class="tool-card-arrow" aria-hidden="true"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div></a>
+          <a href="/mortgage-calculator" class="tool-card"><div class="tool-card-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m3 12 9-9 9 9M5 10v10h14V10"/></svg><span class="tool-card-cat">Housing</span></div><h3 class="tool-card-title">Mortgage Calculator</h3><p class="tool-card-desc">Monthly home payments &amp; amortization.</p><div class="tool-card-foot"><span class="tool-card-cta">Open tool</span><span class="tool-card-arrow" aria-hidden="true"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div></a>
+          <a href="/loan-calculator" class="tool-card"><div class="tool-card-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span class="tool-card-cat">Borrowing</span></div><h3 class="tool-card-title">Loan Calculator</h3><p class="tool-card-desc">Personal, auto &amp; business loan repayment.</p><div class="tool-card-foot"><span class="tool-card-cta">Open tool</span><span class="tool-card-arrow" aria-hidden="true"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div></a>
         </div>
       </div>
     </section>
@@ -1790,7 +1836,6 @@
           </div>
         </div>
         <div class="tool-grid tool-grid-3">
-          <a href="/compound-interest" class="tool-card"><div class="tool-card-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 19h16M6 16V8m4 8v-5m4 5V6m4 10V4"/></svg><span class="tool-card-cat">Investing</span></div><h3 class="tool-card-title">Compound Interest Calculator</h3><p class="tool-card-desc">Model long-term investment growth with variable contributions, compounding frequency, and time horizon analysis.</p><div class="tool-card-foot"><span class="tool-card-cta">Calculate growth</span><span class="tool-card-arrow" aria-hidden="true"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div></a>
           <a href="/savings-calculator" class="tool-card"><div class="tool-card-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 18h16M6 15l4-4 3 2 5-6M6 6h4"/></svg><span class="tool-card-cat">Saving</span></div><h3 class="tool-card-title">Savings Calculator</h3><p class="tool-card-desc">Project future savings with regular deposits and compound interest across any time horizon.</p><div class="tool-card-foot"><span class="tool-card-cta">Project savings</span><span class="tool-card-arrow" aria-hidden="true"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div></a>
           <a href="/percentage-calculator" class="tool-card"><div class="tool-card-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m7 7 .1 0M17 17 .1 0M6 18 18 6M7 7h.1M17 17h.1"/></svg><span class="tool-card-cat">Calculator</span></div><h3 class="tool-card-title">Percentage Calculator</h3><p class="tool-card-desc">Calculate discounts, markups, percentage change, and proportions for everyday business and personal decisions.</p><div class="tool-card-foot"><span class="tool-card-cta">Calculate %</span><span class="tool-card-arrow" aria-hidden="true"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div></a>
         </div>
@@ -1807,9 +1852,7 @@
           </div>
         </div>
         <div class="tool-grid tool-grid-3">
-          <a href="/loan-calculator" class="tool-card"><div class="tool-card-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16v12H4zM8 10h8M8 14h4"/></svg><span class="tool-card-cat">Borrowing</span></div><h3 class="tool-card-title">Loan Calculator</h3><p class="tool-card-desc">Estimate monthly payments, total interest, and get a full amortization breakdown for any personal or business loan.</p><div class="tool-card-foot"><span class="tool-card-cta">Calculate loan</span><span class="tool-card-arrow" aria-hidden="true"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div></a>
           <a href="/debt-payoff-calculator" class="tool-card"><div class="tool-card-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V6m0 12v-2m0 0c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span class="tool-card-cat">Debt</span></div><h3 class="tool-card-title">Debt Payoff Calculator</h3><p class="tool-card-desc">Compare Debt Avalanche vs. Debt Snowball strategies to minimize total interest and calculate your debt-free target date.</p><div class="tool-card-foot"><span class="tool-card-cta">Calculate payoff</span><span class="tool-card-arrow" aria-hidden="true"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div></a>
-          <a href="/mortgage-calculator" class="tool-card"><div class="tool-card-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m3 11 9-7 9 7M5 10v9h14v-9M9 19v-5h6v5"/></svg><span class="tool-card-cat">Housing</span></div><h3 class="tool-card-title">Mortgage Calculator</h3><p class="tool-card-desc">Estimate monthly home-loan payments, total interest, and amortization schedule for any property purchase.</p><div class="tool-card-foot"><span class="tool-card-cta">Calculate mortgage</span><span class="tool-card-arrow" aria-hidden="true"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div></a>
           <a href="/rent-affordability" class="tool-card"><div class="tool-card-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 19h16M6 17V8l6-4 6 4v9M9 12h6"/></svg><span class="tool-card-cat">Housing</span></div><h3 class="tool-card-title">Rent Affordability Calculator</h3><p class="tool-card-desc">Explore a practical rent range from income and recurring expenses using the 30% rule and 50/30/20 framework.</p><div class="tool-card-foot"><span class="tool-card-cta">Check rent</span><span class="tool-card-arrow" aria-hidden="true"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div></a>
           <a href="/student-loan-repayment-calculator" class="tool-card"><div class="tool-card-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span class="tool-card-cat">Kenya HELB</span></div><h3 class="tool-card-title">Student Loan Repayment (HELB)</h3><p class="tool-card-desc">Calculate Kenya HELB monthly repayment deductions, 4.0% p.a. reducing balance interest, and debt payoff schedule.</p><div class="tool-card-foot"><span class="tool-card-cta">Calculate HELB</span><span class="tool-card-arrow" aria-hidden="true"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div></a>
           <a href="/tanzania-heslb-loan-calculator" class="tool-card"><div class="tool-card-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span class="tool-card-cat">Tanzania HESLB</span></div><h3 class="tool-card-title">HESLB Loan Calculator</h3><p class="tool-card-desc">Calculate Tanzania HESLB loan allocation (Tuition, MA, FPT), 6% VRF, and statutory 15% salary repayment.</p><div class="tool-card-foot"><span class="tool-card-cta">Calculate HESLB</span><span class="tool-card-arrow" aria-hidden="true"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div></a>
@@ -2096,7 +2139,7 @@
       var tools = toolCards.map(function (card) {
         var titleEl = card.querySelector('.tool-card-title');
         var descEl = card.querySelector('.tool-card-desc');
-        var catEl = card.querySelector('.tool-card-cat') || card.querySelector('.featured-label');
+        var catEl = card.querySelector('.tool-card-cat');
         var title = titleEl ? titleEl.textContent.trim() : '';
         var desc = descEl ? descEl.textContent.trim() : '';
         var cat = catEl ? catEl.textContent.trim() : '';
