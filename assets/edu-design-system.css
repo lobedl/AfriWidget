@@ -931,7 +931,6 @@ body.edu-ds .edu-insight-col .ai-output {
 /* Hide redundant standalone wrappers once hydrated into unified cards */
 body.edu-ds.edu-hydrated #afriAcademicProgress.edu-absorbed,
 body.edu-ds.edu-hydrated #afriShareBar.edu-absorbed,
-body.edu-ds.edu-hydrated #weaknessCalloutBanner.edu-absorbed,
 body.edu-ds.edu-hydrated #compareEntryCard.edu-absorbed {
   display: none !important;
 }
@@ -968,7 +967,10 @@ body.edu-ds .edu-step-btn {
   justify-content: space-between;
   gap: 0.875rem;
   width: 100%;
+  box-sizing: border-box;
   text-align: left;
+  text-decoration: none;
+  color: inherit;
   padding: 0.875rem 1rem;
   min-height: 64px;
   background: var(--edu-surface);
@@ -1053,7 +1055,7 @@ body.edu-ds .edu-steps-grid:empty + .edu-disc-links {
 }
 @media (min-width: 640px) {
   body.edu-ds .edu-disc-links {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.625rem;
   }
 }
@@ -1153,15 +1155,13 @@ body.edu-ds #afriDonationCard .pp-VXH3B6743NDVE:hover {
   background: var(--edu-yellow-hover) !important;
 }
 
-/* Interactive Secondary Workspaces (Compare & Weakness Quiz & History Modal) */
-body.edu-ds .compare-workspace-wrap .compare-card,
-body.edu-ds #weaknessAssessmentSection .weakness-card {
+/* Interactive Secondary Workspaces (Compare & History Modal) */
+body.edu-ds .compare-workspace-wrap .compare-card {
   border-radius: var(--edu-radius-lg) !important;
   border-color: var(--edu-border) !important;
   box-shadow: var(--edu-shadow) !important;
   font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
 }
-body.edu-ds #weaknessAssessmentSection .w-btn-primary,
 body.edu-ds .compare-workspace-wrap .compare-btn-primary {
   background: var(--edu-yellow) !important;
   color: var(--edu-ink) !important;

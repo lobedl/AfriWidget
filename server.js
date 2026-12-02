@@ -9,11 +9,41 @@ import { handler as sendEmailHandler } from './netlify/functions/send-email.js';
 import { onRequestPost as aiInsightPost, onRequestOptions as aiInsightOptions } from './functions/api/ai-insight.js';
 import { attachDiscussionServer } from './lib/discussion-server.js';
 import { isAllowedIceConfigOrigin } from './functions/api/discussion/ice-config.js';
+import { handleCommunityRequest } from './lib/community-service.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// Load optional .env file for local development without overriding existing environment variables
+try {
+  const envFilePath = path.join(__dirname, '.env');
+  if (fs.existsSync(envFilePath)) {
+    const envRaw = fs.readFileSync(envFilePath, 'utf8');
+    for (const line of envRaw.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const eqIdx = trimmed.indexOf('=');
+      if (eqIdx <= 0) continue;
+      const key = trimmed.slice(0, eqIdx).trim();
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) continue;
+      let val = trimmed.slice(eqIdx + 1).trim();
+      if (
+        (val.startsWith('"') && val.endsWith('"') && val.length >= 2) ||
+        (val.startsWith("'") && val.endsWith("'") && val.length >= 2)
+      ) {
+        val = val.slice(1, -1);
+      }
+      if (!process.env[key]) {
+        process.env[key] = val;
+      }
+    }
+  }
+} catch {
+  // ignore .env read errors
+}
+
 const app = express();
+app.set('trust proxy', true);
 const server = http.createServer(app);
 const PORT = 3000;
 const discussionCluster = attachDiscussionServer(server);
@@ -87,13 +117,56 @@ app.get('/api/discussion/ice-config', async (req, res) => {
 
 discussionCluster.attachRoutes(app);
 
-// Canonical trailing-slash normalization for /discussion/* (exact path check avoids Express trailing-slash loop)
+// AfriWidget Community API routes (mirrors Cloudflare Pages /api/community/*)
+app.all('/api/community/*', async (req, res) => {
+  try {
+    const rawHost = req.headers['x-forwarded-host'] || req.headers.host || '127.0.0.1:3000';
+    const host = String(Array.isArray(rawHost) ? rawHost[0] : rawHost).split(',')[0].trim() || '127.0.0.1:3000';
+    const rawProto = req.headers['x-forwarded-proto'] || req.protocol || 'http';
+    const proto = String(Array.isArray(rawProto) ? rawProto[0] : rawProto).split(',')[0].trim() || 'http';
+    const fullUrl = `${proto}://${host}${req.originalUrl || req.url}`;
+    const headers = new Headers();
+    for (const [k, v] of Object.entries(req.headers || {})) {
+      if (v !== undefined) {
+        headers.set(k, Array.isArray(v) ? v.join(', ') : String(v));
+      }
+    }
+    const clientIp = req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1';
+    if (!headers.has('x-forwarded-for')) {
+      headers.set('x-forwarded-for', String(clientIp));
+    }
+    const hasBody = req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS';
+    const bodyText = hasBody
+      ? (typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {}))
+      : undefined;
+    const webReq = new Request(fullUrl, {
+      method: req.method,
+      headers,
+      body: hasBody ? bodyText : undefined
+    });
+    const response = await handleCommunityRequest(webReq, process.env);
+    res.status(response.status);
+    response.headers.forEach((val, key) => res.setHeader(key, val));
+    if (response.status === 204) {
+      res.end();
+      return;
+    }
+    const text = await response.text();
+    res.send(text);
+  } catch (err) {
+    console.error('Error invoking community API:', err);
+    res.status(500).json({ error: 'Community API error' });
+  }
+});
+
+// Canonical trailing-slash normalization for /discussion/* & /community/
 const discussionPageRoutes = [
   { base: '/discussion', dir: 'discussion' },
   { base: '/discussion/public-room', dir: 'discussion/public-room' },
   { base: '/discussion/random-connect', dir: 'discussion/random-connect' },
   { base: '/discussion/rooms', dir: 'discussion/rooms' },
-  { base: '/discussion/admin', dir: 'discussion/admin' }
+  { base: '/discussion/admin', dir: 'discussion/admin' },
+  { base: '/community', dir: 'community' }
 ];
 
 for (const route of discussionPageRoutes) {

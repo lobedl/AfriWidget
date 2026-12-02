@@ -152,6 +152,13 @@ AfriWidget Discussion is a browser-based social communication platform (not a da
 - [Random 1-on-1 Voice & Text Connect](https://afriwidget.com/discussion/random-connect/): Opt-in 1-on-1 global conversation queue displaying real-time online users, connecting active participants into an isolated voice and text session to share ideas and talk worldwide—with automatic peer reconnection, a 5-minute repeat-partner cooldown, mute, messaging drawer, Next Match, and End Call controls.
 - [Create Free Private & Group Chat Rooms](https://afriwidget.com/discussion/rooms/): Create temporary public or private group voice and text chat rooms with shareable invite links and built-in host mute and remove controls.
 
+## AfriWidget Community (Free Online Quizzes & Quiz Maker)
+AfriWidget Community provides free, no-login interactive quizzes, a multi-question quiz maker, comments, likes, and a live player leaderboard backed by anonymous browser Player IDs and portable recovery codes.
+- [AfriWidget Community Hub](https://afriwidget.com/community/): Main community portal displaying live member stats, latest quizzes, anonymous player identity status, and quick access to take or publish quizzes.
+- [Browse Community Quizzes](https://afriwidget.com/community/?view=quizzes): Filter and search user-published quizzes across Mathematics, Science, Exam Prep, General Knowledge, Technology, and Business.
+- [Post a Quiz Challenge](https://afriwidget.com/community/?view=post): Free browser quiz maker for creating multi-question quizzes with configurable difficulty levels, categories, and point values without creating an account.
+- [Community Leaderboard](https://afriwidget.com/community/?view=leaderboard): Live rankings of quiz takers and creators earning points across AfriWidget Community.
+
 ## Core Platform & Category Hubs
 - [AfriWidget Homepage](https://afriwidget.com/): Primary portal with instant multi-criteria search, recent tool memory, and category shelves across 120+ calculators.
 - [Education Category Hub](https://afriwidget.com/education): Complete directory of African and international school admission, grading, and scholarship calculators.

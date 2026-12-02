@@ -52,3 +52,6 @@ Thumbs.db
 # Cloudflare
 .wrangler/
 .cloudflare/
+
+# Local Community SQLite dev shards
+.data/

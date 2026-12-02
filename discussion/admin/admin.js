@@ -24,7 +24,9 @@
   let lastTelemetrySignature = '';
 
   const expandedOverviewIds = new Set();
-  const expandedWorkerTechIds = new Set();
+  const expandedOverviewTechIds = new Set();
+  const expandedMgmtIds = new Set();
+  const expandedMgmtTechIds = new Set();
   const sessionLogs = [];
   const recordedWorkerErrors = new Map();
 
@@ -242,6 +244,23 @@
     if (w.source === 'system') return 'Built-in Service Binding';
     if (w.source === 'env') return 'Environment Configured';
     return 'Admin Registry';
+  }
+
+  function getShortWorkerDomain(w) {
+    const raw = w && (w.url || w.wsUrl) ? String(w.url || w.wsUrl).trim() : '';
+    if (!raw || raw.startsWith('binding://')) {
+      return w && w.id === 'local-primary' ? 'Built-in Service Binding' : (w && w.id ? w.id : 'local-node');
+    }
+    try {
+      const parsed = new URL(raw);
+      const host = parsed.port ? parsed.hostname + ':' + parsed.port : parsed.hostname;
+      if (host.length > 42) {
+        return host.slice(0, 22) + '...' + host.slice(-17);
+      }
+      return host;
+    } catch {
+      return raw.length > 42 ? raw.slice(0, 22) + '...' + raw.slice(-17) : raw;
+    }
   }
 
   function getStatusLabel(status) {
@@ -657,8 +676,7 @@
     els.publicRoomsListContainer.replaceChildren(fragment);
   }
 
-  function buildTechDetailsDrawer(w, isOpen) {
-    const drawer = createEl('div', 'worker-tech-drawer' + (isOpen ? ' open' : ''));
+  function buildTechDetailsGrid(w) {
     const grid = createEl('div', 'tech-kv-grid');
     const telemetryOk = isWorkerTelemetryAvailable(w);
     const monLabel = w.monitoringState === 'live'
@@ -687,151 +705,343 @@
       grid.appendChild(item);
     }
 
-    drawer.appendChild(grid);
-    return drawer;
+    return grid;
+  }
+
+  function renderAllWorkerLists() {
+    if (!lastPayload) return;
+    renderOverviewWorkers(lastPayload.workers);
+    renderWorkersManagement(lastPayload);
+  }
+
+  function buildWorkerStatsCells(w) {
+    const telemetryOk = isWorkerTelemetryAvailable(w);
+    const activeConn = Number(w.activeConnections || 0);
+    const maxConn = Math.max(1, Number(w.maxConnections || 250));
+    const pct = telemetryOk ? Math.min(100, Math.round((activeConn / maxConn) * 100)) : 0;
+
+    const frag = document.createDocumentFragment();
+
+    const mConn = createEl('div');
+    mConn.appendChild(createEl('div', 'w-stat-label', 'Connections & Capacity'));
+    mConn.appendChild(createEl(
+      'div',
+      'w-stat-val',
+      telemetryOk ? (activeConn + ' / ' + maxConn + ' (' + pct + '%)') : ('Unavailable (max ' + maxConn + ')')
+    ));
+    const track = createEl('div', 'progress-track');
+    track.style.height = '5px';
+    track.style.marginTop = '5px';
+    const fill = createEl('div', 'progress-fill ' + (telemetryOk ? (pct >= 85 ? 'degraded' : 'navy') : 'offline'));
+    fill.style.width = pct + '%';
+    track.appendChild(fill);
+    mConn.appendChild(track);
+    frag.appendChild(mConn);
+
+    const mActivity = createEl('div');
+    mActivity.appendChild(createEl('div', 'w-stat-label', 'Lobby · Queue · 1-on-1 Sessions'));
+    mActivity.appendChild(
+      createEl(
+        'div',
+        'w-stat-val',
+        telemetryOk
+          ? (Number(w.lobbyCount || 0) + ' · ' + Number(w.queueLength || 0) + ' · ' + Number(w.activeRandomSessions || 0) + ' (' + Number(w.randomSessionCount || 0) + 'u)')
+          : 'Unavailable'
+      )
+    );
+    frag.appendChild(mActivity);
+
+    const mSpaces = createEl('div');
+    mSpaces.appendChild(createEl('div', 'w-stat-label', 'Lounge · Pub · Priv · Voice · Text'));
+    mSpaces.appendChild(
+      createEl(
+        'div',
+        'w-stat-val',
+        telemetryOk
+          ? (Number(w.publicRoomCount || 0) + ' · ' + Number(w.publicCustomRoomsCount || 0) + ' · ' + Number(w.privateRoomsCount || 0) + ' · ' + Number(w.voiceJoinedCount || 0) + 'v · ' + Number(w.textConversationsCount || 0) + 't')
+          : 'Unavailable'
+      )
+    );
+    frag.appendChild(mSpaces);
+
+    const mLatency = createEl('div');
+    mLatency.appendChild(createEl('div', 'w-stat-label', 'Uptime · Reqs · Errors · Heartbeat'));
+    mLatency.appendChild(
+      createEl(
+        'div',
+        'w-stat-val',
+        (telemetryOk ? formatDurationMs(w.uptimeMs) : 'Down') +
+          ' · ' + Number(w.requestsHandled || 0) + ' req · ' +
+          Number(w.errorCount || 0) + ' err · ' +
+          formatRelativeTime(w.lastHeartbeatAt || w.lastCheckedAt)
+      )
+    );
+    frag.appendChild(mLatency);
+
+    return frag;
+  }
+
+  function createWorkerAccordionCard(w, viewKey, expandedIds, expandedTechIds) {
+    const safeId = String(w.id || 'node').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const panelId = 'worker-panel-' + viewKey + '-' + safeId;
+
+    const card = createEl('article', 'worker-row-card');
+    card.setAttribute('data-worker-id', w.id);
+
+    const trigger = createEl('button', 'worker-accordion-trigger');
+    trigger.type = 'button';
+    trigger.setAttribute('aria-controls', panelId);
+
+    const left = createEl('div', 'worker-row-left');
+    const badge = createEl('span', 'worker-index-badge tnum', '');
+    left.appendChild(badge);
+
+    const titleBlock = createEl('div', 'worker-title-block');
+    const nameEl = createEl('div', 'worker-name', '');
+    const domainEl = createEl('div', 'worker-domain mono', '');
+    titleBlock.appendChild(nameEl);
+    titleBlock.appendChild(domainEl);
+    left.appendChild(titleBlock);
+    trigger.appendChild(left);
+
+    const rightBox = createEl('div', 'worker-row-right');
+    const statusArea = createEl('div', 'worker-status-chips');
+    const chevron = createEl('span', 'worker-chevron');
+    chevron.appendChild(createSvgIcon('chevron-down'));
+    rightBox.appendChild(statusArea);
+    rightBox.appendChild(chevron);
+    trigger.appendChild(rightBox);
+
+    card.appendChild(trigger);
+
+    const panel = createEl('div', 'worker-accordion-panel');
+    panel.id = panelId;
+    const panelInner = createEl('div', 'worker-accordion-inner');
+
+    const statsGrid = createEl('div', 'worker-stats-grid tnum');
+    panelInner.appendChild(statsGrid);
+
+    const errorSlot = createEl('div');
+    panelInner.appendChild(errorSlot);
+
+    const actionsBar = createEl('div', 'worker-actions-bar');
+    const toggleTechBtn = createEl('button', 'btn btn-outline btn-sm', 'Technical Details');
+    toggleTechBtn.type = 'button';
+    const rightActions = createEl('div', 'worker-actions-group');
+    actionsBar.appendChild(toggleTechBtn);
+    actionsBar.appendChild(rightActions);
+    panelInner.appendChild(actionsBar);
+
+    const techDrawer = createEl('div', 'worker-tech-drawer');
+    const techInner = createEl('div', 'worker-tech-drawer-inner');
+    techDrawer.appendChild(techInner);
+    panelInner.appendChild(techDrawer);
+
+    panel.appendChild(panelInner);
+    card.appendChild(panel);
+
+    const refs = {
+      trigger,
+      badge,
+      nameEl,
+      domainEl,
+      statusArea,
+      panel,
+      statsGrid,
+      errorSlot,
+      toggleTechBtn,
+      rightActions,
+      techDrawer,
+      techInner,
+      workerRef: w
+    };
+    card._refs = refs;
+
+    trigger.addEventListener('click', () => {
+      const currentW = refs.workerRef || w;
+      const nowOpen = !expandedIds.has(currentW.id);
+      if (nowOpen) expandedIds.add(currentW.id);
+      else expandedIds.delete(currentW.id);
+      card.classList.toggle('open', nowOpen);
+      trigger.setAttribute('aria-expanded', nowOpen ? 'true' : 'false');
+      panel.setAttribute('aria-hidden', nowOpen ? 'false' : 'true');
+      panel.inert = !nowOpen;
+    });
+
+    toggleTechBtn.addEventListener('click', () => {
+      const currentW = refs.workerRef || w;
+      const techOpen = !expandedTechIds.has(currentW.id);
+      if (techOpen) expandedTechIds.add(currentW.id);
+      else expandedTechIds.delete(currentW.id);
+      techDrawer.classList.toggle('open', techOpen);
+      techDrawer.setAttribute('aria-hidden', techOpen ? 'false' : 'true');
+      techDrawer.inert = !techOpen;
+      toggleTechBtn.setAttribute('aria-expanded', techOpen ? 'true' : 'false');
+      toggleTechBtn.textContent = techOpen ? 'Hide Technical Details' : 'Technical Details';
+    });
+
+    return card;
+  }
+
+  function updateWorkerAccordionCard(card, w, idx, expandedIds, expandedTechIds) {
+    const refs = card._refs;
+    refs.workerRef = w;
+
+    const isExpanded = expandedIds.has(w.id);
+    const techOpen = expandedTechIds.has(w.id);
+    const statusClass = w.status === 'offline' ? ' is-offline' : (w.status === 'degraded' ? ' is-degraded' : '');
+    card.className = 'worker-row-card' + (isExpanded ? ' open' : '') + statusClass;
+
+    refs.trigger.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+    refs.trigger.setAttribute('aria-label', 'Toggle details for ' + (w.label || w.id));
+    refs.panel.setAttribute('aria-hidden', isExpanded ? 'false' : 'true');
+    refs.panel.inert = !isExpanded;
+
+    refs.badge.textContent = String(idx + 1);
+    refs.nameEl.textContent = w.label || w.id;
+    refs.domainEl.textContent = getShortWorkerDomain(w);
+    const fullDomainTitle = w.url || w.wsUrl || '';
+    if (fullDomainTitle) {
+      refs.domainEl.setAttribute('title', fullDomainTitle);
+    } else {
+      refs.domainEl.removeAttribute('title');
+    }
+
+    const statusFrag = document.createDocumentFragment();
+    statusFrag.appendChild(renderMonitoringChip(w));
+    statusFrag.appendChild(renderStatusChip(w.status));
+    refs.statusArea.replaceChildren(statusFrag);
+
+    refs.statsGrid.replaceChildren(buildWorkerStatsCells(w));
+
+    const errFrag = document.createDocumentFragment();
+    if (w.lastError) {
+      errFrag.appendChild(
+        createEl(
+          'div',
+          'worker-error-banner',
+          'Error (' + (w.consecutiveErrors || 1) + ' failed probe' + ((w.consecutiveErrors || 1) === 1 ? '' : 's') + ' · ' + Number(w.failedConnections || 0) + ' failed connects): ' + w.lastError
+        )
+      );
+    } else if (w.monitoringState === 'stale') {
+      errFrag.appendChild(
+        createEl(
+          'div',
+          'worker-error-banner',
+          'Missing periodic heartbeat (last seen ' + formatRelativeTime(w.lastHeartbeatAt) + '). Running live verification check.'
+        )
+      );
+    } else if (w.status === 'offline') {
+      errFrag.appendChild(
+        createEl(
+          'div',
+          'worker-error-banner',
+          'Monitoring unavailable — worker node is offline or disconnected.'
+        )
+      );
+    }
+    refs.errorSlot.replaceChildren(errFrag);
+
+    refs.toggleTechBtn.setAttribute('aria-expanded', techOpen ? 'true' : 'false');
+    refs.toggleTechBtn.textContent = techOpen ? 'Hide Technical Details' : 'Technical Details';
+
+    const actFrag = document.createDocumentFragment();
+    if (w.source === 'runtime') {
+      const editBtn = createEl('button', 'btn btn-outline btn-sm', 'Edit Node');
+      editBtn.type = 'button';
+      editBtn.addEventListener('click', () => openWorkerModal('edit', refs.workerRef));
+      actFrag.appendChild(editBtn);
+
+      if (pendingDeleteWorkerId === w.id) {
+        const confirmBtn = createEl('button', 'btn btn-danger btn-sm', 'Confirm Remove');
+        confirmBtn.type = 'button';
+        confirmBtn.addEventListener('click', () => handleRemoveWorker(refs.workerRef));
+        actFrag.appendChild(confirmBtn);
+
+        const cancelBtn = createEl('button', 'btn btn-outline btn-sm', 'Cancel');
+        cancelBtn.type = 'button';
+        cancelBtn.addEventListener('click', () => {
+          pendingDeleteWorkerId = null;
+          renderAllWorkerLists();
+        });
+        actFrag.appendChild(cancelBtn);
+      } else {
+        const removeBtn = createEl('button', 'btn btn-danger-outline btn-sm', 'Remove Worker');
+        removeBtn.type = 'button';
+        removeBtn.addEventListener('click', () => {
+          pendingDeleteWorkerId = w.id;
+          renderAllWorkerLists();
+        });
+        actFrag.appendChild(removeBtn);
+      }
+    } else {
+      actFrag.appendChild(
+        createEl(
+          'span',
+          'field-hint',
+          w.source === 'system' ? 'Built-in Coordinator (managed automatically)' : 'Managed via environment variables'
+        )
+      );
+    }
+    refs.rightActions.replaceChildren(actFrag);
+
+    refs.techDrawer.classList.toggle('open', techOpen);
+    refs.techDrawer.setAttribute('aria-hidden', techOpen ? 'false' : 'true');
+    refs.techDrawer.inert = !techOpen;
+    refs.techInner.replaceChildren(buildTechDetailsGrid(w));
+  }
+
+  function syncWorkerAccordionList(container, workers, viewKey, expandedIds, expandedTechIds, emptyText) {
+    if (!container) return;
+    const list = Array.isArray(workers) ? workers : [];
+    if (list.length === 0) {
+      container.replaceChildren(createEl('div', 'empty-state', emptyText));
+      return;
+    }
+
+    const existingMap = new Map();
+    Array.from(container.children).forEach((child) => {
+      const wid = child.getAttribute && child.getAttribute('data-worker-id');
+      if (wid && child._refs) {
+        existingMap.set(wid, child);
+      }
+    });
+
+    const wantedIds = new Set(list.map((w) => w.id));
+    Array.from(container.children).forEach((child) => {
+      const wid = child.getAttribute && child.getAttribute('data-worker-id');
+      if (!wid || !wantedIds.has(wid)) {
+        child.remove();
+      }
+    });
+
+    const desiredCards = list.map((w, idx) => {
+      let card = existingMap.get(w.id);
+      if (!card) {
+        card = createWorkerAccordionCard(w, viewKey, expandedIds, expandedTechIds);
+      }
+      updateWorkerAccordionCard(card, w, idx, expandedIds, expandedTechIds);
+      return card;
+    });
+
+    desiredCards.forEach((card, i) => {
+      const currentAtPos = container.children[i];
+      if (currentAtPos !== card) {
+        container.insertBefore(card, currentAtPos || null);
+      }
+    });
   }
 
   function renderOverviewWorkers(workers) {
     if (!els.overviewWorkersList) return;
-    const list = Array.isArray(workers) ? workers : [];
-    const fragment = document.createDocumentFragment();
-
-    if (list.length === 0) {
-      fragment.appendChild(createEl('div', 'empty-state', 'No Worker nodes registered yet. Click Add Worker below to register a node.'));
-      els.overviewWorkersList.replaceChildren(fragment);
-      return;
-    }
-
-    list.forEach((w, idx) => {
-      const card = createEl('article', 'worker-row-card');
-      const isExpanded = expandedOverviewIds.has(w.id);
-      const telemetryOk = isWorkerTelemetryAvailable(w);
-
-      const head = createEl('div', 'worker-row-head');
-      const left = createEl('div', 'worker-row-left');
-      left.appendChild(createEl('span', 'worker-index-badge tnum', String(idx + 1)));
-
-      const titleBlock = createEl('div', 'worker-title-block');
-      titleBlock.appendChild(createEl('div', 'worker-name', w.label || w.id));
-
-      const activeConn = Number(w.activeConnections || 0);
-      const maxConn = Math.max(1, Number(w.maxConnections || 250));
-      const sub = createEl('div', 'worker-submeta tnum');
-      sub.appendChild(createEl('span', null, getWorkerSourceLabel(w)));
-      sub.appendChild(createEl('span', null, '·'));
-      sub.appendChild(createEl('span', null, telemetryOk ? (activeConn + ' / ' + maxConn + ' connections') : 'Telemetry unavailable'));
-      sub.appendChild(createEl('span', null, '·'));
-      sub.appendChild(createEl('span', null, 'Uptime ' + (telemetryOk ? formatDurationMs(w.uptimeMs) : '—')));
-      if (w.latencyMs) {
-        sub.appendChild(createEl('span', null, '·'));
-        sub.appendChild(createEl('span', null, w.latencyMs + ' ms'));
-      }
-      if (Number(w.errorCount || 0) > 0) {
-        sub.appendChild(createEl('span', null, '·'));
-        sub.appendChild(createEl('span', null, Number(w.errorCount || 0) + ' errors'));
-      }
-      titleBlock.appendChild(sub);
-      left.appendChild(titleBlock);
-      head.appendChild(left);
-
-      const right = createEl('div', 'worker-row-right');
-      if (w.monitoringState && w.monitoringState !== 'live' && w.status !== 'offline') {
-        right.appendChild(renderMonitoringChip(w));
-      }
-      right.appendChild(renderStatusChip(w.status));
-
-      const expandBtn = createEl('button', 'expand-btn');
-      expandBtn.type = 'button';
-      expandBtn.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
-      expandBtn.setAttribute('aria-label', 'Toggle details for ' + (w.label || w.id));
-      expandBtn.appendChild(createSvgIcon('chevron-down'));
-      expandBtn.addEventListener('click', () => {
-        if (expandedOverviewIds.has(w.id)) expandedOverviewIds.delete(w.id);
-        else expandedOverviewIds.add(w.id);
-        renderOverviewWorkers(workers);
-      });
-      right.appendChild(expandBtn);
-      head.appendChild(right);
-      card.appendChild(head);
-
-      if (isExpanded) {
-        const statsGrid = createEl('div', 'worker-stats-grid tnum');
-        const c1 = createEl('div');
-        c1.appendChild(createEl('div', 'w-stat-label', 'Lobby / Queue / 1-on-1'));
-        c1.appendChild(createEl(
-          'div',
-          'w-stat-val',
-          telemetryOk
-            ? (Number(w.lobbyCount || 0) + ' · ' + Number(w.queueLength || 0) + ' · ' + Number(w.activeRandomSessions || 0) + ' sess')
-            : 'Unavailable'
-        ));
-        statsGrid.appendChild(c1);
-
-        const c2 = createEl('div');
-        c2.appendChild(createEl('div', 'w-stat-label', 'Lounge / Public / Private'));
-        c2.appendChild(createEl(
-          'div',
-          'w-stat-val',
-          telemetryOk
-            ? (Number(w.publicRoomCount || 0) + ' · ' + Number(w.publicCustomRoomsCount || 0) + ' · ' + Number(w.privateRoomsCount || 0))
-            : 'Unavailable'
-        ));
-        statsGrid.appendChild(c2);
-
-        const c3 = createEl('div');
-        c3.appendChild(createEl('div', 'w-stat-label', 'Voice / Text Chats'));
-        c3.appendChild(createEl(
-          'div',
-          'w-stat-val',
-          telemetryOk
-            ? (Number(w.voiceJoinedCount || 0) + ' voice · ' + Number(w.textConversationsCount || 0) + ' text')
-            : 'Unavailable'
-        ));
-        statsGrid.appendChild(c3);
-
-        const c4 = createEl('div');
-        c4.appendChild(createEl('div', 'w-stat-label', 'Requests / Errors / Heartbeat'));
-        c4.appendChild(createEl(
-          'div',
-          'w-stat-val',
-          Number(w.requestsHandled || 0) + ' req · ' + Number(w.errorCount || 0) + ' err · ' + formatRelativeTime(w.lastHeartbeatAt || w.lastCheckedAt)
-        ));
-        statsGrid.appendChild(c4);
-
-        card.appendChild(statsGrid);
-        card.appendChild(buildTechDetailsDrawer(w, true));
-      }
-
-      if (w.lastError) {
-        card.appendChild(
-          createEl(
-            'div',
-            'worker-error-banner',
-            'Error (' + (w.consecutiveErrors || 1) + ' failed probe' + ((w.consecutiveErrors || 1) === 1 ? '' : 's') + '): ' + w.lastError
-          )
-        );
-      } else if (w.monitoringState === 'stale') {
-        card.appendChild(
-          createEl(
-            'div',
-            'worker-error-banner',
-            'Missing periodic heartbeat (last seen ' + formatRelativeTime(w.lastHeartbeatAt) + '). Running live verification check.'
-          )
-        );
-      } else if (w.status === 'offline') {
-        card.appendChild(
-          createEl(
-            'div',
-            'worker-error-banner',
-            'Worker monitoring unavailable — node is offline or disconnected.'
-          )
-        );
-      }
-
-      fragment.appendChild(card);
-    });
-
-    els.overviewWorkersList.replaceChildren(fragment);
+    syncWorkerAccordionList(
+      els.overviewWorkersList,
+      workers,
+      'overview',
+      expandedOverviewIds,
+      expandedOverviewTechIds,
+      'No Worker nodes registered yet. Click Add Worker below to register a node.'
+    );
   }
 
   function renderWorkersManagement(payload) {
@@ -854,197 +1064,18 @@
           : String(filtered.length) + ' of ' + String(allWorkers.length) + ' nodes';
     }
 
-    const fragment = document.createDocumentFragment();
-    if (allWorkers.length === 0) {
-      fragment.appendChild(createEl('div', 'empty-state', 'No Worker nodes registered yet.'));
-      els.workersListContainer.replaceChildren(fragment);
-      return;
-    }
-    if (filtered.length === 0) {
-      fragment.appendChild(createEl('div', 'empty-state', 'No Worker nodes match the current search or status filter.'));
-      els.workersListContainer.replaceChildren(fragment);
-      return;
-    }
+    const emptyText = allWorkers.length === 0
+      ? 'No Worker nodes registered yet.'
+      : 'No Worker nodes match the current search or status filter.';
 
-    filtered.forEach((w, idx) => {
-      const card = createEl('article', 'worker-row-card');
-      const techOpen = expandedWorkerTechIds.has(w.id);
-      const telemetryOk = isWorkerTelemetryAvailable(w);
-
-      const head = createEl('div', 'worker-row-head');
-      const left = createEl('div', 'worker-row-left');
-      left.appendChild(createEl('span', 'worker-index-badge tnum', String(idx + 1)));
-
-      const titleBlock = createEl('div', 'worker-title-block');
-      titleBlock.appendChild(createEl('div', 'worker-name', w.label || w.id));
-
-      const roleText = w.id === 'local-primary'
-        ? 'Primary Coordinator · ' + getWorkerSourceLabel(w)
-        : 'Edge Worker · ' + getWorkerSourceLabel(w);
-      const sub = createEl('div', 'worker-submeta');
-      sub.appendChild(createEl('span', null, roleText));
-      titleBlock.appendChild(sub);
-      left.appendChild(titleBlock);
-      head.appendChild(left);
-
-      const right = createEl('div', 'worker-row-right');
-      right.appendChild(renderMonitoringChip(w));
-      right.appendChild(renderStatusChip(w.status));
-      head.appendChild(right);
-      card.appendChild(head);
-
-      // Core metrics grid
-      const activeConn = Number(w.activeConnections || 0);
-      const maxConn = Math.max(1, Number(w.maxConnections || 250));
-      const pct = telemetryOk ? Math.min(100, Math.round((activeConn / maxConn) * 100)) : 0;
-
-      const statsGrid = createEl('div', 'worker-stats-grid tnum');
-
-      const mConn = createEl('div');
-      mConn.appendChild(createEl('div', 'w-stat-label', 'Connections & Capacity'));
-      mConn.appendChild(createEl(
-        'div',
-        'w-stat-val',
-        telemetryOk ? (activeConn + ' / ' + maxConn + ' (' + pct + '%)') : ('Unavailable (max ' + maxConn + ')')
-      ));
-      const track = createEl('div', 'progress-track');
-      track.style.height = '5px';
-      track.style.marginTop = '5px';
-      const fill = createEl('div', 'progress-fill ' + (telemetryOk ? (pct >= 85 ? 'degraded' : 'navy') : 'offline'));
-      fill.style.width = pct + '%';
-      track.appendChild(fill);
-      mConn.appendChild(track);
-      statsGrid.appendChild(mConn);
-
-      const mActivity = createEl('div');
-      mActivity.appendChild(createEl('div', 'w-stat-label', 'Lobby · Queue · 1-on-1 Sessions'));
-      mActivity.appendChild(
-        createEl(
-          'div',
-          'w-stat-val',
-          telemetryOk
-            ? (Number(w.lobbyCount || 0) + ' · ' + Number(w.queueLength || 0) + ' · ' + Number(w.activeRandomSessions || 0) + ' (' + Number(w.randomSessionCount || 0) + 'u)')
-            : 'Unavailable'
-        )
-      );
-      statsGrid.appendChild(mActivity);
-
-      const mSpaces = createEl('div');
-      mSpaces.appendChild(createEl('div', 'w-stat-label', 'Lounge · Pub · Priv · Voice · Text'));
-      mSpaces.appendChild(
-        createEl(
-          'div',
-          'w-stat-val',
-          telemetryOk
-            ? (Number(w.publicRoomCount || 0) + ' · ' + Number(w.publicCustomRoomsCount || 0) + ' · ' + Number(w.privateRoomsCount || 0) + ' · ' + Number(w.voiceJoinedCount || 0) + 'v · ' + Number(w.textConversationsCount || 0) + 't')
-            : 'Unavailable'
-        )
-      );
-      statsGrid.appendChild(mSpaces);
-
-      const mLatency = createEl('div');
-      mLatency.appendChild(createEl('div', 'w-stat-label', 'Uptime · Reqs · Errors · Heartbeat'));
-      mLatency.appendChild(
-        createEl(
-          'div',
-          'w-stat-val',
-          (telemetryOk ? formatDurationMs(w.uptimeMs) : 'Down') +
-            ' · ' + Number(w.requestsHandled || 0) + ' req · ' +
-            Number(w.errorCount || 0) + ' err · ' +
-            formatRelativeTime(w.lastHeartbeatAt || w.lastCheckedAt)
-        )
-      );
-      statsGrid.appendChild(mLatency);
-
-      card.appendChild(statsGrid);
-
-      if (w.lastError) {
-        card.appendChild(
-          createEl(
-            'div',
-            'worker-error-banner',
-            'Error (' + (w.consecutiveErrors || 1) + ' failed probe' + ((w.consecutiveErrors || 1) === 1 ? '' : 's') + ' · ' + Number(w.failedConnections || 0) + ' failed connects): ' + w.lastError
-          )
-        );
-      } else if (w.monitoringState === 'stale') {
-        card.appendChild(
-          createEl(
-            'div',
-            'worker-error-banner',
-            'Missing periodic heartbeat (last seen ' + formatRelativeTime(w.lastHeartbeatAt) + ').'
-          )
-        );
-      } else if (w.status === 'offline') {
-        card.appendChild(
-          createEl(
-            'div',
-            'worker-error-banner',
-            'Monitoring unavailable — worker node is offline.'
-          )
-        );
-      }
-
-      // Expandable technical details
-      card.appendChild(buildTechDetailsDrawer(w, techOpen));
-
-      // Action bar
-      const actionsBar = createEl('div', 'worker-actions-bar');
-
-      const toggleTechBtn = createEl('button', 'btn btn-outline btn-sm', techOpen ? 'Hide Technical Details' : 'Technical Details');
-      toggleTechBtn.type = 'button';
-      toggleTechBtn.setAttribute('aria-expanded', techOpen ? 'true' : 'false');
-      toggleTechBtn.addEventListener('click', () => {
-        if (expandedWorkerTechIds.has(w.id)) expandedWorkerTechIds.delete(w.id);
-        else expandedWorkerTechIds.add(w.id);
-        renderWorkersManagement(payload);
-      });
-      actionsBar.appendChild(toggleTechBtn);
-
-      const rightActions = createEl('div', 'worker-actions-group');
-      if (w.source === 'runtime') {
-        const editBtn = createEl('button', 'btn btn-outline btn-sm', 'Edit Node');
-        editBtn.type = 'button';
-        editBtn.addEventListener('click', () => openWorkerModal('edit', w));
-        rightActions.appendChild(editBtn);
-
-        if (pendingDeleteWorkerId === w.id) {
-          const confirmBtn = createEl('button', 'btn btn-danger btn-sm', 'Confirm Remove');
-          confirmBtn.type = 'button';
-          confirmBtn.addEventListener('click', () => handleRemoveWorker(w));
-          rightActions.appendChild(confirmBtn);
-
-          const cancelBtn = createEl('button', 'btn btn-outline btn-sm', 'Cancel');
-          cancelBtn.type = 'button';
-          cancelBtn.addEventListener('click', () => {
-            pendingDeleteWorkerId = null;
-            renderWorkersManagement(payload);
-          });
-          rightActions.appendChild(cancelBtn);
-        } else {
-          const removeBtn = createEl('button', 'btn btn-danger-outline btn-sm', 'Remove Worker');
-          removeBtn.type = 'button';
-          removeBtn.addEventListener('click', () => {
-            pendingDeleteWorkerId = w.id;
-            renderWorkersManagement(payload);
-          });
-          rightActions.appendChild(removeBtn);
-        }
-      } else {
-        const managedNote = createEl(
-          'span',
-          'field-hint',
-          w.source === 'system' ? 'Built-in Coordinator (managed automatically)' : 'Managed via environment variables'
-        );
-        rightActions.appendChild(managedNote);
-      }
-
-      actionsBar.appendChild(rightActions);
-      card.appendChild(actionsBar);
-
-      fragment.appendChild(card);
-    });
-
-    els.workersListContainer.replaceChildren(fragment);
+    syncWorkerAccordionList(
+      els.workersListContainer,
+      filtered,
+      'workers',
+      expandedMgmtIds,
+      expandedMgmtTechIds,
+      emptyText
+    );
   }
 
   function renderAnalyticsView(payload) {
@@ -1807,6 +1838,10 @@
     currentView = 'overview';
     pendingDeleteWorkerId = null;
     lastTelemetrySignature = '';
+    expandedOverviewIds.clear();
+    expandedOverviewTechIds.clear();
+    expandedMgmtIds.clear();
+    expandedMgmtTechIds.clear();
     sessionLogs.length = 0;
     recordedWorkerErrors.clear();
     closeAdminStream();

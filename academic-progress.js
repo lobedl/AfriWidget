@@ -3891,7 +3891,7 @@
 
   // --- ACADEMIC RESULTS SECTION ORDER ENFORCEMENT ---
   // Strictly enforces the requested flow:
-  // 1. results -> 2. ai insight -> 3. academy progress -> 4. share button -> 5. find my weaknesses -> 6. and now the compare
+  // 1. results -> 2. ai insight -> 3. academy progress -> 4. share button -> 5. compare
   var isAcademicReordering = false;
   function ensureAcademicResultsSectionOrder() {
     if (isAcademicReordering) return;
@@ -3907,7 +3907,6 @@
     var aiSec = resultsEl.querySelector('.ai-section, #aiInsightSection, #aiSection, .ai-insight');
     var academicProg = document.getElementById('afriAcademicProgress');
     var shareBar = document.getElementById('afriShareBar');
-    var weaknessBanner = document.getElementById('weaknessCalloutBanner');
     var compareCard = document.getElementById('compareEntryCard');
     var donationCard = document.getElementById('afriDonationCard');
 
@@ -3918,7 +3917,7 @@
       var children = Array.from(resultsEl.children);
       for (var i = children.length - 1; i >= 0; i--) {
         var child = children[i];
-        if (child !== aiSec && child !== academicProg && child !== shareBar && child !== weaknessBanner && child !== compareCard && child !== donationCard) {
+        if (child !== aiSec && child !== academicProg && child !== shareBar && child !== compareCard && child !== donationCard) {
           lastResultChild = child;
           break;
         }
@@ -3961,30 +3960,12 @@
         }
       }
 
-      // 4. FIND MY WEAKNESSES: Must come immediately after Share Button (or after previous section if missing)
-      var weaknessAnchor = (shareBar && shareBar.parentNode === resultsEl)
+      // 4. COMPARE WITH A FRIEND: Must come immediately after Share Button (or after previous section if missing)
+      var compareAnchor = (shareBar && shareBar.parentNode === resultsEl)
         ? shareBar
         : ((academicProg && academicProg.parentNode === resultsEl)
           ? academicProg
           : ((aiSec && aiSec.parentNode === resultsEl) ? aiSec : lastResultChild));
-      if (weaknessBanner) {
-        if (weaknessAnchor) {
-          if (weaknessAnchor.nextElementSibling !== weaknessBanner) {
-            weaknessAnchor.insertAdjacentElement('afterend', weaknessBanner);
-          }
-        } else if (weaknessBanner.parentNode !== resultsEl) {
-          resultsEl.appendChild(weaknessBanner);
-        }
-      }
-
-      // 5. COMPARE WITH A FRIEND: Must come immediately after Weaknesses (or after previous section if missing)
-      var compareAnchor = (weaknessBanner && weaknessBanner.parentNode === resultsEl)
-        ? weaknessBanner
-        : ((shareBar && shareBar.parentNode === resultsEl)
-          ? shareBar
-          : ((academicProg && academicProg.parentNode === resultsEl)
-            ? academicProg
-            : ((aiSec && aiSec.parentNode === resultsEl) ? aiSec : lastResultChild)));
       if (compareCard) {
         if (compareAnchor) {
           if (compareAnchor.nextElementSibling !== compareCard) {
@@ -3995,16 +3976,14 @@
         }
       }
 
-      // 6. DONATION CARD (KEEP US ALIVE): Must come immediately after Compare With A Friend (or after previous section if missing)
+      // 5. DONATION CARD (KEEP US ALIVE): Must come immediately after Compare With A Friend (or after previous section if missing)
       var donationAnchor = (compareCard && compareCard.parentNode === resultsEl)
         ? compareCard
-        : ((weaknessBanner && weaknessBanner.parentNode === resultsEl)
-          ? weaknessBanner
-          : ((shareBar && shareBar.parentNode === resultsEl)
-            ? shareBar
-            : ((academicProg && academicProg.parentNode === resultsEl)
-              ? academicProg
-              : ((aiSec && aiSec.parentNode === resultsEl) ? aiSec : lastResultChild))));
+        : ((shareBar && shareBar.parentNode === resultsEl)
+          ? shareBar
+          : ((academicProg && academicProg.parentNode === resultsEl)
+            ? academicProg
+            : ((aiSec && aiSec.parentNode === resultsEl) ? aiSec : lastResultChild)));
       if (donationCard) {
         if (donationAnchor) {
           if (donationAnchor.nextElementSibling !== donationCard) {
@@ -4103,17 +4082,14 @@
     `;
 
     // Strictly enforce structure:
-    // results -> ai insight -> academy progress -> share button -> find my weaknesses -> compare
+    // results -> ai insight -> academy progress -> share button -> compare
     var aiSec = resultsEl.querySelector('.ai-section, #aiInsightSection, #aiSection, .ai-insight');
     var shareBar = document.getElementById('afriShareBar');
-    var weaknessBanner = document.getElementById('weaknessCalloutBanner');
     var compareCard = document.getElementById('compareEntryCard');
     var donationCard = document.getElementById('afriDonationCard');
 
     if (shareBar && shareBar.parentNode === resultsEl) {
       resultsEl.insertBefore(container, shareBar);
-    } else if (weaknessBanner && weaknessBanner.parentNode === resultsEl) {
-      resultsEl.insertBefore(container, weaknessBanner);
     } else if (compareCard && compareCard.parentNode === resultsEl) {
       resultsEl.insertBefore(container, compareCard);
     } else if (aiSec && aiSec.parentNode === resultsEl) {

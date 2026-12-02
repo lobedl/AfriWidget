@@ -1321,13 +1321,10 @@
       entryCard.className = 'compare-banner-card';
       entryCard.innerHTML = buildEntryCardMarkup();
 
-      var weaknessBanner = document.getElementById('weaknessCalloutBanner');
       var shareBar = document.getElementById('afriShareBar');
       var academicProgress = document.getElementById('afriAcademicProgress');
 
-      if (weaknessBanner && weaknessBanner.parentNode === resultsEl) {
-        weaknessBanner.insertAdjacentElement('afterend', entryCard);
-      } else if (shareBar && shareBar.parentNode === resultsEl) {
+      if (shareBar && shareBar.parentNode === resultsEl) {
         shareBar.insertAdjacentElement('afterend', entryCard);
       } else if (academicProgress && academicProgress.parentNode === resultsEl) {
         academicProgress.insertAdjacentElement('afterend', entryCard);

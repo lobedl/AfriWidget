@@ -1123,7 +1123,7 @@
       }
       @media (min-width: 640px) {
         .afri-disc-links {
-          grid-template-columns: repeat(3, minmax(0, 1fr));
+          grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 0.625rem;
         }
       }
@@ -1205,6 +1205,7 @@
     check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
     close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
     chevron: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>`,
+    communityQuiz: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`,
     randomConnect: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>`,
     publicRoom: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
     createRoom: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`,
@@ -1226,7 +1227,6 @@
     '#compareEntryCard',
     '#compareWorkspaceSection',
     '.compare-card',
-    '#weaknessCalloutBanner',
     '#afriAcademicProgress',
     '#afriHealthProgress',
     '.afri-hr-section',
@@ -2008,18 +2008,15 @@
     `;
 
     // Health progress or Academic Progress MUST come BEFORE the share bar
-    // And Share bar MUST come BEFORE weaknesses and compare with a friend
+    // And Share bar MUST come BEFORE compare with a friend
     const healthProgressEl = document.getElementById('afriHealthProgress');
     const academicProgressEl = document.getElementById('afriAcademicProgress');
-    const weaknessBannerEl = document.getElementById('weaknessCalloutBanner');
     const compareCardEl = document.getElementById('compareEntryCard');
 
     if (academicProgressEl && academicProgressEl.parentNode) {
       academicProgressEl.insertAdjacentElement('afterend', bar);
     } else if (healthProgressEl && healthProgressEl.parentNode) {
       healthProgressEl.insertAdjacentElement('afterend', bar);
-    } else if (weaknessBannerEl && weaknessBannerEl.parentNode) {
-      weaknessBannerEl.parentNode.insertBefore(bar, weaknessBannerEl);
     } else if (compareCardEl && compareCardEl.parentNode) {
       compareCardEl.parentNode.insertBefore(bar, compareCardEl);
     } else if (host && (host.id === 'results' || host.id === 'cfResults' || host.classList.contains('results'))) {
@@ -2077,7 +2074,14 @@
         <span class="afri-next-bar" aria-hidden="true"></span>
         <h3 class="afri-next-title">What's Next?</h3>
       </div>
-      <nav class="afri-disc-links" aria-label="Community Discussions">
+      <nav class="afri-disc-links" aria-label="Community &amp; Discussions">
+        <a href="/community/" class="afri-disc-link">
+          <span class="afri-disc-left">
+            <span class="afri-disc-icon">${icons.communityQuiz}</span>
+            <span class="afri-disc-label">Community Quizzes</span>
+          </span>
+          <span class="afri-disc-chevron">${icons.chevron}</span>
+        </a>
         <a href="/discussion/random-connect/" class="afri-disc-link">
           <span class="afri-disc-left">
             <span class="afri-disc-icon">${icons.randomConnect}</span>
@@ -2103,14 +2107,11 @@
     `;
 
     const compareCardEl = document.getElementById('compareEntryCard');
-    const weaknessBannerEl = document.getElementById('weaknessCalloutBanner');
     const shareBarEl = document.getElementById('afriShareBar');
     const donationCardEl = document.getElementById('afriDonationCard');
 
     if (compareCardEl && compareCardEl.parentNode) {
       compareCardEl.insertAdjacentElement('afterend', card);
-    } else if (weaknessBannerEl && weaknessBannerEl.parentNode) {
-      weaknessBannerEl.insertAdjacentElement('afterend', card);
     } else if (shareBarEl && shareBarEl.parentNode) {
       shareBarEl.insertAdjacentElement('afterend', card);
     } else if (donationCardEl && donationCardEl.parentNode) {
@@ -2162,7 +2163,6 @@
 
     const nextDiscCardEl = document.getElementById('afriNextDiscussionCard');
     const compareCardEl = document.getElementById('compareEntryCard');
-    const weaknessBannerEl = document.getElementById('weaknessCalloutBanner');
     const shareBarEl = document.getElementById('afriShareBar');
     const healthProgressEl = document.getElementById('afriHealthProgress');
     const academicProgressEl = document.getElementById('afriAcademicProgress');
@@ -2171,8 +2171,6 @@
       nextDiscCardEl.insertAdjacentElement('afterend', card);
     } else if (compareCardEl && compareCardEl.parentNode) {
       compareCardEl.insertAdjacentElement('afterend', card);
-    } else if (weaknessBannerEl && weaknessBannerEl.parentNode) {
-      weaknessBannerEl.insertAdjacentElement('afterend', card);
     } else if (shareBarEl && shareBarEl.parentNode) {
       shareBarEl.insertAdjacentElement('afterend', card);
     } else if (academicProgressEl && academicProgressEl.parentNode) {

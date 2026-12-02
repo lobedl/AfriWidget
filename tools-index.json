@@ -1,5 +1,72 @@
 [
   {
+    "slug": "afriwidget-community",
+    "name": "AfriWidget Community – Free Online Quizzes & Leaderboard",
+    "shortName": "AfriWidget Community",
+    "description": "Take free online quizzes, post custom quiz challenges, earn points, and climb the live leaderboard with zero login or signup.",
+    "category": "Community",
+    "url": "/community/",
+    "keywords": [
+      "afriwidget community",
+      "free online quizzes",
+      "quiz maker",
+      "trivia",
+      "practice quiz",
+      "student quiz",
+      "leaderboard",
+      "no signup quiz",
+      "community challenge"
+    ]
+  },
+  {
+    "slug": "community-quizzes",
+    "name": "Browse Community Quizzes & Practice Challenges",
+    "shortName": "Browse Community Quizzes",
+    "description": "Browse and answer free multiple-choice quizzes across Mathematics, Science, General Knowledge, and exam topics posted by learners.",
+    "category": "Community",
+    "url": "/community/?view=quizzes",
+    "keywords": [
+      "browse quizzes",
+      "free practice quizzes",
+      "online quiz challenge",
+      "mathematics quiz",
+      "science trivia",
+      "general knowledge quiz",
+      "exam practice"
+    ]
+  },
+  {
+    "slug": "post-a-quiz",
+    "name": "Post a Quiz – Free Online Quiz Maker",
+    "shortName": "Post a Quiz",
+    "description": "Create and publish your own multi-question quiz with custom categories, difficulty levels, and point rewards without an account.",
+    "category": "Community",
+    "url": "/community/?view=post",
+    "keywords": [
+      "quiz maker",
+      "create online quiz",
+      "post a quiz",
+      "free quiz builder",
+      "study quiz creator",
+      "shareable quiz link"
+    ]
+  },
+  {
+    "slug": "community-leaderboard",
+    "name": "AfriWidget Community Leaderboard & Player Ranks",
+    "shortName": "Community Leaderboard",
+    "description": "View top quiz scorers and active players across AfriWidget Community using anonymous player IDs and portable recovery codes.",
+    "category": "Community",
+    "url": "/community/?view=leaderboard",
+    "keywords": [
+      "quiz leaderboard",
+      "community rankings",
+      "player points",
+      "recovery code",
+      "afriwidget community"
+    ]
+  },
+  {
     "slug": "uk-a-level-grade-calculator",
     "name": "A-Level Grade Calculator",
     "shortName": "A-Level Grade Calculator",
