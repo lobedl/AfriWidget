@@ -321,7 +321,17 @@ app.use(express.static(__dirname, {
   setHeaders: (res, filePath) => {
     if (res.getHeader('Cache-Control')) return;
     const ext = path.extname(filePath).toLowerCase();
+    const baseName = path.basename(filePath).toLowerCase();
     if (ext === '.html') {
+      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+    } else if (baseName === 'feed.xml') {
+      res.setHeader('Content-Type', 'application/atom+xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+    } else if (ext === '.xml') {
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+    } else if (baseName === 'robots.txt' || baseName === 'llms.txt') {
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
       res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
     } else if (ext === '.css' || ext === '.js' || ext === '.json') {
       res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=604800');

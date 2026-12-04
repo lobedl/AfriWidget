@@ -1,99 +1,28 @@
-import fs from 'fs';
-import path from 'path';
+import { runSeoSitemapSync } from './lib/seo-sitemap.js';
 
 /**
- * AfriWidget Tool Date Synchronization Engine
- * Synchronizes visible "Last Updated" dates, Schema.org JSON-LD dateModified metadata,
- * and sitemap.xml <lastmod> timestamps across all tools and pages.
+ * AfriWidget Smart Date & Sitemap Synchronization Engine
+ * Only updates visible dates, JSON-LD dateModified, and XML <lastmod> for genuinely
+ * modified pages (detected via content hashes or explicit --touch <file> arguments).
+ * Never runs blanket overwrites across unmodified pages.
  */
+const args = process.argv.slice(2);
+const touchFiles = [];
 
-const DISPLAY_DATE = '19 October 2026';
-const ISO_DATE = '2026-10-19';
-
-const rootDir = process.cwd();
-const files = fs.readdirSync(rootDir);
-
-let htmlUpdatedCount = 0;
-let jsonLdUpdatedCount = 0;
-
-for (const file of files) {
-  if (!file.endsWith('.html')) continue;
-
-  const filePath = path.join(rootDir, file);
-  let content = fs.readFileSync(filePath, 'utf-8');
-  let fileModified = false;
-
-  // 1. Update visible "Last Updated: <span>...</span>"
-  if (/Last Updated:\s*<span>[^<]+<\/span>/i.test(content)) {
-    content = content.replace(
-      /Last Updated:\s*<span>[^<]+<\/span>/gi,
-      `Last Updated: <span>${DISPLAY_DATE}</span>`
-    );
-    fileModified = true;
-    htmlUpdatedCount++;
-  }
-
-  // 2. Synchronize Schema.org JSON-LD "dateModified"
-  content = content.replace(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi, (match, jsonStr) => {
-    try {
-      const data = JSON.parse(jsonStr);
-      let entityUpdated = false;
-
-      const updateEntity = (item) => {
-        if (!item || typeof item !== 'object') return false;
-        const type = item['@type'];
-        if (['WebApplication', 'SoftwareApplication', 'WebPage', 'WebSite', 'AboutPage', 'Article'].includes(type)) {
-          item.dateModified = ISO_DATE;
-          return true;
-        }
-        return false;
-      };
-
-      if (Array.isArray(data)) {
-        for (const item of data) {
-          if (updateEntity(item)) {
-            entityUpdated = true;
-            break;
-          }
-        }
-        if (!entityUpdated && data.length > 0 && typeof data[0] === 'object') {
-          data[0].dateModified = ISO_DATE;
-          entityUpdated = true;
-        }
-      } else if (typeof data === 'object') {
-        data.dateModified = ISO_DATE;
-        entityUpdated = true;
-      }
-
-      if (entityUpdated) {
-        fileModified = true;
-        jsonLdUpdatedCount++;
-        return `<script type="application/ld+json">${JSON.stringify(data)}</script>`;
-      }
-    } catch (err) {
-      // If parsing fails, leave original
-    }
-    return match;
-  });
-
-  if (fileModified) {
-    fs.writeFileSync(filePath, content, 'utf-8');
+for (let i = 0; i < args.length; i++) {
+  if ((args[i] === '--touch' || args[i] === '--file') && args[i + 1]) {
+    touchFiles.push(args[++i]);
+  } else if (!args[i].startsWith('-')) {
+    touchFiles.push(args[i]);
   }
 }
 
-// 3. Synchronize sitemap.xml <lastmod>
-const sitemapPath = path.join(rootDir, 'sitemap.xml');
-let sitemapCount = 0;
-if (fs.existsSync(sitemapPath)) {
-  let sitemapContent = fs.readFileSync(sitemapPath, 'utf-8');
-  sitemapContent = sitemapContent.replace(/<lastmod>[^<]+<\/lastmod>/g, () => {
-    sitemapCount++;
-    return `<lastmod>${ISO_DATE}</lastmod>`;
-  });
-  fs.writeFileSync(sitemapPath, sitemapContent, 'utf-8');
-}
+const result = runSeoSitemapSync({ touchFiles, syncDates: true });
 
-console.log(`Synchronization complete:`);
-console.log(`- Visible Last Updated dates synchronized in ${htmlUpdatedCount} HTML files -> "${DISPLAY_DATE}"`);
-console.log(`- Schema.org dateModified metadata synchronized in ${jsonLdUpdatedCount} files -> "${ISO_DATE}"`);
-console.log(`- sitemap.xml synchronized for ${sitemapCount} URLs -> "${ISO_DATE}"`);
+console.log(`Smart SEO synchronization complete:`);
+console.log(`- Total indexed URLs: ${result.totalUrls} across ${result.sitemaps.length} category sitemaps`);
+console.log(`- Modified pages updated to current timestamp: ${result.touched.length}`);
+console.log(`- Out-of-sync pages aligned across HTML + JSON-LD + XML: ${result.syncedOutOfSync.length}`);
+for (const sm of result.sitemaps) {
+  console.log(`  * ${sm.filename} (${sm.count} URLs, lastmod ${sm.lastmod})`);
+}

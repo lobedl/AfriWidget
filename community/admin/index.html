@@ -794,6 +794,238 @@ ul,ol{list-style:none}
 
 .view-panel{display:none}
 .view-panel.active{display:block}
+
+/* ==================== AI QUIZ GENERATOR ==================== */
+.gen-form-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:0.875rem 1rem;
+}
+.gen-field-full{grid-column:1 / -1}
+@media (max-width:720px){
+  .gen-form-grid{grid-template-columns:1fr}
+}
+
+.field textarea{
+  min-height:76px;
+  padding:0.55rem 0.75rem;
+  border:1px solid var(--aw-border-strong);
+  border-radius:var(--aw-radius-sm);
+  font-family:inherit;
+  font-size:14px;
+  background:var(--aw-surface);
+  color:var(--aw-ink);
+  resize:vertical;
+  transition:border-color 0.15s ease,box-shadow 0.15s ease;
+}
+.field textarea:focus{
+  outline:none;
+  border-color:var(--aw-navy);
+  box-shadow:0 0 0 3px rgba(255,213,0,0.35);
+}
+
+.gen-diff-group{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:0.45rem;
+}
+.gen-diff-btn{
+  min-height:42px;
+  padding:0.45rem 0.5rem;
+  border:1px solid var(--aw-border-strong);
+  border-radius:var(--aw-radius-sm);
+  background:var(--aw-surface);
+  color:var(--aw-subtle);
+  font-size:0.8125rem;
+  font-weight:700;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  line-height:1.2;
+  transition:border-color 0.15s ease,background-color 0.15s ease,color 0.15s ease;
+}
+.gen-diff-btn span{font-size:0.6875rem;font-weight:600;color:var(--aw-muted);margin-top:0.15rem}
+.gen-diff-btn:hover{border-color:var(--aw-navy);color:var(--aw-navy)}
+.gen-diff-btn.active{
+  background:var(--aw-yellow);
+  border-color:#EAB308;
+  color:var(--aw-navy);
+}
+.gen-diff-btn.active span{color:var(--aw-navy)}
+
+.gen-count-row{
+  display:flex;
+  align-items:center;
+  gap:0.5rem;
+  flex-wrap:wrap;
+}
+.gen-preset-row{
+  display:flex;
+  align-items:center;
+  gap:0.35rem;
+  flex-wrap:wrap;
+}
+.gen-preset-btn{
+  min-width:38px;
+  min-height:38px;
+  padding:0 0.6rem;
+  border:1px solid var(--aw-border-strong);
+  border-radius:var(--aw-radius-sm);
+  background:var(--aw-surface);
+  color:var(--aw-subtle);
+  font-size:0.8125rem;
+  font-weight:700;
+}
+.gen-preset-btn:hover{border-color:var(--aw-navy);color:var(--aw-navy)}
+.gen-preset-btn.active{
+  background:var(--aw-navy);
+  border-color:var(--aw-navy);
+  color:#FFFFFF;
+}
+
+.gen-points-summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:0.75rem;
+  flex-wrap:wrap;
+  padding:0.75rem 1rem;
+  background:#FAFBFC;
+  border:1px solid var(--aw-border);
+  border-radius:var(--aw-radius-sm);
+  margin-top:0.25rem;
+}
+.gen-points-summary-vals{
+  display:flex;
+  align-items:center;
+  gap:0.5rem 1rem;
+  flex-wrap:wrap;
+  font-size:0.8125rem;
+  color:var(--aw-subtle);
+}
+.gen-points-summary-vals strong{color:var(--aw-navy);font-weight:800}
+
+.gen-preview-head{
+  border-top:3px solid var(--aw-yellow);
+}
+.gen-question-card{
+  border:1px solid var(--aw-border);
+  border-radius:var(--aw-radius-sm);
+  padding:0.9rem 1rem;
+  background:#FAFBFC;
+  display:flex;
+  flex-direction:column;
+  gap:0.65rem;
+}
+.gen-question-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:0.5rem;
+  flex-wrap:wrap;
+}
+.gen-q-num{
+  font-size:0.75rem;
+  font-weight:800;
+  color:var(--aw-navy);
+  text-transform:uppercase;
+  letter-spacing:0.02em;
+}
+.gen-q-controls{
+  display:flex;
+  align-items:center;
+  gap:0.5rem;
+}
+.gen-q-pts-input{
+  width:68px;
+  min-height:32px;
+  padding:0.25rem 0.45rem;
+  border:1px solid var(--aw-border-strong);
+  border-radius:6px;
+  font-size:0.75rem;
+  font-weight:700;
+  color:var(--aw-navy);
+  background:var(--aw-surface);
+  text-align:center;
+}
+.gen-q-prompt-input{
+  width:100%;
+  min-height:40px;
+  padding:0.45rem 0.7rem;
+  border:1px solid var(--aw-border-strong);
+  border-radius:var(--aw-radius-sm);
+  font-size:0.875rem;
+  font-weight:600;
+  color:var(--aw-navy);
+  background:var(--aw-surface);
+}
+.gen-options-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:0.5rem;
+}
+@media (max-width:680px){
+  .gen-options-grid{grid-template-columns:1fr}
+}
+.gen-option-row{
+  display:flex;
+  align-items:center;
+  gap:0.45rem;
+  padding:0.35rem 0.45rem;
+  border:1px solid var(--aw-border);
+  border-radius:6px;
+  background:var(--aw-surface);
+}
+.gen-option-row.is-correct{
+  background:var(--aw-green-bg);
+  border-color:#86EFAC;
+}
+.gen-opt-pick{
+  width:28px;
+  height:28px;
+  border-radius:6px;
+  border:1px solid var(--aw-border-strong);
+  background:var(--aw-surface-muted);
+  color:var(--aw-subtle);
+  font-size:0.75rem;
+  font-weight:800;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+}
+.gen-option-row.is-correct .gen-opt-pick{
+  background:var(--aw-green);
+  border-color:var(--aw-green);
+  color:#FFFFFF;
+}
+.gen-opt-input{
+  flex:1;
+  min-width:0;
+  min-height:30px;
+  padding:0.2rem 0.4rem;
+  border:1px solid transparent;
+  border-radius:4px;
+  background:transparent;
+  font-size:0.8125rem;
+  color:var(--aw-ink);
+}
+.gen-opt-input:focus{
+  outline:none;
+  background:var(--aw-surface);
+  border-color:var(--aw-navy);
+}
+.gen-preview-footer{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:0.75rem;
+  flex-wrap:wrap;
+  padding-top:0.875rem;
+  border-top:1px solid var(--aw-border);
+  margin-top:0.5rem;
+}
 </style>
 </head>
 <body>
@@ -874,6 +1106,11 @@ ul,ol{list-style:none}
       <button type="button" class="sidebar-item" data-nav-view="quizzes">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>
         <span>Quizzes</span>
+      </button>
+
+      <button type="button" class="sidebar-item" data-nav-view="generator">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+        <span>AI Quiz Generator</span>
       </button>
 
       <button type="button" class="sidebar-item" data-nav-view="comments">
@@ -1029,7 +1266,10 @@ ul,ol{list-style:none}
               <div class="card-title-group">
                 <h2 class="card-title">Recent Quizzes</h2>
               </div>
-              <button id="viewAllQuizzesBtn" type="button" class="card-link-btn">All Quizzes &rarr;</button>
+              <div class="filter-controls">
+                <button id="overviewAiQuizBtn" type="button" class="btn btn-yellow btn-sm">+ AI Generate Quiz</button>
+                <button id="viewAllQuizzesBtn" type="button" class="card-link-btn">All Quizzes &rarr;</button>
+              </div>
             </div>
             <div id="overviewRecentQuizzes" class="mod-list"></div>
           </section>
@@ -1054,7 +1294,10 @@ ul,ol{list-style:none}
               <h2 class="card-title">Published Quizzes Moderation</h2>
               <span id="quizzesTotalBadge" class="status-chip status-neutral tnum">0 total</span>
             </div>
-            <button id="quizzesRefreshBtn" type="button" class="btn btn-outline btn-sm">Refresh List</button>
+            <div class="filter-controls">
+              <button id="quizzesAiGenerateBtn" type="button" class="btn btn-yellow btn-sm">+ AI Generate Quiz</button>
+              <button id="quizzesRefreshBtn" type="button" class="btn btn-outline btn-sm">Refresh List</button>
+            </div>
           </div>
 
           <div class="filter-toolbar">
@@ -1075,6 +1318,167 @@ ul,ol{list-style:none}
           </div>
 
           <div id="quizzesList" class="mod-list"></div>
+        </section>
+      </div>
+
+      <!-- ==================== VIEW 2B: GROQ AI QUIZ GENERATOR ==================== -->
+      <div id="view-generator" class="view-panel section-stack">
+        <div id="genGroqMissingBanner" class="feedback-banner warning" style="margin-top:0" role="status"></div>
+
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg class="card-title-icon accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+              <h2 class="card-title">Generate Community Quiz with Groq</h2>
+            </div>
+            <span id="genStatusChip" class="status-chip status-neutral">Checking Groq...</span>
+          </div>
+
+          <form id="genQuizForm">
+            <div class="gen-form-grid">
+              <div class="field">
+                <label for="genCategorySelect">Question Category</label>
+                <select id="genCategorySelect" required></select>
+              </div>
+
+              <div class="field">
+                <label for="genExpirySelect">Quiz Expiry</label>
+                <select id="genExpirySelect">
+                  <option value="1">1 day</option>
+                  <option value="3">3 days</option>
+                  <option value="7" selected>7 days (Recommended)</option>
+                  <option value="14">14 days</option>
+                  <option value="30">30 days</option>
+                </select>
+              </div>
+
+              <div class="field gen-field-full">
+                <label>Difficulty Level &amp; Points Range</label>
+                <div class="gen-diff-group" role="group" aria-label="Select quiz difficulty">
+                  <button type="button" class="gen-diff-btn active" data-gen-difficulty="Easy">
+                    Easy
+                    <span>1–3 pts / question</span>
+                  </button>
+                  <button type="button" class="gen-diff-btn" data-gen-difficulty="Medium">
+                    Medium
+                    <span>3–6 pts / question</span>
+                  </button>
+                  <button type="button" class="gen-diff-btn" data-gen-difficulty="Hard">
+                    Hard
+                    <span>6–10 pts / question</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="genQuestionCountInput">Number of Questions (1–20)</label>
+                <div class="gen-count-row">
+                  <div class="gen-preset-row" role="group" aria-label="Quick question counts">
+                    <button type="button" class="gen-preset-btn" data-gen-count="3">3</button>
+                    <button type="button" class="gen-preset-btn active" data-gen-count="5">5</button>
+                    <button type="button" class="gen-preset-btn" data-gen-count="10">10</button>
+                    <button type="button" class="gen-preset-btn" data-gen-count="15">15</button>
+                    <button type="button" class="gen-preset-btn" data-gen-count="20">20</button>
+                  </div>
+                  <input id="genQuestionCountInput" type="number" min="1" max="20" value="5" required style="width:82px" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="genPointsPerQuestionInput">Points Per Question (<span id="genPointsRangeText">1–3</span>)</label>
+                <input id="genPointsPerQuestionInput" type="number" min="1" max="3" value="2" required />
+                <div class="field-hint">Wrong answers deduct 1 pt per question.</div>
+              </div>
+
+              <div class="field">
+                <label for="genTopicInput">Focus Topic / Subtopic (optional)</label>
+                <input id="genTopicInput" type="text" maxlength="120" placeholder="e.g. African Capitals, Fractions, Solar System..." />
+              </div>
+
+              <div class="field">
+                <label for="genCreatorInput">Displayed Creator Name</label>
+                <input id="genCreatorInput" type="text" maxlength="24" value="AfriWidget" placeholder="AfriWidget" />
+              </div>
+            </div>
+
+            <div class="gen-points-summary">
+              <div class="gen-points-summary-vals tnum">
+                <span>Questions: <strong id="genSummaryCount">5</strong></span>
+                <span aria-hidden="true">&middot;</span>
+                <span>Per question: <strong id="genSummaryPerQ">2 pts</strong></span>
+                <span aria-hidden="true">&middot;</span>
+                <span>Total quiz points: <strong id="genSummaryTotal">10 pts</strong></span>
+              </div>
+              <button id="genGenerateBtn" type="submit" class="btn btn-yellow">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                <span>Generate Quiz with Groq</span>
+              </button>
+            </div>
+            <div id="genErrorBanner" class="feedback-banner error" role="alert"></div>
+          </form>
+        </section>
+
+        <!-- Preview & Publish Stage -->
+        <section id="genPreviewCard" class="card gen-preview-head" style="display:none" aria-live="polite">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Preview &amp; Publish Quiz</h2>
+              <span id="genPreviewModelChip" class="status-chip status-online">Generated</span>
+              <span id="genPreviewMetaChip" class="status-chip status-yellow tnum">0 Qs · 0 pts</span>
+            </div>
+            <div class="filter-controls">
+              <button id="genRegenerateBtn" type="button" class="btn btn-outline btn-sm">Regenerate</button>
+              <button id="genPublishTopBtn" type="button" class="btn btn-navy btn-sm">Post Quiz to Community</button>
+            </div>
+          </div>
+
+          <div class="gen-form-grid" style="margin-bottom:0.75rem">
+            <div class="field">
+              <label for="genPreviewTitleInput">Quiz Title</label>
+              <input id="genPreviewTitleInput" type="text" maxlength="90" required />
+            </div>
+            <div class="field">
+              <label for="genPreviewCreatorInput">Creator Label</label>
+              <input id="genPreviewCreatorInput" type="text" maxlength="24" value="AfriWidget" />
+            </div>
+            <div class="field gen-field-full" style="margin-bottom:0.5rem">
+              <label for="genPreviewDescInput">Quiz Description</label>
+              <textarea id="genPreviewDescInput" maxlength="220"></textarea>
+            </div>
+          </div>
+
+          <div id="genPreviewQuestions" class="section-stack"></div>
+
+          <div id="genPublishFeedback" class="feedback-banner error" role="status"></div>
+
+          <div class="gen-preview-footer">
+            <div class="mod-meta tnum">
+              <span>Category: <strong id="genFooterCategory">—</strong></span>
+              <span aria-hidden="true">&middot;</span>
+              <span>Difficulty: <strong id="genFooterDifficulty">—</strong></span>
+              <span aria-hidden="true">&middot;</span>
+              <span>Total reward: <strong id="genFooterTotalPoints">0 pts</strong></span>
+            </div>
+            <div class="filter-controls">
+              <button id="genDiscardBtn" type="button" class="btn btn-outline">Discard Draft</button>
+              <button id="genPublishBottomBtn" type="button" class="btn btn-yellow">Post Quiz to Community</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="genPublishedSuccessCard" class="card" style="display:none">
+          <div class="card-header" style="margin-bottom:0.5rem">
+            <div class="card-title-group">
+              <span class="status-chip status-online">Published Live</span>
+              <h2 id="genPublishedTitle" class="card-title">Quiz Posted</h2>
+            </div>
+          </div>
+          <p id="genPublishedMeta" class="mod-sub" style="margin-bottom:0.875rem"></p>
+          <div class="filter-controls">
+            <button id="genPublishedInspectBtn" type="button" class="btn btn-outline btn-sm">Inspect Quiz</button>
+            <button id="genPublishedViewAllBtn" type="button" class="btn btn-outline btn-sm">Go to Quizzes List</button>
+            <a id="genPublishedPublicLink" href="/community/" target="_blank" rel="noopener" class="btn btn-navy btn-sm">View on Community &nearr;</a>
+          </div>
         </section>
       </div>
 

@@ -3,8 +3,25 @@ Allow: /
 Disallow: /api/
 Disallow: /ws/
 Disallow: /.netlify/
+Disallow: /community/admin/
+Disallow: /discussion/admin/
+Disallow: /discussion/room/
+Disallow: /*?room=
+Disallow: /*?invite=
+Disallow: /*?session=
+Disallow: /*?code=
+Disallow: /*?token=
+Disallow: /*?mode=private
 Disallow: /_headers
 Disallow: /_redirects
 Disallow: /_routes.json
 
 Sitemap: https://afriwidget.com/sitemap.xml
+Sitemap: https://afriwidget.com/sitemap-core.xml
+Sitemap: https://afriwidget.com/sitemap-education.xml
+Sitemap: https://afriwidget.com/sitemap-finance.xml
+Sitemap: https://afriwidget.com/sitemap-business.xml
+Sitemap: https://afriwidget.com/sitemap-health.xml
+Sitemap: https://afriwidget.com/sitemap-productivity.xml
+Sitemap: https://afriwidget.com/sitemap-community.xml
+Sitemap: https://afriwidget.com/sitemap-discussion.xml

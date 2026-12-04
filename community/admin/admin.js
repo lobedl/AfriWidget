@@ -13,6 +13,12 @@
     'Current Affairs'
   ];
 
+  const DIFFICULTY_POINT_RANGES = {
+    Easy: { min: 1, max: 3, defaultPoints: 2 },
+    Medium: { min: 3, max: 6, defaultPoints: 4 },
+    Hard: { min: 6, max: 10, defaultPoints: 8 }
+  };
+
   let adminToken = '';
   let currentView = 'overview';
   let quizStatusFilter = 'all';
@@ -21,6 +27,11 @@
   let lastOverview = null;
   let lastAdminStatus = null;
   let searchTimers = {};
+
+  let genSelectedDifficulty = 'Easy';
+  let generatedDraft = null;
+  let generatedModelUsed = '';
+  let lastPublishedQuizId = '';
 
   const VIEW_META = {
     overview: {
@@ -34,6 +45,12 @@
       headingMain: 'Quizzes ',
       headingAccent: 'Moderation',
       subtitle: 'Search, inspect questions, and remove inappropriate or expired quizzes.'
+    },
+    generator: {
+      mobileTitle: 'AI Quiz Generator',
+      headingMain: 'Groq AI ',
+      headingAccent: 'Quiz Generator',
+      subtitle: 'Pick a category, difficulty, and question count to generate, preview, and publish quizzes automatically.'
     },
     comments: {
       mobileTitle: 'Comments',
@@ -102,14 +119,52 @@
     overviewAuthSource: document.getElementById('overviewAuthSource'),
     overviewRecentQuizzes: document.getElementById('overviewRecentQuizzes'),
     overviewRecentComments: document.getElementById('overviewRecentComments'),
+    overviewAiQuizBtn: document.getElementById('overviewAiQuizBtn'),
     viewAllQuizzesBtn: document.getElementById('viewAllQuizzesBtn'),
     viewAllCommentsBtn: document.getElementById('viewAllCommentsBtn'),
 
     quizzesTotalBadge: document.getElementById('quizzesTotalBadge'),
+    quizzesAiGenerateBtn: document.getElementById('quizzesAiGenerateBtn'),
     quizzesRefreshBtn: document.getElementById('quizzesRefreshBtn'),
     quizSearchInput: document.getElementById('quizSearchInput'),
     quizCategorySelect: document.getElementById('quizCategorySelect'),
     quizzesList: document.getElementById('quizzesList'),
+
+    genGroqMissingBanner: document.getElementById('genGroqMissingBanner'),
+    genStatusChip: document.getElementById('genStatusChip'),
+    genQuizForm: document.getElementById('genQuizForm'),
+    genCategorySelect: document.getElementById('genCategorySelect'),
+    genExpirySelect: document.getElementById('genExpirySelect'),
+    genQuestionCountInput: document.getElementById('genQuestionCountInput'),
+    genPointsRangeText: document.getElementById('genPointsRangeText'),
+    genPointsPerQuestionInput: document.getElementById('genPointsPerQuestionInput'),
+    genTopicInput: document.getElementById('genTopicInput'),
+    genCreatorInput: document.getElementById('genCreatorInput'),
+    genSummaryCount: document.getElementById('genSummaryCount'),
+    genSummaryPerQ: document.getElementById('genSummaryPerQ'),
+    genSummaryTotal: document.getElementById('genSummaryTotal'),
+    genGenerateBtn: document.getElementById('genGenerateBtn'),
+    genErrorBanner: document.getElementById('genErrorBanner'),
+    genPreviewCard: document.getElementById('genPreviewCard'),
+    genPreviewModelChip: document.getElementById('genPreviewModelChip'),
+    genPreviewMetaChip: document.getElementById('genPreviewMetaChip'),
+    genRegenerateBtn: document.getElementById('genRegenerateBtn'),
+    genPublishTopBtn: document.getElementById('genPublishTopBtn'),
+    genPreviewTitleInput: document.getElementById('genPreviewTitleInput'),
+    genPreviewCreatorInput: document.getElementById('genPreviewCreatorInput'),
+    genPreviewDescInput: document.getElementById('genPreviewDescInput'),
+    genPreviewQuestions: document.getElementById('genPreviewQuestions'),
+    genPublishFeedback: document.getElementById('genPublishFeedback'),
+    genFooterCategory: document.getElementById('genFooterCategory'),
+    genFooterDifficulty: document.getElementById('genFooterDifficulty'),
+    genFooterTotalPoints: document.getElementById('genFooterTotalPoints'),
+    genDiscardBtn: document.getElementById('genDiscardBtn'),
+    genPublishBottomBtn: document.getElementById('genPublishBottomBtn'),
+    genPublishedSuccessCard: document.getElementById('genPublishedSuccessCard'),
+    genPublishedTitle: document.getElementById('genPublishedTitle'),
+    genPublishedMeta: document.getElementById('genPublishedMeta'),
+    genPublishedInspectBtn: document.getElementById('genPublishedInspectBtn'),
+    genPublishedViewAllBtn: document.getElementById('genPublishedViewAllBtn'),
 
     commentsCountBadge: document.getElementById('commentsCountBadge'),
     commentsRefreshBtn: document.getElementById('commentsRefreshBtn'),
@@ -299,6 +354,8 @@
       await loadOverview(probeShards);
     } else if (currentView === 'quizzes') {
       await loadQuizzes();
+    } else if (currentView === 'generator') {
+      updateGeneratorGroqStatus();
     } else if (currentView === 'comments') {
       await loadComments();
     } else if (currentView === 'players') {
@@ -830,6 +887,7 @@
   function startDashboard() {
     els.authSection.style.display = 'none';
     els.dashboardSection.style.display = 'flex';
+    updateGeneratorGroqStatus();
     switchView(currentView || 'overview');
   }
 
@@ -850,13 +908,326 @@
     }
   }
 
-  // Populate category filter
+  // Populate category filters & generator category selector
   COMMUNITY_CATEGORIES.forEach((cat) => {
     const opt = document.createElement('option');
     opt.value = cat;
     opt.textContent = cat;
     els.quizCategorySelect.appendChild(opt);
+
+    if (els.genCategorySelect) {
+      const genOpt = document.createElement('option');
+      genOpt.value = cat;
+      genOpt.textContent = cat;
+      els.genCategorySelect.appendChild(genOpt);
+    }
   });
+
+  // ==================== GROQ AI QUIZ GENERATOR ====================
+  function getPointRange(difficulty) {
+    return DIFFICULTY_POINT_RANGES[difficulty] || DIFFICULTY_POINT_RANGES.Easy;
+  }
+
+  function updateGeneratorGroqStatus() {
+    if (!els.genStatusChip || !els.genGroqMissingBanner) return;
+    const configured = Boolean(lastAdminStatus && lastAdminStatus.groqConfigured);
+    els.genStatusChip.textContent = '';
+    els.genStatusChip.className = 'status-chip ' + (configured ? 'status-online' : 'status-degraded');
+    els.genStatusChip.appendChild(el('span', 'status-dot'));
+    els.genStatusChip.appendChild(el('span', '', configured ? 'Groq Ready' : 'GROQ_API_KEY Missing'));
+
+    if (!configured && lastAdminStatus) {
+      showFeedback(
+        els.genGroqMissingBanner,
+        'Groq API key is not detected on the server. Add GROQ_API_KEY in your environment variables or Cloudflare Pages secrets to generate quizzes.',
+        'warning'
+      );
+    } else {
+      showFeedback(els.genGroqMissingBanner, '');
+    }
+  }
+
+  function syncGeneratorFormSummary(resetPointsToDefault = false) {
+    if (!els.genQuestionCountInput || !els.genPointsPerQuestionInput) return;
+    const range = getPointRange(genSelectedDifficulty);
+    els.genPointsPerQuestionInput.min = String(range.min);
+    els.genPointsPerQuestionInput.max = String(range.max);
+    if (els.genPointsRangeText) {
+      els.genPointsRangeText.textContent = `${range.min}–${range.max}`;
+    }
+
+    let qCount = Math.floor(Number(els.genQuestionCountInput.value || 5));
+    if (!Number.isFinite(qCount) || qCount < 1) qCount = 1;
+    if (qCount > 20) qCount = 20;
+
+    let ppq = resetPointsToDefault
+      ? range.defaultPoints
+      : Math.floor(Number(els.genPointsPerQuestionInput.value || range.defaultPoints));
+    if (!Number.isFinite(ppq)) ppq = range.defaultPoints;
+    if (ppq < range.min) ppq = range.min;
+    if (ppq > range.max) ppq = range.max;
+    if (resetPointsToDefault) {
+      els.genPointsPerQuestionInput.value = String(ppq);
+    }
+
+    document.querySelectorAll('[data-gen-count]').forEach((btn) => {
+      btn.classList.toggle('active', Number(btn.getAttribute('data-gen-count')) === qCount);
+    });
+
+    if (els.genSummaryCount) els.genSummaryCount.textContent = String(qCount);
+    if (els.genSummaryPerQ) els.genSummaryPerQ.textContent = ppq + (ppq === 1 ? ' pt' : ' pts');
+    if (els.genSummaryTotal) els.genSummaryTotal.textContent = (qCount * ppq) + ' pts';
+  }
+
+  function updateDraftTotals() {
+    if (!generatedDraft) return;
+    const questions = generatedDraft.questions || [];
+    const totalPts = questions.reduce((sum, item) => sum + Number(item.pointsValue || 0), 0);
+    generatedDraft.pointsReward = totalPts;
+    generatedDraft.questionCount = questions.length;
+
+    if (els.genPreviewMetaChip) {
+      els.genPreviewMetaChip.textContent = `${questions.length} Qs · ${totalPts} pts`;
+    }
+    if (els.genFooterCategory) els.genFooterCategory.textContent = generatedDraft.category || '—';
+    if (els.genFooterDifficulty) els.genFooterDifficulty.textContent = generatedDraft.difficulty || '—';
+    if (els.genFooterTotalPoints) els.genFooterTotalPoints.textContent = totalPts + ' pts';
+  }
+
+  function renderGeneratedPreview() {
+    if (!els.genPreviewCard || !els.genPreviewQuestions) return;
+    if (!generatedDraft) {
+      els.genPreviewCard.style.display = 'none';
+      els.genPreviewQuestions.textContent = '';
+      return;
+    }
+
+    els.genPreviewCard.style.display = 'block';
+    if (els.genPreviewModelChip) {
+      els.genPreviewModelChip.textContent = generatedModelUsed ? 'Groq · ' + generatedModelUsed : 'Generated Draft';
+    }
+    els.genPreviewTitleInput.value = generatedDraft.title || '';
+    els.genPreviewDescInput.value = generatedDraft.description || '';
+    els.genPreviewCreatorInput.value = generatedDraft.creatorName || (els.genCreatorInput.value || 'AfriWidget').trim() || 'AfriWidget';
+
+    const range = getPointRange(generatedDraft.difficulty);
+    els.genPreviewQuestions.textContent = '';
+
+    const letters = ['A', 'B', 'C', 'D'];
+    (generatedDraft.questions || []).forEach((q, qIdx) => {
+      const card = el('div', 'gen-question-card');
+
+      const top = el('div', 'gen-question-top');
+      top.appendChild(el('span', 'gen-q-num', `Question ${qIdx + 1}`));
+
+      const controls = el('div', 'gen-q-controls');
+      const ptsLabel = el('label', 'field-hint', 'Points:');
+      ptsLabel.style.margin = '0';
+      controls.appendChild(ptsLabel);
+
+      const ptsInput = document.createElement('input');
+      ptsInput.type = 'number';
+      ptsInput.className = 'gen-q-pts-input tnum';
+      ptsInput.min = String(range.min);
+      ptsInput.max = String(range.max);
+      ptsInput.value = String(q.pointsValue || range.defaultPoints);
+      ptsInput.setAttribute('aria-label', `Points for question ${qIdx + 1}`);
+      ptsInput.addEventListener('change', () => {
+        let val = Math.floor(Number(ptsInput.value));
+        if (!Number.isFinite(val)) val = range.defaultPoints;
+        if (val < range.min) val = range.min;
+        if (val > range.max) val = range.max;
+        ptsInput.value = String(val);
+        q.pointsValue = val;
+        updateDraftTotals();
+      });
+      controls.appendChild(ptsInput);
+
+      const removeBtn = el('button', 'btn btn-danger-outline btn-sm', 'Remove');
+      removeBtn.type = 'button';
+      removeBtn.disabled = generatedDraft.questions.length <= 1;
+      removeBtn.addEventListener('click', () => {
+        if (generatedDraft.questions.length <= 1) return;
+        generatedDraft.questions.splice(qIdx, 1);
+        renderGeneratedPreview();
+      });
+      controls.appendChild(removeBtn);
+
+      top.appendChild(controls);
+      card.appendChild(top);
+
+      const promptInput = document.createElement('input');
+      promptInput.type = 'text';
+      promptInput.className = 'gen-q-prompt-input';
+      promptInput.maxLength = 240;
+      promptInput.value = q.prompt || '';
+      promptInput.setAttribute('aria-label', `Question ${qIdx + 1} prompt`);
+      promptInput.addEventListener('input', () => {
+        q.prompt = promptInput.value;
+      });
+      card.appendChild(promptInput);
+
+      const optsGrid = el('div', 'gen-options-grid');
+      const optionRows = [];
+      (q.options || []).forEach((optText, optIdx) => {
+        const row = el('div', 'gen-option-row' + (optIdx === q.correctIndex ? ' is-correct' : ''));
+        optionRows.push(row);
+
+        const pickBtn = el('button', 'gen-opt-pick', letters[optIdx] || String(optIdx + 1));
+        pickBtn.type = 'button';
+        pickBtn.title = 'Mark as correct answer';
+        pickBtn.setAttribute('aria-label', `Mark option ${letters[optIdx] || optIdx + 1} as correct`);
+        pickBtn.addEventListener('click', () => {
+          q.correctIndex = optIdx;
+          optionRows.forEach((r, idx) => r.classList.toggle('is-correct', idx === optIdx));
+        });
+        row.appendChild(pickBtn);
+
+        const optInput = document.createElement('input');
+        optInput.type = 'text';
+        optInput.className = 'gen-opt-input';
+        optInput.maxLength = 120;
+        optInput.value = optText || '';
+        optInput.setAttribute('aria-label', `Question ${qIdx + 1} option ${letters[optIdx] || optIdx + 1}`);
+        optInput.addEventListener('input', () => {
+          q.options[optIdx] = optInput.value;
+        });
+        row.appendChild(optInput);
+
+        optsGrid.appendChild(row);
+      });
+      card.appendChild(optsGrid);
+      els.genPreviewQuestions.appendChild(card);
+    });
+
+    updateDraftTotals();
+  }
+
+  function setGeneratorBusy(isBusy, label) {
+    if (els.genGenerateBtn) {
+      els.genGenerateBtn.disabled = isBusy;
+      const span = els.genGenerateBtn.querySelector('span');
+      if (span) span.textContent = isBusy ? (label || 'Generating with Groq...') : 'Generate Quiz with Groq';
+    }
+    if (els.genRegenerateBtn) {
+      els.genRegenerateBtn.disabled = isBusy;
+    }
+  }
+
+  function setPublishBusy(isBusy) {
+    [els.genPublishTopBtn, els.genPublishBottomBtn].forEach((btn) => {
+      if (!btn) return;
+      btn.disabled = isBusy;
+      btn.textContent = isBusy ? 'Posting Quiz...' : 'Post Quiz to Community';
+    });
+    if (els.genDiscardBtn) els.genDiscardBtn.disabled = isBusy;
+  }
+
+  async function runGroqQuizGeneration() {
+    showFeedback(els.genErrorBanner, '');
+    showFeedback(els.genPublishFeedback, '');
+    if (els.genPublishedSuccessCard) els.genPublishedSuccessCard.style.display = 'none';
+
+    const category = els.genCategorySelect.value;
+    const difficulty = genSelectedDifficulty;
+    const range = getPointRange(difficulty);
+    let questionCount = Math.floor(Number(els.genQuestionCountInput.value || 5));
+    let pointsPerQuestion = Math.floor(Number(els.genPointsPerQuestionInput.value || range.defaultPoints));
+    const expiryDays = Number(els.genExpirySelect.value || 7);
+    const topic = String(els.genTopicInput.value || '').trim();
+
+    if (!Number.isInteger(questionCount) || questionCount < 1 || questionCount > 20) {
+      showFeedback(els.genErrorBanner, 'Number of questions must be between 1 and 20.');
+      return;
+    }
+    if (!Number.isInteger(pointsPerQuestion) || pointsPerQuestion < range.min || pointsPerQuestion > range.max) {
+      showFeedback(els.genErrorBanner, `Points per question for ${difficulty} must be between ${range.min} and ${range.max}.`);
+      return;
+    }
+
+    setGeneratorBusy(true, 'Generating with Groq...');
+    try {
+      const res = await apiFetch('/api/community/admin/quizzes/generate', {
+        method: 'POST',
+        body: {
+          category,
+          difficulty,
+          questionCount,
+          pointsPerQuestion,
+          expiryDays,
+          topic
+        }
+      });
+
+      if (!res.ok || !res.data || !res.data.draft) {
+        showFeedback(els.genErrorBanner, (res.data && res.data.error) || 'Failed to generate quiz with Groq.');
+        return;
+      }
+
+      generatedDraft = {
+        ...res.data.draft,
+        creatorName: String(els.genCreatorInput.value || 'AfriWidget').trim() || 'AfriWidget'
+      };
+      generatedModelUsed = res.data.modelUsed || '';
+      renderGeneratedPreview();
+      if (els.genPreviewCard) {
+        els.genPreviewCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } finally {
+      setGeneratorBusy(false);
+    }
+  }
+
+  async function publishGeneratedDraft() {
+    if (!generatedDraft) return;
+    showFeedback(els.genPublishFeedback, '');
+
+    const title = String(els.genPreviewTitleInput.value || '').trim();
+    const description = String(els.genPreviewDescInput.value || '').trim();
+    const creatorName = String(els.genPreviewCreatorInput.value || 'AfriWidget').trim() || 'AfriWidget';
+
+    if (title.length < 4) {
+      showFeedback(els.genPublishFeedback, 'Quiz title must be at least 4 characters long.');
+      return;
+    }
+
+    setPublishBusy(true);
+    try {
+      const res = await apiFetch('/api/community/admin/quizzes', {
+        method: 'POST',
+        body: {
+          title,
+          description,
+          category: generatedDraft.category,
+          difficulty: generatedDraft.difficulty,
+          expiryDays: Number(els.genExpirySelect.value || generatedDraft.expiryDays || 7),
+          creatorName,
+          questions: generatedDraft.questions
+        }
+      });
+
+      if (!res.ok || !res.data || !res.data.quiz) {
+        showFeedback(els.genPublishFeedback, (res.data && res.data.error) || 'Failed to publish quiz.');
+        return;
+      }
+
+      const posted = res.data.quiz;
+      lastPublishedQuizId = posted.quizId;
+      generatedDraft = null;
+      generatedModelUsed = '';
+      renderGeneratedPreview();
+
+      if (els.genPublishedSuccessCard) {
+        els.genPublishedTitle.textContent = posted.title;
+        els.genPublishedMeta.textContent = `${posted.category} · ${posted.difficulty} · ${posted.questionCount} questions · ${posted.pointsReward} total pts · ID: ${posted.quizId}`;
+        els.genPublishedSuccessCard.style.display = 'block';
+      }
+      showFeedback(els.actionFeedback, `Published "${posted.title}" live to AfriWidget Community!`, 'success');
+      clearFeedbackSoon();
+    } finally {
+      setPublishBusy(false);
+    }
+  }
 
   // Auth form handlers
   els.setupForm.addEventListener('submit', async (e) => {
@@ -947,10 +1318,71 @@
   els.closeSidebarBtn.addEventListener('click', () => setMobileDrawerOpen(false));
   els.sidebarBackdrop.addEventListener('click', () => setMobileDrawerOpen(false));
 
+  if (els.overviewAiQuizBtn) els.overviewAiQuizBtn.addEventListener('click', () => switchView('generator'));
+  if (els.quizzesAiGenerateBtn) els.quizzesAiGenerateBtn.addEventListener('click', () => switchView('generator'));
   els.viewAllQuizzesBtn.addEventListener('click', () => switchView('quizzes'));
   els.viewAllCommentsBtn.addEventListener('click', () => switchView('comments'));
   els.overviewManageShardsBtn.addEventListener('click', () => switchView('shards'));
   els.overviewAddShardBtn.addEventListener('click', openShardModal);
+
+  // Generator controls
+  document.querySelectorAll('[data-gen-difficulty]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      genSelectedDifficulty = btn.getAttribute('data-gen-difficulty') || 'Easy';
+      document.querySelectorAll('[data-gen-difficulty]').forEach((b) => b.classList.toggle('active', b === btn));
+      syncGeneratorFormSummary(true);
+    });
+  });
+
+  document.querySelectorAll('[data-gen-count]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cnt = btn.getAttribute('data-gen-count');
+      if (cnt && els.genQuestionCountInput) {
+        els.genQuestionCountInput.value = cnt;
+        syncGeneratorFormSummary(false);
+      }
+    });
+  });
+
+  if (els.genQuestionCountInput) {
+    els.genQuestionCountInput.addEventListener('input', () => syncGeneratorFormSummary(false));
+  }
+  if (els.genPointsPerQuestionInput) {
+    els.genPointsPerQuestionInput.addEventListener('input', () => syncGeneratorFormSummary(false));
+  }
+  if (els.genQuizForm) {
+    els.genQuizForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      runGroqQuizGeneration();
+    });
+  }
+  if (els.genRegenerateBtn) {
+    els.genRegenerateBtn.addEventListener('click', runGroqQuizGeneration);
+  }
+  if (els.genPublishTopBtn) {
+    els.genPublishTopBtn.addEventListener('click', publishGeneratedDraft);
+  }
+  if (els.genPublishBottomBtn) {
+    els.genPublishBottomBtn.addEventListener('click', publishGeneratedDraft);
+  }
+  if (els.genDiscardBtn) {
+    els.genDiscardBtn.addEventListener('click', () => {
+      generatedDraft = null;
+      generatedModelUsed = '';
+      showFeedback(els.genPublishFeedback, '');
+      renderGeneratedPreview();
+    });
+  }
+  if (els.genPublishedInspectBtn) {
+    els.genPublishedInspectBtn.addEventListener('click', () => {
+      if (lastPublishedQuizId) openQuizInspector(lastPublishedQuizId);
+    });
+  }
+  if (els.genPublishedViewAllBtn) {
+    els.genPublishedViewAllBtn.addEventListener('click', () => switchView('quizzes'));
+  }
+
+  syncGeneratorFormSummary(true);
 
   // Refresh & Probe buttons
   els.globalRefreshBtn.addEventListener('click', () => refreshActiveView(currentView === 'shards'));
@@ -1025,6 +1457,11 @@
   els.logoutBtn.addEventListener('click', () => {
     adminToken = '';
     currentView = 'overview';
+    generatedDraft = null;
+    generatedModelUsed = '';
+    lastPublishedQuizId = '';
+    renderGeneratedPreview();
+    if (els.genPublishedSuccessCard) els.genPublishedSuccessCard.style.display = 'none';
     setMobileDrawerOpen(false);
     showFeedback(els.actionFeedback, '');
     showFeedback(els.loginError, '');
