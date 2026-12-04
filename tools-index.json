@@ -24,7 +24,7 @@
     "shortName": "Browse Community Quizzes",
     "description": "Browse and answer free multiple-choice quizzes across Mathematics, Science, General Knowledge, and exam topics posted by learners.",
     "category": "Community",
-    "url": "/community/?view=quizzes",
+    "url": "/community/quizzes/",
     "keywords": [
       "browse quizzes",
       "free practice quizzes",

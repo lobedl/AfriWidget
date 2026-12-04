@@ -3,11 +3,43 @@
   <title>AfriWidget – Recent Tools &amp; Platform Updates</title>
   <subtitle>Latest updates across AfriWidget browser calculators, community quizzes, and live discussions.</subtitle>
   <id>https://afriwidget.com/</id>
-  <updated>2026-12-04T00:48:57Z</updated>
+  <updated>2026-12-04T12:00:00Z</updated>
   <author><name>AfriWidget</name><uri>https://afriwidget.com/about</uri></author>
   <link rel="alternate" type="text/html" href="https://afriwidget.com/" />
   <link rel="self" type="application/atom+xml" href="https://afriwidget.com/feed.xml" />
   <link rel="hub" href="https://pubsubhubbub.appspot.com/" />
+  <entry>
+    <title>Free Online Quizzes &amp; Trivia Challenges – AfriWidget</title>
+    <link rel="alternate" type="text/html" href="https://afriwidget.com/community/quizzes/" />
+    <id>https://afriwidget.com/community/quizzes/</id>
+    <updated>2026-12-04T12:00:00Z</updated>
+    <category term="community" />
+    <summary>Browse and answer free online multiple-choice quizzes across Mathematics, Science, Technology, Business, History, and exam prep on AfriWidget with zero login.</summary>
+  </entry>
+  <entry>
+    <title>AfriWidget Community – Free Online Quizzes &amp; Quiz Maker</title>
+    <link rel="alternate" type="text/html" href="https://afriwidget.com/community/" />
+    <id>https://afriwidget.com/community/</id>
+    <updated>2026-12-04T06:40:49Z</updated>
+    <category term="community" />
+    <summary>Take free online quizzes, post your own quiz challenges, earn points, and climb the live AfriWidget Community leaderboard with zero login or signup.</summary>
+  </entry>
+  <entry>
+    <title>Education Calculators &amp; Academic Tools – AfriWidget</title>
+    <link rel="alternate" type="text/html" href="https://afriwidget.com/education" />
+    <id>https://afriwidget.com/education</id>
+    <updated>2026-12-04T01:36:46Z</updated>
+    <category term="core" />
+    <summary>Access student calculators for GPA, CGPA, WASSCE, JAMB, KCSE, and South African APS. Verify university admission criteria with fast, client-side tools.</summary>
+  </entry>
+  <entry>
+    <title>About AfriWidget | The Story, Purpose and Founder</title>
+    <link rel="alternate" type="text/html" href="https://afriwidget.com/about" />
+    <id>https://afriwidget.com/about</id>
+    <updated>2026-12-04T01:36:46Z</updated>
+    <category term="core" />
+    <summary>Discover AfriWidget, an independent browser-tools platform founded by Ghanaian developer Obed Avorlenu to make practical education and daily tools free.</summary>
+  </entry>
   <entry>
     <title>AfriWidget – Free Online Calculators &amp; Utility Tools</title>
     <link rel="alternate" type="text/html" href="https://afriwidget.com/" />
@@ -25,28 +57,12 @@
     <summary>Explore free business calculators for profit margins, break-even targets, payment processor fees, hourly rates, and client invoices with zero signups.</summary>
   </entry>
   <entry>
-    <title>AfriWidget Community – Free Online Quizzes &amp; Quiz Maker</title>
-    <link rel="alternate" type="text/html" href="https://afriwidget.com/community/" />
-    <id>https://afriwidget.com/community/</id>
-    <updated>2026-12-04T00:48:57Z</updated>
-    <category term="community" />
-    <summary>Take free online quizzes, post your own quiz challenges, earn points, and climb the live AfriWidget Community leaderboard with zero login or signup.</summary>
-  </entry>
-  <entry>
     <title>Free Voice &amp; Text Chat Rooms No Sign Up – AfriWidget</title>
     <link rel="alternate" type="text/html" href="https://afriwidget.com/discussion/" />
     <id>https://afriwidget.com/discussion/</id>
     <updated>2026-12-04T00:48:57Z</updated>
     <category term="discussion" />
     <summary>Join free browser voice and text chat rooms on AfriWidget—a social communication platform to connect, share ideas, and meet people worldwide, not a dating site.</summary>
-  </entry>
-  <entry>
-    <title>Education Calculators &amp; Academic Tools – AfriWidget</title>
-    <link rel="alternate" type="text/html" href="https://afriwidget.com/education" />
-    <id>https://afriwidget.com/education</id>
-    <updated>2026-12-04T00:48:57Z</updated>
-    <category term="core" />
-    <summary>Access student calculators for GPA, CGPA, WASSCE, JAMB, KCSE, and South African APS. Verify university admission criteria with fast, client-side tools.</summary>
   </entry>
   <entry>
     <title>Free Finance &amp; Wealth Calculators – AfriWidget</title>
@@ -79,14 +95,6 @@
     <updated>2026-12-04T00:48:57Z</updated>
     <category term="core" />
     <summary>Explore real-world examples of how students, freelancers, and small business owners across Africa use AfriWidget&apos;s free browser tools for everyday tasks.</summary>
-  </entry>
-  <entry>
-    <title>About AfriWidget | The Story, Purpose and Founder</title>
-    <link rel="alternate" type="text/html" href="https://afriwidget.com/about" />
-    <id>https://afriwidget.com/about</id>
-    <updated>2026-12-04T00:48:57Z</updated>
-    <category term="core" />
-    <summary>Discover AfriWidget, an independent browser-tools platform founded by Ghanaian developer Obed Avorlenu to make practical education and daily tools free.</summary>
   </entry>
   <entry>
     <title>Public Voice &amp; Text Chat Room No Login – AfriWidget</title>
@@ -319,13 +327,5 @@
     <updated>2026-11-29T12:00:00Z</updated>
     <category term="productivity" />
     <summary>Convert metric and imperial units across length, weight, area, volume, temperature, and speed. View instant formulas and complete dimensional breakdowns.</summary>
-  </entry>
-  <entry>
-    <title>WhatsApp Direct Link &amp; QR Code Generator – AfriWidget</title>
-    <link rel="alternate" type="text/html" href="https://afriwidget.com/whatsapp-direct-link-qr-generator" />
-    <id>https://afriwidget.com/whatsapp-direct-link-qr-generator</id>
-    <updated>2026-11-29T12:00:00Z</updated>
-    <category term="business" />
-    <summary>Create click-to-chat WhatsApp direct links with custom pre-filled text. Preview your chat screen and download scannable QR code graphics for print or web.</summary>
   </entry>
 </feed>

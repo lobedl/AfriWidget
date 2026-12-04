@@ -463,6 +463,13 @@
 
   function syncUrlState(viewName, quizId) {
     try {
+      const pageType = document.body ? document.body.getAttribute('data-community-page') : '';
+      if (pageType === 'quizzes' && viewName === 'quizzes' && !quizId) {
+        if (window.location.search) {
+          window.history.replaceState({}, '', window.location.pathname);
+        }
+        return;
+      }
       const url = new URL(window.location.href);
       if (viewName === 'home' && !quizId) {
         url.searchParams.delete('view');
@@ -480,6 +487,18 @@
 
   async function navigateTo(viewName, opts) {
     const options = opts || {};
+    const targetSection = document.getElementById('view-' + viewName);
+    if (!targetSection) {
+      const dest = new URL('/community/', window.location.origin);
+      if (options.quizId) {
+        dest.searchParams.set('quiz', options.quizId);
+      } else if (viewName && viewName !== 'home') {
+        dest.searchParams.set('view', viewName);
+      }
+      window.location.href = dest.pathname + dest.search;
+      return;
+    }
+
     const navSeq = ++activeNavSeq;
     state.view = viewName;
     if (els.headerDrawer) {
@@ -1215,7 +1234,8 @@
     topRow.appendChild(tags);
     card.appendChild(topRow);
 
-    card.appendChild(createEl('h1', 'pq-title', quiz.title));
+    const hasPageH1 = Boolean(document.querySelector('main h1'));
+    card.appendChild(createEl(hasPageH1 ? 'h2' : 'h1', 'pq-title', quiz.title));
     card.appendChild(createEl('p', 'pq-desc', quiz.description));
 
     // Yellow Summary Strip
@@ -1951,12 +1971,6 @@
         navigateTo('post');
       });
     }
-    if (els.viewAllQuizzesBtn) {
-      els.viewAllQuizzesBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        navigateTo('quizzes');
-      });
-    }
 
     document.querySelectorAll('[data-act-tab]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
@@ -1993,6 +2007,21 @@
         state.browseFilters.difficulty = btn.getAttribute('data-filter-diff') || 'All';
         document.querySelectorAll('[data-filter-diff]').forEach((b) => b.classList.toggle('active', b === btn));
         loadBrowseQuizzes();
+      });
+    });
+    document.querySelectorAll('[data-quick-cat]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const cat = btn.getAttribute('data-quick-cat') || 'All';
+        state.browseFilters.category = cat;
+        if (els.quizCategoryFilter) {
+          els.quizCategoryFilter.value = cat;
+        }
+        loadBrowseQuizzes();
+        const targetEl = document.getElementById('view-quizzes');
+        if (targetEl) {
+          window.scrollTo({ top: Math.max(0, targetEl.offsetTop - 16), behavior: 'smooth' });
+        }
       });
     });
 
@@ -2182,8 +2211,9 @@
 
     await loadBootstrap();
 
-    // Respect initial URL ?view=...&quiz=...
+    // Respect initial URL ?view=...&quiz=... or dedicated subpage
     try {
+      const pageType = document.body ? document.body.getAttribute('data-community-page') : '';
       const params = new URLSearchParams(window.location.search);
       const view = params.get('view');
       const quizId = params.get('quiz');
@@ -2191,6 +2221,8 @@
         await navigateTo('quiz', { quizId });
       } else if (view && ['home', 'quizzes', 'post', 'leaderboard', 'activity', 'profile'].includes(view)) {
         await navigateTo(view);
+      } else if (pageType === 'quizzes') {
+        await navigateTo('quizzes', { preserveScroll: true });
       }
     } catch {
       // ignore query parsing errors

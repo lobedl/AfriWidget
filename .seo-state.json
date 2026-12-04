@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-04T00:49:25Z",
+  "updatedAt": "2026-12-04T06:40:49Z",
   "files": {
     "about.html": {
       "url": "https://afriwidget.com/about",
       "category": "core",
       "date": "2026-12-04",
-      "lastmod": "2026-12-04T00:48:57Z",
-      "hash": "01a87cee37cbd722835c"
+      "lastmod": "2026-12-04T01:36:46Z",
+      "hash": "ef81e77f54d148a8b00b"
     },
     "acsee-points-calculator.html": {
       "url": "https://afriwidget.com/acsee-points-calculator",
@@ -160,8 +160,15 @@
       "url": "https://afriwidget.com/community/",
       "category": "community",
       "date": "2026-12-04",
-      "lastmod": "2026-12-04T00:48:57Z",
-      "hash": "71cbedebb7737f5853d3"
+      "lastmod": "2026-12-04T06:40:49Z",
+      "hash": "26c400e211cfe5fd275f"
+    },
+    "community/quizzes/index.html": {
+      "url": "https://afriwidget.com/community/quizzes/",
+      "category": "community",
+      "date": "2026-12-04",
+      "lastmod": "2026-12-04T12:00:00Z",
+      "hash": "302972dbd1f84d8992eb"
     },
     "compound-interest.html": {
       "url": "https://afriwidget.com/compound-interest",
@@ -251,8 +258,8 @@
       "url": "https://afriwidget.com/education",
       "category": "core",
       "date": "2026-12-04",
-      "lastmod": "2026-12-04T00:48:57Z",
-      "hash": "c35451c6cd6d23ca8d55"
+      "lastmod": "2026-12-04T01:36:46Z",
+      "hash": "a167a1206801bca45045"
     },
     "exif-remover.html": {
       "url": "https://afriwidget.com/exif-remover",

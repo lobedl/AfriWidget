@@ -171,6 +171,7 @@ const discussionPageRoutes = [
   { base: '/discussion/rooms', dir: 'discussion/rooms' },
   { base: '/discussion/admin', dir: 'discussion/admin' },
   { base: '/community', dir: 'community' },
+  { base: '/community/quizzes', dir: 'community/quizzes' },
   { base: '/community/admin', dir: 'community/admin' }
 ];
 

@@ -3868,10 +3868,10 @@
           <span>Home</span>
         </button>
         <span class="subnav-divider" aria-hidden="true"></span>
-        <button type="button" class="subnav-tab" data-nav="quizzes">
+        <a href="/community/quizzes/" class="subnav-tab">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
           <span>Quizzes</span>
-        </button>
+        </a>
         <span class="subnav-divider" aria-hidden="true"></span>
         <button type="button" class="subnav-tab" data-nav="leaderboard">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0011 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 003.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
@@ -3994,10 +3994,10 @@
         <!-- Latest Quizzes -->
         <div class="section-head">
           <h2 class="section-title">Latest Quizzes</h2>
-          <button type="button" id="viewAllQuizzesBtn" class="view-all-link">
+          <a href="/community/quizzes/" id="viewAllQuizzesBtn" class="view-all-link">
             <span>View All</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-          </button>
+          </a>
         </div>
 
         <div id="homeQuizzesList" class="quizzes-list">
@@ -4064,6 +4064,7 @@
                     </div>
                   </div>
                   <div class="comm-seo-links">
+                    <a href="/community/quizzes/" class="comm-seo-link">Browse All Quizzes &rarr;</a>
                     <a href="/education" class="comm-seo-link">Education Calculators &rarr;</a>
                     <a href="/discussion/" class="comm-seo-link">Discussion Study Rooms &rarr;</a>
                     <a href="/" class="comm-seo-link">All AfriWidget Tools &rarr;</a>
@@ -4117,7 +4118,7 @@
             <button type="button" class="back-arrow-btn" data-nav="home" aria-label="Back to Home">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
             </button>
-            <h1 class="page-heading">All Quizzes</h1>
+            <h2 class="page-heading">All Quizzes</h2>
           </div>
           <button type="button" class="btn-post-quiz" data-nav="post" style="min-height:42px;padding:8px 16px;font-size:14px;">Post a Quiz +</button>
         </div>
@@ -4165,7 +4166,7 @@
             <button type="button" class="back-arrow-btn" data-nav="home" aria-label="Back to Home">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
             </button>
-            <h1 class="page-heading">Post a Quiz</h1>
+            <h2 class="page-heading">Post a Quiz</h2>
           </div>
         </div>
 
@@ -4261,7 +4262,7 @@
 
       <!-- ==================== VIEW 5: LEADERBOARD ==================== -->
       <section id="view-leaderboard" class="view-section" aria-label="Leaderboard">
-        <h1 class="sr-only">AfriWidget Community Leaderboard</h1>
+        <h2 class="sr-only">AfriWidget Community Leaderboard</h2>
         <div class="lb-shell">
           <div id="myRankSummary" class="lb-summary-card">
             <div class="lb-summary-left">
@@ -4345,7 +4346,7 @@
         <div class="act-shell">
           <div class="act-header">
             <div class="act-header-text">
-              <h1 class="act-title">My Activity</h1>
+              <h2 class="act-title">My Activity</h2>
               <p class="act-subtitle">Review your quiz results, points, and published challenges.</p>
               <div class="act-accent-bar" aria-hidden="true"></div>
             </div>
@@ -4399,7 +4400,7 @@
               <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.42 0-8 2.24-8 5v1.5c0 .55.45 1 1 1h14c.55 0 1-.45 1-1V19c0-2.76-3.58-5-8-5z"/></svg>
             </div>
             <div>
-              <h1 class="prof-title">Your Profile</h1>
+              <h2 class="prof-title">Your Profile</h2>
               <p class="prof-subtitle">Manage your account and keep your progress safe.</p>
               <div class="prof-accent-bar" aria-hidden="true"></div>
             </div>
@@ -4531,6 +4532,7 @@
           <h3>Platform</h3>
           <ul>
             <li><a href="/community/">AfriWidget Community</a></li>
+            <li><a href="/community/quizzes/">Community Quizzes</a></li>
             <li><a href="/discussion/">AfriWidget Discussion</a></li>
             <li><a href="/use-cases">Use Cases</a></li>
             <li><a href="/about">About AfriWidget</a></li>
@@ -4569,10 +4571,10 @@
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
       <span>Home</span>
     </button>
-    <button type="button" class="mobile-tab-btn" data-nav="quizzes">
+    <a href="/community/quizzes/" class="mobile-tab-btn">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0011 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 003.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
       <span>Quizzes</span>
-    </button>
+    </a>
     <button type="button" class="mobile-tab-btn" data-nav="leaderboard">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="12" width="4" height="8" rx="1"/><rect x="10" y="5" width="4" height="15" rx="1"/><rect x="16" y="9" width="4" height="11" rx="1"/></svg>
       <span>Leaderboard</span>
