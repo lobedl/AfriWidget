@@ -431,6 +431,7 @@
       display: flex;
       align-items: center;
       gap: 10px;
+      min-width: 0;
     }
 
     .back-arrow-btn {
@@ -440,6 +441,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
       color: #000000;
       background: var(--aw-white);
       border: 1px solid var(--aw-border);
@@ -450,10 +452,11 @@
     }
 
     .page-heading {
-      font-size: 20px;
+      font-size: 17px;
       font-weight: 900;
       color: #000000;
       letter-spacing: -0.025em;
+      line-height: 1.2;
     }
 
     .btn-post-quiz {
@@ -494,11 +497,57 @@
       }
     }
 
-    .quizzes-lead {
+    .section-title {
+      font-size: 18px;
+      font-weight: 900;
+      color: #000000;
+      letter-spacing: -0.02em;
+    }
+
+    .about-community-card {
+      background: var(--aw-white);
+      border: 1px solid var(--aw-border);
+      border-radius: var(--aw-radius);
+      padding: 20px;
+      margin-top: 24px;
+    }
+
+    .about-expandable-details {
+      width: 100%;
+    }
+
+    .about-expandable-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .read-more-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 44px;
+      background: var(--aw-white);
+      border: 1px solid var(--aw-yellow);
+      border-radius: 10px;
       font-size: 14px;
-      color: var(--aw-muted);
-      line-height: 1.55;
-      margin-bottom: 14px;
+      font-weight: 800;
+      color: var(--aw-navy);
+      cursor: pointer;
+      transition: background 0.15s ease;
+      list-style: none;
+    }
+
+    .read-more-btn:hover {
+      background: var(--aw-yellow-soft);
+    }
+
+    .read-more-btn svg {
+      transition: transform 0.15s ease;
+    }
+
+    .about-expandable-details[open] .read-more-btn svg {
+      transform: rotate(180deg);
     }
 
     .filter-panel {
@@ -1448,12 +1497,10 @@
             <a href="/community/" class="back-arrow-btn" aria-label="Back to Community Home">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
             </a>
-            <h1 class="page-heading">All Quizzes</h1>
+            <h1 class="page-heading">Free Online Quizzes &amp; Trivia</h1>
           </div>
           <a href="/community/?view=post" class="btn-post-quiz">Post a Quiz +</a>
         </div>
-
-        <p class="quizzes-lead">Explore free multiple-choice quizzes across academic subjects, general knowledge, technology, and business—play immediately with zero login or signup.</p>
 
         <div class="filter-panel">
           <div class="filter-row">
@@ -1492,108 +1539,122 @@
           <div class="empty-state">Loading community quizzes...</div>
         </div>
 
-        <!-- INDEXABLE TOPIC DIRECTORY & SCORING GUIDE -->
-        <section class="comm-seo-section" aria-label="Community Quiz Topics and Guide">
-          <div class="comm-seo-card">
-            <div class="comm-seo-kicker">Browse by Subject</div>
-            <h2 class="comm-seo-heading">Quiz Categories on AfriWidget Community</h2>
-            <p class="comm-seo-copy">Select any subject below to filter practice quizzes instantly. Whether you are preparing for WASSCE, JAMB UTME, KCSE, university coursework, or sharpening general trivia skills, every quiz grades immediately with zero signup.</p>
-            <div class="quiz-topic-grid">
-              <button type="button" class="quiz-topic-btn" data-quick-cat="General Knowledge">
-                <div class="quiz-topic-name">General Knowledge</div>
-                <div class="quiz-topic-desc">World facts, culture, logic puzzles, and everyday trivia.</div>
-              </button>
-              <button type="button" class="quiz-topic-btn" data-quick-cat="Mathematics">
-                <div class="quiz-topic-name">Mathematics</div>
-                <div class="quiz-topic-desc">Algebra, geometry, ratios, calculus, and exam drills.</div>
-              </button>
-              <button type="button" class="quiz-topic-btn" data-quick-cat="Science">
-                <div class="quiz-topic-name">Science</div>
-                <div class="quiz-topic-desc">Physics, chemistry, biology, and lab concepts.</div>
-              </button>
-              <button type="button" class="quiz-topic-btn" data-quick-cat="Technology">
-                <div class="quiz-topic-name">Technology</div>
-                <div class="quiz-topic-desc">Programming, web development, networking, and AI.</div>
-              </button>
-              <button type="button" class="quiz-topic-btn" data-quick-cat="History & Geography">
-                <div class="quiz-topic-name">History &amp; Geography</div>
-                <div class="quiz-topic-desc">African and world history, capitals, and civics.</div>
-              </button>
-              <button type="button" class="quiz-topic-btn" data-quick-cat="Business & Finance">
-                <div class="quiz-topic-name">Business &amp; Finance</div>
-                <div class="quiz-topic-desc">Accounting, investing, economics, and entrepreneurship.</div>
-              </button>
-              <button type="button" class="quiz-topic-btn" data-quick-cat="Health & Wellness">
-                <div class="quiz-topic-name">Health &amp; Wellness</div>
-                <div class="quiz-topic-desc">Anatomy, nutrition, public health, and fitness facts.</div>
-              </button>
-              <button type="button" class="quiz-topic-btn" data-quick-cat="Language & Literature">
-                <div class="quiz-topic-name">Language &amp; Literature</div>
-                <div class="quiz-topic-desc">Grammar, vocabulary, comprehension, and classic texts.</div>
-              </button>
-              <button type="button" class="quiz-topic-btn" data-quick-cat="Current Affairs">
-                <div class="quiz-topic-name">Current Affairs</div>
-                <div class="quiz-topic-desc">Contemporary events, global institutions, and policy.</div>
-              </button>
-            </div>
-            <div class="comm-seo-grid">
-              <div class="comm-seo-step">
-                <div class="comm-seo-step-title">Easy Quizzes (1–3 pts / Q)</div>
-                <p class="comm-seo-step-desc">Foundational questions worth 1 to 3 points each. Great for warm-ups and quick study checks.</p>
-              </div>
-              <div class="comm-seo-step">
-                <div class="comm-seo-step-title">Medium Quizzes (3–6 pts / Q)</div>
-                <p class="comm-seo-step-desc">Applied questions worth 3 to 6 points each—balancing accuracy and speed on the leaderboard.</p>
-              </div>
-              <div class="comm-seo-step">
-                <div class="comm-seo-step-title">Hard Quizzes (6–10 pts / Q)</div>
-                <p class="comm-seo-step-desc">Challenging problems worth 6 to 10 points each. Wrong answers deduct 1 point per question.</p>
-              </div>
-            </div>
-            <div class="comm-seo-links">
-              <a href="/community/" class="comm-seo-link">Community Home &rarr;</a>
-              <a href="/community/?view=post" class="comm-seo-link">Post a Quiz Challenge &rarr;</a>
-              <a href="/community/?view=leaderboard" class="comm-seo-link">Live Leaderboard &rarr;</a>
-              <a href="/education" class="comm-seo-link">Education Calculators &rarr;</a>
-              <a href="/discussion/" class="comm-seo-link">Discussion Study Rooms &rarr;</a>
-            </div>
-          </div>
+        <!-- About AfriWidget Community Quizzes (Collapsible like Homepage) -->
+        <div class="about-community-card">
+          <h2 class="section-title" style="margin-bottom:6px;">About Community Quizzes</h2>
+          <p style="font-size:14px;color:var(--aw-muted);line-height:1.55;margin-bottom:14px;">
+            Explore free multiple-choice quizzes across academic subjects, general knowledge, technology, and business—play immediately with zero login or signup.
+          </p>
+          <details class="about-expandable-details">
+            <summary class="read-more-btn">
+              <span>Read More</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </summary>
+            <div class="about-expandable-content" style="margin-top:14px;">
+              <section class="comm-seo-section" style="margin-top:0;" aria-label="Community Quiz Topics and Guide">
+                <div class="comm-seo-card" style="border:none;padding:0;background:transparent;">
+                  <div class="comm-seo-kicker">Browse by Subject</div>
+                  <h2 class="comm-seo-heading" style="font-size:17px;">Quiz Categories on AfriWidget Community</h2>
+                  <p class="comm-seo-copy">Select any subject below to filter practice quizzes instantly. Whether you are preparing for WASSCE, JAMB UTME, KCSE, university coursework, or sharpening general trivia skills, every quiz grades immediately with zero signup.</p>
+                  <div class="quiz-topic-grid">
+                    <button type="button" class="quiz-topic-btn" data-quick-cat="General Knowledge">
+                      <div class="quiz-topic-name">General Knowledge</div>
+                      <div class="quiz-topic-desc">World facts, culture, logic puzzles, and everyday trivia.</div>
+                    </button>
+                    <button type="button" class="quiz-topic-btn" data-quick-cat="Mathematics">
+                      <div class="quiz-topic-name">Mathematics</div>
+                      <div class="quiz-topic-desc">Algebra, geometry, ratios, calculus, and exam drills.</div>
+                    </button>
+                    <button type="button" class="quiz-topic-btn" data-quick-cat="Science">
+                      <div class="quiz-topic-name">Science</div>
+                      <div class="quiz-topic-desc">Physics, chemistry, biology, and lab concepts.</div>
+                    </button>
+                    <button type="button" class="quiz-topic-btn" data-quick-cat="Technology">
+                      <div class="quiz-topic-name">Technology</div>
+                      <div class="quiz-topic-desc">Programming, web development, networking, and AI.</div>
+                    </button>
+                    <button type="button" class="quiz-topic-btn" data-quick-cat="History & Geography">
+                      <div class="quiz-topic-name">History &amp; Geography</div>
+                      <div class="quiz-topic-desc">African and world history, capitals, and civics.</div>
+                    </button>
+                    <button type="button" class="quiz-topic-btn" data-quick-cat="Business & Finance">
+                      <div class="quiz-topic-name">Business &amp; Finance</div>
+                      <div class="quiz-topic-desc">Accounting, investing, economics, and entrepreneurship.</div>
+                    </button>
+                    <button type="button" class="quiz-topic-btn" data-quick-cat="Health & Wellness">
+                      <div class="quiz-topic-name">Health &amp; Wellness</div>
+                      <div class="quiz-topic-desc">Anatomy, nutrition, public health, and fitness facts.</div>
+                    </button>
+                    <button type="button" class="quiz-topic-btn" data-quick-cat="Language & Literature">
+                      <div class="quiz-topic-name">Language &amp; Literature</div>
+                      <div class="quiz-topic-desc">Grammar, vocabulary, comprehension, and classic texts.</div>
+                    </button>
+                    <button type="button" class="quiz-topic-btn" data-quick-cat="Current Affairs">
+                      <div class="quiz-topic-name">Current Affairs</div>
+                      <div class="quiz-topic-desc">Contemporary events, global institutions, and policy.</div>
+                    </button>
+                  </div>
+                  <div class="comm-seo-grid">
+                    <div class="comm-seo-step">
+                      <div class="comm-seo-step-title">Easy Quizzes (1–3 pts / Q)</div>
+                      <p class="comm-seo-step-desc">Foundational questions worth 1 to 3 points each. Great for warm-ups and quick study checks.</p>
+                    </div>
+                    <div class="comm-seo-step">
+                      <div class="comm-seo-step-title">Medium Quizzes (3–6 pts / Q)</div>
+                      <p class="comm-seo-step-desc">Applied questions worth 3 to 6 points each—balancing accuracy and speed on the leaderboard.</p>
+                    </div>
+                    <div class="comm-seo-step">
+                      <div class="comm-seo-step-title">Hard Quizzes (6–10 pts / Q)</div>
+                      <p class="comm-seo-step-desc">Challenging problems worth 6 to 10 points each. Wrong answers deduct 1 point per question.</p>
+                    </div>
+                  </div>
+                  <div class="comm-seo-links">
+                    <a href="/community/" class="comm-seo-link">Community Home &rarr;</a>
+                    <a href="/community/?view=post" class="comm-seo-link">Post a Quiz Challenge &rarr;</a>
+                    <a href="/community/?view=leaderboard" class="comm-seo-link">Live Leaderboard &rarr;</a>
+                    <a href="/education" class="comm-seo-link">Education Calculators &rarr;</a>
+                    <a href="/discussion/" class="comm-seo-link">Discussion Study Rooms &rarr;</a>
+                  </div>
+                </div>
 
-          <div class="comm-seo-card">
-            <div class="comm-seo-kicker">Common Questions</div>
-            <h2 class="comm-seo-heading">Frequently Asked Questions</h2>
-            <div class="comm-faq-list">
-              <details class="comm-faq-item">
-                <summary class="comm-faq-summary">
-                  <span>Are all quizzes on AfriWidget Community free to take?</span>
-                  <svg class="comm-faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-                </summary>
-                <div class="comm-faq-body">Yes. Every quiz on AfriWidget Community is 100% free to browse and answer with zero registration, email address, or subscription required.</div>
-              </details>
-              <details class="comm-faq-item">
-                <summary class="comm-faq-summary">
-                  <span>How are quiz points and difficulty levels scored?</span>
-                  <svg class="comm-faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-                </summary>
-                <div class="comm-faq-body">Easy questions award 1 to 3 points each, Medium questions award 3 to 6 points each, and Hard questions award 6 to 10 points each. Every incorrect answer deducts 1 point to reward careful accuracy.</div>
-              </details>
-              <details class="comm-faq-item">
-                <summary class="comm-faq-summary">
-                  <span>What quiz categories are available to practice?</span>
-                  <svg class="comm-faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-                </summary>
-                <div class="comm-faq-body">You can filter quizzes across General Knowledge, Mathematics, Science, Technology, History &amp; Geography, Business &amp; Finance, Health &amp; Wellness, Language &amp; Literature, and Current Affairs.</div>
-              </details>
-              <details class="comm-faq-item">
-                <summary class="comm-faq-summary">
-                  <span>Can I publish my own quiz for other learners to try?</span>
-                  <svg class="comm-faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-                </summary>
-                <div class="comm-faq-body">Yes. Click Post a Quiz to build a custom multiple-choice challenge with up to 20 questions, set your points per question within the difficulty range, and share the live link.</div>
-              </details>
+                <div class="comm-seo-card" style="border:none;padding:0;background:transparent;">
+                  <div class="comm-seo-kicker">Common Questions</div>
+                  <h2 class="comm-seo-heading" style="font-size:17px;">Frequently Asked Questions</h2>
+                  <div class="comm-faq-list">
+                    <details class="comm-faq-item">
+                      <summary class="comm-faq-summary">
+                        <span>Are all quizzes on AfriWidget Community free to take?</span>
+                        <svg class="comm-faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                      </summary>
+                      <div class="comm-faq-body">Yes. Every quiz on AfriWidget Community is 100% free to browse and answer with zero registration, email address, or subscription required.</div>
+                    </details>
+                    <details class="comm-faq-item">
+                      <summary class="comm-faq-summary">
+                        <span>How are quiz points and difficulty levels scored?</span>
+                        <svg class="comm-faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                      </summary>
+                      <div class="comm-faq-body">Easy questions award 1 to 3 points each, Medium questions award 3 to 6 points each, and Hard questions award 6 to 10 points each. Every incorrect answer deducts 1 point to reward careful accuracy.</div>
+                    </details>
+                    <details class="comm-faq-item">
+                      <summary class="comm-faq-summary">
+                        <span>What quiz categories are available to practice?</span>
+                        <svg class="comm-faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                      </summary>
+                      <div class="comm-faq-body">You can filter quizzes across General Knowledge, Mathematics, Science, Technology, History &amp; Geography, Business &amp; Finance, Health &amp; Wellness, Language &amp; Literature, and Current Affairs.</div>
+                    </details>
+                    <details class="comm-faq-item">
+                      <summary class="comm-faq-summary">
+                        <span>Can I publish my own quiz for other learners to try?</span>
+                        <svg class="comm-faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                      </summary>
+                      <div class="comm-faq-body">Yes. Click Post a Quiz to build a custom multiple-choice challenge with up to 20 questions, set your points per question within the difficulty range, and share the live link.</div>
+                    </details>
+                  </div>
+                </div>
+              </section>
             </div>
-          </div>
-        </section>
+          </details>
+        </div>
       </section>
     </div>
   </main>

@@ -3,26 +3,26 @@
   <title>AfriWidget – Recent Tools &amp; Platform Updates</title>
   <subtitle>Latest updates across AfriWidget browser calculators, community quizzes, and live discussions.</subtitle>
   <id>https://afriwidget.com/</id>
-  <updated>2026-12-04T12:00:00Z</updated>
+  <updated>2026-12-04T07:13:03Z</updated>
   <author><name>AfriWidget</name><uri>https://afriwidget.com/about</uri></author>
   <link rel="alternate" type="text/html" href="https://afriwidget.com/" />
   <link rel="self" type="application/atom+xml" href="https://afriwidget.com/feed.xml" />
   <link rel="hub" href="https://pubsubhubbub.appspot.com/" />
   <entry>
-    <title>Free Online Quizzes &amp; Trivia Challenges – AfriWidget</title>
-    <link rel="alternate" type="text/html" href="https://afriwidget.com/community/quizzes/" />
-    <id>https://afriwidget.com/community/quizzes/</id>
-    <updated>2026-12-04T12:00:00Z</updated>
-    <category term="community" />
-    <summary>Browse and answer free online multiple-choice quizzes across Mathematics, Science, Technology, Business, History, and exam prep on AfriWidget with zero login.</summary>
-  </entry>
-  <entry>
     <title>AfriWidget Community – Free Online Quizzes &amp; Quiz Maker</title>
     <link rel="alternate" type="text/html" href="https://afriwidget.com/community/" />
     <id>https://afriwidget.com/community/</id>
-    <updated>2026-12-04T06:40:49Z</updated>
+    <updated>2026-12-04T07:13:03Z</updated>
     <category term="community" />
     <summary>Take free online quizzes, post your own quiz challenges, earn points, and climb the live AfriWidget Community leaderboard with zero login or signup.</summary>
+  </entry>
+  <entry>
+    <title>Free Online Quizzes &amp; Trivia Challenges – AfriWidget</title>
+    <link rel="alternate" type="text/html" href="https://afriwidget.com/community/quizzes/" />
+    <id>https://afriwidget.com/community/quizzes/</id>
+    <updated>2026-12-04T07:13:03Z</updated>
+    <category term="community" />
+    <summary>Browse and answer free online multiple-choice quizzes across Mathematics, Science, Technology, Business, History, and exam prep on AfriWidget with zero login.</summary>
   </entry>
   <entry>
     <title>Education Calculators &amp; Academic Tools – AfriWidget</title>

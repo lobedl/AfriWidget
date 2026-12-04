@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-04T06:40:49Z",
+  "updatedAt": "2026-12-04T07:13:03Z",
   "files": {
     "about.html": {
       "url": "https://afriwidget.com/about",
@@ -160,15 +160,15 @@
       "url": "https://afriwidget.com/community/",
       "category": "community",
       "date": "2026-12-04",
-      "lastmod": "2026-12-04T06:40:49Z",
-      "hash": "26c400e211cfe5fd275f"
+      "lastmod": "2026-12-04T07:13:03Z",
+      "hash": "b7ed2b6db0e9cc10d53c"
     },
     "community/quizzes/index.html": {
       "url": "https://afriwidget.com/community/quizzes/",
       "category": "community",
       "date": "2026-12-04",
-      "lastmod": "2026-12-04T12:00:00Z",
-      "hash": "302972dbd1f84d8992eb"
+      "lastmod": "2026-12-04T07:13:03Z",
+      "hash": "44b9cf5f85fc3b471b56"
     },
     "compound-interest.html": {
       "url": "https://afriwidget.com/compound-interest",
