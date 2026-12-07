@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 480" width="880" height="480" role="img" aria-labelledby="kuccps-title kuccps-desc">
+  <title id="kuccps-title">KUCCPS Weighted Cluster Points Formula Step-by-Step Diagram</title>
+  <desc id="kuccps-desc">Diagram showing the official KUCCPS weighted cluster points square root formula with r/R, t/T, and worked example yielding 40.37 out of 48 points.</desc>
+  <rect width="880" height="480" rx="16" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <rect x="0" y="0" width="880" height="72" rx="16" fill="#0B1F3A"/>
+  <rect x="0" y="56" width="880" height="16" fill="#0B1F3A"/>
+  <rect x="28" y="19" width="8" height="34" rx="3" fill="#FFD500"/>
+  <text x="48" y="36" fill="#FFFFFF" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="20" font-weight="800">Official KUCCPS Weighted Cluster Points (WCP) Formula</text>
+  <text x="48" y="56" fill="#CBD5E1" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12.5" font-weight="500">How Kenyan universities scale your 4 cluster subjects and 7-subject aggregate into a 48-point rank</text>
+
+  <!-- Central Formula Banner -->
+  <rect x="40" y="96" width="800" height="86" rx="12" fill="#FFFBEB" stroke="#FFD500" stroke-width="2"/>
+  <text x="440" y="136" text-anchor="middle" fill="#0B1F3A" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="26" font-weight="800">WCP = √ [ ( r / R ) × ( t / T ) ] × 48</text>
+  <text x="440" y="164" text-anchor="middle" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="600">Where A = 12, A- = 11, B+ = 10, B = 9, B- = 8, C+ = 7 (Maximum R = 48, Maximum T = 84)</text>
+
+  <!-- 4 Variables Explained -->
+  <g transform="translate(40, 204)">
+    <rect width="188" height="126" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <circle cx="28" cy="28" r="14" fill="#0B1F3A"/>
+    <text x="28" y="33" text-anchor="middle" fill="#FFD500" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="14" font-weight="800">r</text>
+    <text x="52" y="33" fill="#0B1F3A" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13.5" font-weight="800">Your 4 Cluster Pts</text>
+    <text x="16" y="62" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12">Sum of your 4 specific</text>
+    <text x="16" y="79" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12">degree cluster subjects.</text>
+    <text x="16" y="108" fill="#0B1F3A" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12.5" font-weight="800">Example: r = 42 / 48</text>
+  </g>
+
+  <g transform="translate(244, 204)">
+    <rect width="188" height="126" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <circle cx="28" cy="28" r="14" fill="#0B1F3A"/>
+    <text x="28" y="33" text-anchor="middle" fill="#FFD500" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="14" font-weight="800">R</text>
+    <text x="52" y="33" fill="#0B1F3A" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13.5" font-weight="800">Max Cluster Score</text>
+    <text x="16" y="62" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12">Highest possible points</text>
+    <text x="16" y="79" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12">in those 4 subjects (4×12).</text>
+    <text x="16" y="108" fill="#0B1F3A" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12.5" font-weight="800">Constant: R = 48</text>
+  </g>
+
+  <g transform="translate(448, 204)">
+    <rect width="188" height="126" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <circle cx="28" cy="28" r="14" fill="#0B1F3A"/>
+    <text x="28" y="33" text-anchor="middle" fill="#FFD500" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="14" font-weight="800">t</text>
+    <text x="52" y="33" fill="#0B1F3A" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13.5" font-weight="800">Your 7-Subj Total</text>
+    <text x="16" y="62" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12">Aggregate points across</text>
+    <text x="16" y="79" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12">your best 7 KCSE subjects.</text>
+    <text x="16" y="108" fill="#0B1F3A" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12.5" font-weight="800">Example: t = 68 / 84</text>
+  </g>
+
+  <g transform="translate(652, 204)">
+    <rect width="188" height="126" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <circle cx="28" cy="28" r="14" fill="#0B1F3A"/>
+    <text x="28" y="33" text-anchor="middle" fill="#FFD500" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="14" font-weight="800">T</text>
+    <text x="52" y="33" fill="#0B1F3A" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13.5" font-weight="800">Max Overall Points</text>
+    <text x="16" y="62" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12">Maximum 7-subject KCSE</text>
+    <text x="16" y="79" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12">grade score (7 × 12 pts).</text>
+    <text x="16" y="108" fill="#0B1F3A" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12.5" font-weight="800">Constant: T = 84</text>
+  </g>
+
+  <!-- Worked Result Bar -->
+  <rect x="40" y="352" width="800" height="86" rx="12" fill="#0B1F3A"/>
+  <text x="64" y="384" fill="#FFD500" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="800">WORKED EXAMPLE</text>
+  <text x="64" y="414" fill="#FFFFFF" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="17" font-weight="700">√ ( (42 / 48) × (68 / 84) ) × 48  =  √(0.875 × 0.8095) × 48  =  40.37 Points</text>
+  <rect x="708" y="370" width="112" height="50" rx="8" fill="#16A34A"/>
+  <text x="764" y="393" text-anchor="middle" fill="#FFFFFF" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11" font-weight="700">FINAL WCP</text>
+  <text x="764" y="413" text-anchor="middle" fill="#FFFFFF" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="16" font-weight="800">40.37 / 48</text>
+
+  <text x="440" y="464" text-anchor="middle" fill="#64748B" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11" font-weight="600">Verify your exact course cluster ratio with the AfriWidget KUCCPS Cluster Points Calculator</text>
+</svg>

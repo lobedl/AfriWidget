@@ -2,7 +2,7 @@
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <sitemap>
     <loc>https://afriwidget.com/sitemap-core.xml</loc>
-    <lastmod>2026-12-04T01:36:46Z</lastmod>
+    <lastmod>2026-12-07T00:38:19Z</lastmod>
   </sitemap>
   <sitemap>
     <loc>https://afriwidget.com/sitemap-education.xml</loc>
@@ -26,10 +26,14 @@
   </sitemap>
   <sitemap>
     <loc>https://afriwidget.com/sitemap-community.xml</loc>
-    <lastmod>2026-12-04T07:13:03Z</lastmod>
+    <lastmod>2026-12-07T00:38:19Z</lastmod>
   </sitemap>
   <sitemap>
     <loc>https://afriwidget.com/sitemap-discussion.xml</loc>
     <lastmod>2026-12-04T00:48:57Z</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://afriwidget.com/sitemap-blog.xml</loc>
+    <lastmod>2026-12-06T12:00:00Z</lastmod>
   </sitemap>
 </sitemapindex>

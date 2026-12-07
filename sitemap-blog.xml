@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AfriWidget Educational Guides & Blog (3 URLs) -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://afriwidget.com/blog/</loc>
+    <lastmod>2026-12-06T12:00:00Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/blog/african-university-admissions-checklist-students.jpg</image:loc>
+      <image:title>African University Admission Cut-Off Guide — WASSCE, JAMB, KCSE &amp; APS</image:title>
+      <image:caption>Three African university applicants reviewing printed WASSCE, JAMB, and KCSE admission checklists on campus</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/obed-avorlenu-founder.jpg</image:loc>
+      <image:title>Obed Avorlenu, Founder of AfriWidget</image:title>
+      <image:caption>Obed Avorlenu, Founder of AfriWidget</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/blog/university-student-calculating-gpa-library.jpg</image:loc>
+      <image:title>How to Calculate University GPA &amp; CGPA for First-Class Honours</image:title>
+      <image:caption>University undergraduate student computing semester GPA and cumulative CGPA targets in a quiet oak library</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://afriwidget.com/blog/how-to-calculate-gpa-cgpa-first-class-honours/</loc>
+    <lastmod>2026-12-06T12:00:00Z</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/obed-avorlenu-founder.jpg</image:loc>
+      <image:title>Obed Avorlenu, Founder of AfriWidget</image:title>
+      <image:caption>Obed Avorlenu, Founder of AfriWidget</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/blog/university-student-calculating-gpa-library.jpg</image:loc>
+      <image:title>University Student Computing GPA and CGPA Targets</image:title>
+      <image:caption>Undergraduate university student analyzing semester grades, course credit units, and CGPA goals on a laptop in an oak library</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/blog/gpa-calculation-notebook-calculator-textbooks.jpg</image:loc>
+      <image:title>Credit-Hour Quality Points Notebook &amp; Calculator</image:title>
+      <image:caption>Open ruled spiral notebook beside a scientific calculator and university textbooks showing credit-hour GPA calculations</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/blog/gpa-4-vs-5-honours-scale-chart.svg</image:loc>
+      <image:title>University Honours Classification Scales Compared</image:title>
+      <image:caption>Visual table comparing First Class, Second Class Upper, Second Class Lower, and Third Class ranges across 5.0 CGPA, 4.0 GPA, CWA percentage, and German grades</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/blog/credit-hour-weighting-cgpa-recovery-diagram.svg</image:loc>
+      <image:title>Credit-Hour Impact &amp; CGPA Recovery Math Diagram</image:title>
+      <image:caption>Diagram showing how a 4-credit core course generates double the quality points of a 2-credit elective plus worked 3.20-to-3.60 CGPA recovery math</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/blog/students-reviewing-course-credits-study-hall.jpg</image:loc>
+      <image:title>Collaborative Course Credit &amp; Honours Review</image:title>
+      <image:caption>Two university students collaborating over printed semester syllabi and laptops inside a modern glass study hall</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://afriwidget.com/blog/wassce-jamb-kcse-university-admission-guide/</loc>
+    <lastmod>2026-12-06T12:00:00Z</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/obed-avorlenu-founder.jpg</image:loc>
+      <image:title>Obed Avorlenu, Founder of AfriWidget</image:title>
+      <image:caption>Obed Avorlenu, Founder of AfriWidget</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/blog/african-university-admissions-checklist-students.jpg</image:loc>
+      <image:title>African University Admissions Planning Checklist</image:title>
+      <image:caption>Three African university students reviewing printed admission checklists and degree requirements on a sunny campus bench</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/blog/wassce-jamb-kcse-aps-comparison-chart.svg</image:loc>
+      <image:title>WASSCE, JAMB UTME, KCSE KUCCPS &amp; South African APS Comparison Chart</image:title>
+      <image:caption>Comparison chart of WASSCE 6-to-36 aggregate, JAMB UTME 50/30/20 composite, KUCCPS 48-point weighted cluster score, and South African 42-point APS</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/blog/wassce-jamb-exam-preparation-desk.jpg</image:loc>
+      <image:title>WASSCE &amp; JAMB Past Paper Preparation</image:title>
+      <image:caption>West African secondary school student solving WASSCE and JAMB quantitative questions with a scientific calculator at a sunlit wooden desk</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/blog/kuccps-weighted-cluster-formula-diagram.svg</image:loc>
+      <image:title>KUCCPS Weighted Cluster Points Formula Worked Diagram</image:title>
+      <image:caption>Diagram illustrating the official KUCCPS weighted cluster points square root formula WCP = sqrt((r/R) x (t/T)) x 48 with a worked 40.37 score</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/blog/campus-orientation-admitted-freshmen.jpg</image:loc>
+      <image:title>University Orientation Week for Newly Admitted Freshmen</image:title>
+      <image:caption>Admitted African university freshmen holding folders walking past red-brick university faculty buildings during orientation week</image:caption>
+    </image:image>
+  </url>
+</urlset>

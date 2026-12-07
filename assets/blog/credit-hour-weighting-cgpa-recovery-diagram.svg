@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 480" width="880" height="480" role="img" aria-labelledby="recovery-title recovery-desc">
+  <title id="recovery-title">Credit-Hour Weighting &amp; CGPA Recovery Projection Diagram</title>
+  <desc id="recovery-desc">Diagram demonstrating why a 4-credit core course carries double the quality point weight of a 2-credit elective, plus the exact recovery math for raising a 3.20 CGPA toward 3.60 First Class Honours.</desc>
+  <rect width="880" height="480" rx="16" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <rect x="0" y="0" width="880" height="72" rx="16" fill="#0B1F3A"/>
+  <rect x="0" y="56" width="880" height="16" fill="#0B1F3A"/>
+  <rect x="28" y="19" width="8" height="34" rx="3" fill="#FFD500"/>
+  <text x="48" y="36" fill="#FFFFFF" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="20" font-weight="800">Why Credit Hours Drive CGPA Recovery Speed</text>
+  <text x="48" y="56" fill="#CBD5E1" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12.5" font-weight="500">Quality Points = Grade Point × Credit Units · Focus study hours where credit weight is highest</text>
+
+  <!-- Left Panel: Credit Weight Visual -->
+  <g transform="translate(28, 96)">
+    <rect width="400" height="342" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="20" y="32" fill="#0B1F3A" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="15" font-weight="800">1. Credit Weight Impact (4.0 Scale)</text>
+    <text x="20" y="52" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12">Same grade A (4.0), vastly different Quality Points:</text>
+
+    <!-- 4-credit bar -->
+    <text x="20" y="92" fill="#0B1F3A" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="700">4-Credit Core Course (Grade A = 4.0)</text>
+    <rect x="20" y="102" width="356" height="28" rx="6" fill="#0B1F3A"/>
+    <text x="34" y="121" fill="#FFD500" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="800">16.0 Quality Points (2× Impact)</text>
+
+    <!-- 3-credit bar -->
+    <text x="20" y="160" fill="#0B1F3A" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="700">3-Credit Major Course (Grade A = 4.0)</text>
+    <rect x="20" y="170" width="267" height="28" rx="6" fill="#334155"/>
+    <text x="34" y="189" fill="#FFFFFF" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="700">12.0 Quality Points</text>
+
+    <!-- 2-credit bar -->
+    <text x="20" y="228" fill="#0B1F3A" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="700">2-Credit Elective (Grade A = 4.0)</text>
+    <rect x="20" y="238" width="178" height="28" rx="6" fill="#FFD500"/>
+    <text x="34" y="257" fill="#0B1F3A" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="800">8.0 Quality Points</text>
+
+    <line x1="20" y1="286" x2="380" y2="286" stroke="#E2E8F0"/>
+    <text x="20" y="308" fill="#0B1F3A" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12" font-weight="700">Rule of Thumb:</text>
+    <text x="20" y="326" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12">Dropping from A to C in a 4-credit course costs 6.0 pts!</text>
+  </g>
+
+  <!-- Right Panel: Recovery Math -->
+  <g transform="translate(452, 96)">
+    <rect width="400" height="342" rx="12" fill="#FFFBEB" stroke="#FFD500" stroke-width="1.8"/>
+    <text x="20" y="32" fill="#0B1F3A" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="15" font-weight="800">2. Raising a 3.20 CGPA to 3.60 (First Class)</text>
+    <text x="20" y="52" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12">Formula: Target GPA = [(Goal × TotalCr) − CurrentQP] / RemCr</text>
+
+    <rect x="20" y="72" width="360" height="68" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <text x="34" y="96" fill="#64748B" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5" font-weight="700">CURRENT STANDING (YEAR 1 · 30 CREDITS)</text>
+    <text x="34" y="122" fill="#0B1F3A" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="15" font-weight="800">3.20 CGPA × 30 Credits = 96.0 Quality Points</text>
+
+    <rect x="20" y="154" width="360" height="78" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <text x="34" y="178" fill="#64748B" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5" font-weight="700">GRADUATION GOAL (120 TOTAL CREDITS · 90 LEFT)</text>
+    <text x="34" y="202" fill="#0B1F3A" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="15" font-weight="800">3.60 Goal × 120 Credits = 432.0 Quality Points</text>
+    <text x="34" y="222" fill="#166534" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12" font-weight="700">Points Still Needed: 432.0 − 96.0 = 336.0 QP</text>
+
+    <rect x="20" y="248" width="360" height="74" rx="10" fill="#0B1F3A"/>
+    <text x="34" y="274" fill="#FFD500" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5" font-weight="800">REQUIRED AVERAGE OVER REMAINING 90 CREDITS</text>
+    <text x="34" y="304" fill="#FFFFFF" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="19" font-weight="800">336.0 / 90 = 3.73 Semester GPA</text>
+  </g>
+
+  <text x="440" y="464" text-anchor="middle" fill="#64748B" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11" font-weight="600">Model your exact semester targets using the AfriWidget Tertiary GPA &amp; CGPA Calculator</text>
+</svg>

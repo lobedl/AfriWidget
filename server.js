@@ -172,7 +172,10 @@ const discussionPageRoutes = [
   { base: '/discussion/admin', dir: 'discussion/admin' },
   { base: '/community', dir: 'community' },
   { base: '/community/quizzes', dir: 'community/quizzes' },
-  { base: '/community/admin', dir: 'community/admin' }
+  { base: '/community/admin', dir: 'community/admin' },
+  { base: '/blog', dir: 'blog' },
+  { base: '/blog/wassce-jamb-kcse-university-admission-guide', dir: 'blog/wassce-jamb-kcse-university-admission-guide' },
+  { base: '/blog/how-to-calculate-gpa-cgpa-first-class-honours', dir: 'blog/how-to-calculate-gpa-cgpa-first-class-honours' }
 ];
 
 for (const route of discussionPageRoutes) {

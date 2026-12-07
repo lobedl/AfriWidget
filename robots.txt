@@ -25,3 +25,4 @@ Sitemap: https://afriwidget.com/sitemap-health.xml
 Sitemap: https://afriwidget.com/sitemap-productivity.xml
 Sitemap: https://afriwidget.com/sitemap-community.xml
 Sitemap: https://afriwidget.com/sitemap-discussion.xml
+Sitemap: https://afriwidget.com/sitemap-blog.xml

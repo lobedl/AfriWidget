@@ -3,16 +3,24 @@
   <title>AfriWidget – Recent Tools &amp; Platform Updates</title>
   <subtitle>Latest updates across AfriWidget browser calculators, community quizzes, and live discussions.</subtitle>
   <id>https://afriwidget.com/</id>
-  <updated>2026-12-04T07:13:03Z</updated>
+  <updated>2026-12-07T00:38:19Z</updated>
   <author><name>AfriWidget</name><uri>https://afriwidget.com/about</uri></author>
   <link rel="alternate" type="text/html" href="https://afriwidget.com/" />
   <link rel="self" type="application/atom+xml" href="https://afriwidget.com/feed.xml" />
   <link rel="hub" href="https://pubsubhubbub.appspot.com/" />
   <entry>
+    <title>AfriWidget – Free Online Calculators &amp; Utility Tools</title>
+    <link rel="alternate" type="text/html" href="https://afriwidget.com/" />
+    <id>https://afriwidget.com/</id>
+    <updated>2026-12-07T00:38:19Z</updated>
+    <category term="core" />
+    <summary>AfriWidget provides 120+ free browser calculators and tools for education, finance, health, productivity, and business—fast, private math.</summary>
+  </entry>
+  <entry>
     <title>AfriWidget Community – Free Online Quizzes &amp; Quiz Maker</title>
     <link rel="alternate" type="text/html" href="https://afriwidget.com/community/" />
     <id>https://afriwidget.com/community/</id>
-    <updated>2026-12-04T07:13:03Z</updated>
+    <updated>2026-12-07T00:38:19Z</updated>
     <category term="community" />
     <summary>Take free online quizzes, post your own quiz challenges, earn points, and climb the live AfriWidget Community leaderboard with zero login or signup.</summary>
   </entry>
@@ -20,7 +28,7 @@
     <title>Free Online Quizzes &amp; Trivia Challenges – AfriWidget</title>
     <link rel="alternate" type="text/html" href="https://afriwidget.com/community/quizzes/" />
     <id>https://afriwidget.com/community/quizzes/</id>
-    <updated>2026-12-04T07:13:03Z</updated>
+    <updated>2026-12-07T00:38:19Z</updated>
     <category term="community" />
     <summary>Browse and answer free online multiple-choice quizzes across Mathematics, Science, Technology, Business, History, and exam prep on AfriWidget with zero login.</summary>
   </entry>
@@ -28,7 +36,7 @@
     <title>Education Calculators &amp; Academic Tools – AfriWidget</title>
     <link rel="alternate" type="text/html" href="https://afriwidget.com/education" />
     <id>https://afriwidget.com/education</id>
-    <updated>2026-12-04T01:36:46Z</updated>
+    <updated>2026-12-07T00:38:19Z</updated>
     <category term="core" />
     <summary>Access student calculators for GPA, CGPA, WASSCE, JAMB, KCSE, and South African APS. Verify university admission criteria with fast, client-side tools.</summary>
   </entry>
@@ -36,17 +44,33 @@
     <title>About AfriWidget | The Story, Purpose and Founder</title>
     <link rel="alternate" type="text/html" href="https://afriwidget.com/about" />
     <id>https://afriwidget.com/about</id>
-    <updated>2026-12-04T01:36:46Z</updated>
+    <updated>2026-12-07T00:38:19Z</updated>
     <category term="core" />
     <summary>Discover AfriWidget, an independent browser-tools platform founded by Ghanaian developer Obed Avorlenu to make practical education and daily tools free.</summary>
   </entry>
   <entry>
-    <title>AfriWidget – Free Online Calculators &amp; Utility Tools</title>
-    <link rel="alternate" type="text/html" href="https://afriwidget.com/" />
-    <id>https://afriwidget.com/</id>
-    <updated>2026-12-04T00:48:57Z</updated>
-    <category term="core" />
-    <summary>AfriWidget provides 120+ free browser calculators and tools for education, finance, health, productivity, and business—fast, private math.</summary>
+    <title>AfriWidget Blog – Academic Guides &amp; Exam Insights</title>
+    <link rel="alternate" type="text/html" href="https://afriwidget.com/blog/" />
+    <id>https://afriwidget.com/blog/</id>
+    <updated>2026-12-06T12:00:00Z</updated>
+    <category term="blog" />
+    <summary>Explore AfriWidget editorial guides on WASSCE aggregates, JAMB UTME cut-offs, KCSE KUCCPS cluster points, APS, and university GPA calculations.</summary>
+  </entry>
+  <entry>
+    <title>How to Calculate GPA &amp; CGPA for First-Class Honours</title>
+    <link rel="alternate" type="text/html" href="https://afriwidget.com/blog/how-to-calculate-gpa-cgpa-first-class-honours/" />
+    <id>https://afriwidget.com/blog/how-to-calculate-gpa-cgpa-first-class-honours/</id>
+    <updated>2026-12-06T12:00:00Z</updated>
+    <category term="blog" />
+    <summary>Learn how to calculate university GPA and CGPA across 4.0, 5.0, CWA, and Bavarian scales with credit-hour recovery math for First-Class Honours.</summary>
+  </entry>
+  <entry>
+    <title>WASSCE, JAMB, KCSE &amp; APS Admission Cut-Off Guide</title>
+    <link rel="alternate" type="text/html" href="https://afriwidget.com/blog/wassce-jamb-kcse-university-admission-guide/" />
+    <id>https://afriwidget.com/blog/wassce-jamb-kcse-university-admission-guide/</id>
+    <updated>2026-12-06T12:00:00Z</updated>
+    <category term="blog" />
+    <summary>Master WASSCE aggregates, JAMB UTME 50/30/20 screening, KUCCPS weighted cluster points, and South African APS with worked formulas and examples.</summary>
   </entry>
   <entry>
     <title>Free Business &amp; Freelance Calculators – AfriWidget</title>
@@ -303,29 +327,5 @@
     <updated>2026-11-29T12:00:00Z</updated>
     <category term="productivity" />
     <summary>Generate optimized robots.txt directives for search engines and AI web scrapers like GPTBot and ClaudeBot. Add sitemap links and custom allow rules.</summary>
-  </entry>
-  <entry>
-    <title>SEO Meta Tag Generator &amp; SERP Preview – AfriWidget</title>
-    <link rel="alternate" type="text/html" href="https://afriwidget.com/seo-meta-generator" />
-    <id>https://afriwidget.com/seo-meta-generator</id>
-    <updated>2026-11-29T12:00:00Z</updated>
-    <category term="education" />
-    <summary>Generate optimized HTML meta tags, OpenGraph data, and Twitter cards with real-time SERP previews. Copy clean, search-ready markup directly to clipboard.</summary>
-  </entry>
-  <entry>
-    <title>Text Case Converter – Title, Camel &amp; Slug – AfriWidget</title>
-    <link rel="alternate" type="text/html" href="https://afriwidget.com/text-case-converter-cleanup" />
-    <id>https://afriwidget.com/text-case-converter-cleanup</id>
-    <updated>2026-11-29T12:00:00Z</updated>
-    <category term="productivity" />
-    <summary>Convert text to UPPERCASE, lowercase, Title Case, camelCase, snake_case, and URL slugs. Strip unwanted whitespace, duplicate lines, and messy formatting.</summary>
-  </entry>
-  <entry>
-    <title>Unit Converter – Metric &amp; Imperial Units – AfriWidget</title>
-    <link rel="alternate" type="text/html" href="https://afriwidget.com/unit-converter" />
-    <id>https://afriwidget.com/unit-converter</id>
-    <updated>2026-11-29T12:00:00Z</updated>
-    <category term="productivity" />
-    <summary>Convert metric and imperial units across length, weight, area, volume, temperature, and speed. View instant formulas and complete dimensional breakdowns.</summary>
   </entry>
 </feed>

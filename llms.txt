@@ -159,6 +159,11 @@ AfriWidget Community provides free, no-login interactive quizzes, a multi-questi
 - [Post a Quiz Challenge](https://afriwidget.com/community/?view=post): Free browser quiz maker for creating multi-question quizzes with configurable difficulty levels, categories, and point values without creating an account.
 - [Community Leaderboard](https://afriwidget.com/community/?view=leaderboard): Live rankings of quiz takers and creators earning points across AfriWidget Community.
 
+## AfriWidget Educational Blog & Study Guides
+- [AfriWidget Blog](https://afriwidget.com/blog/): Research-backed editorial briefings explaining regional university admissions formulas, honours GPA scales, and study planning alongside AfriWidget calculators.
+- [WASSCE, JAMB UTME, KCSE & APS Admission Cut-Off Guide](https://afriwidget.com/blog/wassce-jamb-kcse-university-admission-guide/): Step-by-step comparison of WASSCE 6-subject aggregates, JAMB UTME 50/30/20 screening math, KUCCPS weighted cluster square-root formula, and South African NSC APS points.
+- [How to Calculate University GPA & CGPA for First-Class Honours](https://afriwidget.com/blog/how-to-calculate-gpa-cgpa-first-class-honours/): Credit-hour weighting, honours cut-offs across 4.0, 5.0 (NUC/NCHE), and CWA (%) systems, CGPA recovery projections, and Modified Bavarian international conversions.
+
 ## Core Platform & Category Hubs
 - [AfriWidget Homepage](https://afriwidget.com/): Primary portal with instant multi-criteria search, recent tool memory, and category shelves across 120+ calculators.
 - [Education Category Hub](https://afriwidget.com/education): Complete directory of African and international school admission, grading, and scholarship calculators.

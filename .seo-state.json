@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-04T07:13:03Z",
+  "updatedAt": "2026-12-07T00:38:19Z",
   "files": {
     "about.html": {
       "url": "https://afriwidget.com/about",
       "category": "core",
-      "date": "2026-12-04",
-      "lastmod": "2026-12-04T01:36:46Z",
-      "hash": "ef81e77f54d148a8b00b"
+      "date": "2026-12-07",
+      "lastmod": "2026-12-07T00:38:19Z",
+      "hash": "2600c994cc1723748e6d"
     },
     "acsee-points-calculator.html": {
       "url": "https://afriwidget.com/acsee-points-calculator",
@@ -93,6 +93,27 @@
       "lastmod": "2026-11-26T12:00:00Z",
       "hash": "f8c672dd5c4fd15f2b7d"
     },
+    "blog/how-to-calculate-gpa-cgpa-first-class-honours/index.html": {
+      "url": "https://afriwidget.com/blog/how-to-calculate-gpa-cgpa-first-class-honours/",
+      "category": "blog",
+      "date": "2026-12-06",
+      "lastmod": "2026-12-06T12:00:00Z",
+      "hash": "7efd2fdb52a68ac90347"
+    },
+    "blog/index.html": {
+      "url": "https://afriwidget.com/blog/",
+      "category": "blog",
+      "date": "2026-12-06",
+      "lastmod": "2026-12-06T12:00:00Z",
+      "hash": "1e55a206c5712fc7de21"
+    },
+    "blog/wassce-jamb-kcse-university-admission-guide/index.html": {
+      "url": "https://afriwidget.com/blog/wassce-jamb-kcse-university-admission-guide/",
+      "category": "blog",
+      "date": "2026-12-06",
+      "lastmod": "2026-12-06T12:00:00Z",
+      "hash": "31487ed329df874edea1"
+    },
     "bmi-calculator.html": {
       "url": "https://afriwidget.com/bmi-calculator",
       "category": "health",
@@ -159,16 +180,16 @@
     "community/index.html": {
       "url": "https://afriwidget.com/community/",
       "category": "community",
-      "date": "2026-12-04",
-      "lastmod": "2026-12-04T07:13:03Z",
-      "hash": "b7ed2b6db0e9cc10d53c"
+      "date": "2026-12-07",
+      "lastmod": "2026-12-07T00:38:19Z",
+      "hash": "e7138da1a7b21d7bd5dd"
     },
     "community/quizzes/index.html": {
       "url": "https://afriwidget.com/community/quizzes/",
       "category": "community",
-      "date": "2026-12-04",
-      "lastmod": "2026-12-04T07:13:03Z",
-      "hash": "44b9cf5f85fc3b471b56"
+      "date": "2026-12-07",
+      "lastmod": "2026-12-07T00:38:19Z",
+      "hash": "a2ffd5c6b66b31abdff6"
     },
     "compound-interest.html": {
       "url": "https://afriwidget.com/compound-interest",
@@ -257,9 +278,9 @@
     "education.html": {
       "url": "https://afriwidget.com/education",
       "category": "core",
-      "date": "2026-12-04",
-      "lastmod": "2026-12-04T01:36:46Z",
-      "hash": "a167a1206801bca45045"
+      "date": "2026-12-07",
+      "lastmod": "2026-12-07T00:38:19Z",
+      "hash": "f20546238a2077506ccc"
     },
     "exif-remover.html": {
       "url": "https://afriwidget.com/exif-remover",
@@ -404,9 +425,9 @@
     "index.html": {
       "url": "https://afriwidget.com/",
       "category": "core",
-      "date": "2026-12-04",
-      "lastmod": "2026-12-04T00:48:57Z",
-      "hash": "07c64f5252fd2633ea8e"
+      "date": "2026-12-07",
+      "lastmod": "2026-12-07T00:38:19Z",
+      "hash": "05ddce12c18b8a2deb85"
     },
     "invoice-receipt-generator.html": {
       "url": "https://afriwidget.com/invoice-receipt-generator",
