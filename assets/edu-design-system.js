@@ -18,31 +18,45 @@
     share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>'
   };
 
+  function isDe() {
+    return typeof document !== 'undefined' && /^de\b/i.test(document.documentElement.lang || '');
+  }
+
   var DISCUSSION_LINKS = [
     {
       href: '/community/',
       label: 'Community Quizzes',
+      labelDe: 'Community-Quizze',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>'
     },
     {
       href: '/discussion/random-connect/',
       label: 'Try Random Connect',
+      labelDe: 'Random Connect testen',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>'
     },
     {
       href: '/discussion/public-room/',
       label: 'Join Public Room',
+      labelDe: 'Öffentlichen Raum betreten',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
     },
     {
       href: '/discussion/rooms/',
       label: 'Create Room',
+      labelDe: 'Raum erstellen',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>'
     }
   ];
 
   function inferResultBadgeLabel() {
     var path = (window.location.pathname || '').toLowerCase();
+    var de = isDe();
+    if (de) {
+      if (path.indexOf('abitur') !== -1) return 'Abitur-Ergebnis';
+      if (path.indexOf('notenrechner') !== -1 || path.indexOf('gpa') !== -1 || path.indexOf('converter') !== -1) return 'Notenumrechnung';
+      return 'Rechenergebnis';
+    }
     var map = [
       ['wassce-aggregate', 'WASSCE Result'],
       ['wassce', 'WASSCE Result'],
@@ -92,8 +106,8 @@
 
   function formatStatusTone(text) {
     var t = String(text || '').toLowerCase();
-    if (/fail|ineligible|unqualified|not eligible|does not meet|missing/.test(t)) return 'is-caution';
-    if (/first class|distinction|excellent|top|strongly|eligible|qualified|above|meets|competitive/.test(t)) return 'is-strong';
+    if (/fail|ineligible|unqualified|not eligible|does not meet|missing|nicht bestanden|mangelhaft|ungenügend|nicht zulässig|verfehlt/.test(t)) return 'is-caution';
+    if (/first class|distinction|excellent|top|strongly|eligible|qualified|above|meets|competitive|sehr gut|gut\b|bestanden|erfüllt|wettbewerbsfähig|spitzenbereich/.test(t)) return 'is-strong';
     return '';
   }
 
@@ -173,7 +187,7 @@
           for (var c = 0; c < cards.length; c++) {
             var lblEl = cards[c].querySelector('.stat-label');
             var lblText = lblEl ? lblEl.textContent.trim() : '';
-            if (/^(grade band|band|classification|status|eligibility|degree status|admission tier|cutoff comparison|tier|qualification tier|standing|class of degree|honours|progression status)$/i.test(lblText)) {
+            if (/^(grade band|band|classification|status|eligibility|degree status|admission tier|cutoff comparison|tier|qualification tier|standing|class of degree|honours|progression status|notenstufe|bestehensstatus|einordnung|bewertung)$/i.test(lblText)) {
               candidateCard = cards[c];
               break;
             }
@@ -227,7 +241,7 @@
         breakdownCol.className = 'edu-breakdown-col';
         var h3 = document.createElement('h3');
         h3.className = 'edu-breakdown-heading';
-        h3.textContent = 'Result Breakdown';
+        h3.textContent = isDe() ? 'Ergebnisaufschlüsselung' : 'Result Breakdown';
         breakdownCol.appendChild(h3);
         head.appendChild(breakdownCol);
       }
@@ -316,31 +330,49 @@
   }
 
   function synthesizeKeyInsight(summary) {
+    var de = isDe();
     if (summary && summary.subjectInsight) {
       return summary.subjectInsight;
     }
     if (summary && summary.strongest && summary.weakest && summary.strongest.name !== summary.weakest.name) {
+      if (de) {
+        return summary.strongest.name + ' (' + summary.strongest.score + ') ist aktuell Ihr stärkster Bereich, während ' +
+          summary.weakest.name + ' (' + summary.weakest.score + ') das größte Verbesserungspotenzial bietet.';
+      }
       return summary.strongest.name + ' (' + summary.strongest.score + ') is currently your strongest subject, while ' +
         summary.weakest.name + ' (' + summary.weakest.score + ') has the most room for improvement.';
     }
     if (summary && summary.higherIsBetter === false) {
-      return 'A lower aggregate opens more competitive university options. Focusing on your weakest score can bring your total down quickly.';
+      return de
+        ? 'Ein niedrigerer Gesamtwert nach deutschem Notenschema erweitert Ihre Auswahl bei zulassungsbeschränkten Studiengängen. Verbesserungen im schwächsten Teilbereich wirken sich direkt positiv aus.'
+        : 'A lower aggregate opens more competitive university options. Focusing on your weakest score can bring your total down quickly.';
     }
     if (summary && summary.higherIsBetter === true) {
-      return 'Strengthening your lower-scoring components is the fastest way to lift your overall result and unlock more options.';
+      return de
+        ? 'Die gezielte Stärkung schwächerer Teilbereiche hebt das Gesamtergebnis am schnellsten an.'
+        : 'Strengthening your lower-scoring components is the fastest way to lift your overall result and unlock more options.';
     }
-    return 'Review your component breakdown above to spot the highest-impact areas to strengthen next.';
+    return de
+      ? 'Prüfen Sie Ihre oben dargestellten Teilwerte, um gezielt Verbesserungspotenziale zu erkennen.'
+      : 'Review your component breakdown above to spot the highest-impact areas to strengthen next.';
   }
 
   function polishDonationCard(card) {
     if (!card) return;
+    var de = isDe();
+    var titleEl = card.querySelector('.afri-donation-title');
+    if (de && titleEl) {
+      titleEl.textContent = 'AfriWidget kostenlos & unabhängig halten';
+    }
     var desc = card.querySelector('.afri-donation-desc');
     if (desc && !card.getAttribute('data-edu-polished')) {
-      desc.textContent = 'Your support helps us maintain and improve AfriWidget for everyone.';
+      desc.textContent = de
+        ? 'Ihre Unterstützung hilft uns, AfriWidget kostenlos, werbefrei nutzbar und aktuell zu halten.'
+        : 'Your support helps us maintain and improve AfriWidget for everyone.';
     }
     var submitBtn = card.querySelector('.pp-VXH3B6743NDVE');
     if (submitBtn && submitBtn.tagName === 'INPUT') {
-      submitBtn.value = 'Donate / Contribute';
+      submitBtn.value = de ? 'Unterstützen / Spenden' : 'Donate / Contribute';
     }
     card.setAttribute('data-edu-polished', 'true');
   }
@@ -349,6 +381,7 @@
     if (isSyncing) return;
     if (!document.body || !document.body.classList.contains('edu-ds')) return;
 
+    var de = isDe();
     var donationOutside = document.getElementById('afriDonationCard');
     polishDonationCard(donationOutside);
 
@@ -362,7 +395,7 @@
       if (!backBar) {
         backBar = document.createElement('div');
         backBar.className = 'edu-back-bar';
-        backBar.innerHTML = '<button type="button" class="edu-back-btn">' + SVG_BACK + '<span>Back to Calculator</span></button>';
+        backBar.innerHTML = '<button type="button" class="edu-back-btn">' + SVG_BACK + '<span>' + (de ? 'Zurück zum Rechner' : 'Back to Calculator') + '</span></button>';
         backBar.querySelector('button').addEventListener('click', function () {
           var panel = document.querySelector('.calc-panel') || document.querySelector('form');
           if (panel && typeof panel.scrollIntoView === 'function') {
@@ -469,11 +502,11 @@
         if (!summaryCard) {
           summaryCard = document.createElement('section');
           summaryCard.className = 'edu-summary-card';
-          summaryCard.setAttribute('aria-label', 'Performance Summary');
+          summaryCard.setAttribute('aria-label', de ? 'Leistungsübersicht' : 'Performance Summary');
           summaryCard.innerHTML =
             '<div class="edu-summary-grid">' +
               '<div class="edu-summary-copy">' +
-                '<h3 class="edu-section-heading">Performance Summary</h3>' +
+                '<h3 class="edu-section-heading">' + (de ? 'Leistungsübersicht' : 'Performance Summary') + '</h3>' +
                 '<div class="edu-summary-body"></div>' +
               '</div>' +
             '</div>';
@@ -498,18 +531,18 @@
       if (!analysisCard) {
         analysisCard = document.createElement('section');
         analysisCard.className = 'edu-analysis-card';
-        analysisCard.setAttribute('aria-label', 'Subject Performance and Key Insight');
+        analysisCard.setAttribute('aria-label', de ? 'Fächerleistung und zentrale Erkenntnis' : 'Subject Performance and Key Insight');
         analysisCard.innerHTML =
           '<div class="edu-analysis-grid">' +
             '<div class="edu-subject-col" hidden>' +
-              '<h3 class="edu-section-heading"><span class="edu-heading-icon">' + SVG_BARS + '</span><span>Subject Performance</span></h3>' +
+              '<h3 class="edu-section-heading"><span class="edu-heading-icon">' + SVG_BARS + '</span><span>' + (de ? 'Fächerleistung' : 'Subject Performance') + '</span></h3>' +
               '<div class="edu-subject-chart-slot"></div>' +
             '</div>' +
             '<div class="edu-insight-col">' +
               '<div class="edu-insight-box">' +
                 '<div class="edu-insight-head">' +
                   '<span class="edu-insight-icon">' + SVG_BULB + '</span>' +
-                  '<h3 class="edu-insight-title">Key Insight</h3>' +
+                  '<h3 class="edu-insight-title">' + (de ? 'Zentrale Erkenntnis' : 'Key Insight') + '</h3>' +
                 '</div>' +
                 '<p class="edu-insight-text"></p>' +
                 '<div class="edu-insight-meta" hidden></div>' +
@@ -554,10 +587,10 @@
       if (hasStrongWeak) {
         insightMetaEl.innerHTML = '';
         var sSpan = document.createElement('span');
-        sSpan.innerHTML = '<strong>Strongest:</strong> ';
+        sSpan.innerHTML = '<strong>' + (de ? 'Stärkste Leistung:' : 'Strongest:') + '</strong> ';
         sSpan.appendChild(document.createTextNode(summary.strongest.name + (summary.strongest.score ? ' (' + summary.strongest.score + ')' : '')));
         var wSpan = document.createElement('span');
-        wSpan.innerHTML = '<strong>Focus Area:</strong> ';
+        wSpan.innerHTML = '<strong>' + (de ? 'Fokusbereich:' : 'Focus Area:') + '</strong> ';
         wSpan.appendChild(document.createTextNode(summary.weakest.name + (summary.weakest.score ? ' (' + summary.weakest.score + ')' : '')));
         insightMetaEl.appendChild(sSpan);
         insightMetaEl.appendChild(wSpan);
@@ -582,9 +615,9 @@
       if (!nextCard) {
         nextCard = document.createElement('section');
         nextCard.className = 'edu-next-steps-card';
-        nextCard.setAttribute('aria-label', 'Your Next Steps');
+        nextCard.setAttribute('aria-label', de ? 'Ihre nächsten Schritte' : 'Your Next Steps');
         nextCard.innerHTML =
-          '<h3 class="edu-section-heading"><span class="edu-heading-icon">' + SVG_BOLT + '</span><span>Your Next Steps</span></h3>' +
+          '<h3 class="edu-section-heading"><span class="edu-heading-icon">' + SVG_BOLT + '</span><span>' + (de ? 'Ihre nächsten Schritte' : 'Your Next Steps') + '</span></h3>' +
           '<div class="edu-steps-grid"></div>';
       }
 
@@ -596,8 +629,8 @@
         actions.push({
           id: 'eduStepProgress',
           icon: STEP_ICONS.progress,
-          title: 'Track Your Progress',
-          sub: 'View past results and trends.',
+          title: de ? 'Verlauf verfolgen' : 'Track Your Progress',
+          sub: de ? 'Frühere Ergebnisse und Trends ansehen.' : 'View past results and trends.',
           target: historyBtn
         });
       }
@@ -605,8 +638,8 @@
       actions.push({
         id: 'eduStepCommunity',
         icon: STEP_ICONS.community,
-        title: 'Practice Community Quizzes',
-        sub: 'Test your knowledge & earn points.',
+        title: de ? 'Community-Quizze üben' : 'Practice Community Quizzes',
+        sub: de ? 'Wissen testen & Punkte sammeln.' : 'Test your knowledge & earn points.',
         href: '/community/?view=quizzes'
       });
 
@@ -615,8 +648,8 @@
         actions.push({
           id: 'eduStepCompare',
           icon: STEP_ICONS.compare,
-          title: 'Compare Results',
-          sub: 'See how you stack up.',
+          title: de ? 'Ergebnisse vergleichen' : 'Compare Results',
+          sub: de ? 'Leistungen direkt vergleichen.' : 'See how you stack up.',
           target: compareBtn
         });
       }
@@ -626,8 +659,8 @@
         actions.push({
           id: 'eduStepShare',
           icon: STEP_ICONS.share,
-          title: 'Save or Share',
-          sub: 'Keep a copy or share your result.',
+          title: de ? 'Speichern oder teilen' : 'Save or Share',
+          sub: de ? 'Ergebnis sichern oder per Link teilen.' : 'Keep a copy or share your result.',
           target: shareModalBtn
         });
       }
@@ -675,13 +708,13 @@
       if (!discNav) {
         discNav = document.createElement('nav');
         discNav.className = 'edu-disc-links';
-        discNav.setAttribute('aria-label', 'Community Discussions');
+        discNav.setAttribute('aria-label', de ? 'Community & Diskussionen' : 'Community Discussions');
         discNav.innerHTML = DISCUSSION_LINKS.map(function (item) {
           return (
             '<a href="' + item.href + '" class="edu-disc-link">' +
               '<span class="edu-disc-left">' +
                 '<span class="edu-disc-icon">' + item.icon + '</span>' +
-                '<span class="edu-disc-label">' + item.label + '</span>' +
+                '<span class="edu-disc-label">' + (de ? item.labelDe : item.label) + '</span>' +
               '</span>' +
               SVG_CHEVRON +
             '</a>'

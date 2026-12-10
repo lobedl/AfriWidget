@@ -26,9 +26,17 @@
     }
   }
 
+  function isDeLang() {
+    return typeof document !== 'undefined' && /^de\b/i.test(document.documentElement.lang || '');
+  }
+
   function getPageSlug() {
-    var path = window.location.pathname.split('/').pop().replace(/\.html$/, '') || '';
-    return path.toLowerCase();
+    var path = window.location.pathname.replace(/\/+$/, '').split('/').pop().replace(/\.html$/, '') || '';
+    path = path.toLowerCase();
+    if (isDeLang() && (path === 'germany-gpa-converter' || path === 'germany-abitur-grade-calculator')) {
+      return 'de/' + path;
+    }
+    return path;
   }
 
   function cleanSubjectLabel(raw) {
@@ -2570,9 +2578,9 @@
       unit: 'Abiturnote',
       extract: function () {
         var headlineEl = document.getElementById('headline');
-        if (!headlineEl || headlineEl.textContent.trim() === 'Fail' || headlineEl.textContent.trim() === '—') return null;
+        if (!headlineEl || headlineEl.textContent.trim() === 'Fail' || headlineEl.textContent.trim() === 'Nicht bestanden' || headlineEl.textContent.trim() === '—') return null;
 
-        var val = parseFloat(headlineEl.textContent.trim().replace(/[^0-9.]/g, ''));
+        var val = parseFloat(headlineEl.textContent.trim().replace(',', '.').replace(/[^0-9.]/g, ''));
         if (isNaN(val)) return null;
 
         var statTotal = document.getElementById('statTotal');
@@ -2632,6 +2640,76 @@
       }
     },
 
+    // 39b. Abiturrechner (Deutsch)
+    'de/germany-abitur-grade-calculator': {
+      id: 'de-abiturrechner',
+      title: 'Abiturrechner (KMK)',
+      higherIsBetter: false,
+      unit: 'Note',
+      extract: function () {
+        var headlineEl = document.getElementById('headline');
+        if (!headlineEl || headlineEl.textContent.trim() === 'Nicht bestanden' || headlineEl.textContent.trim() === 'Fail' || headlineEl.textContent.trim() === '—') return null;
+
+        var val = parseFloat(headlineEl.textContent.trim().replace(',', '.').replace(/[^0-9.]/g, ''));
+        if (isNaN(val)) return null;
+
+        var statTotal = document.getElementById('statTotal');
+        var ptsStr = statTotal && statTotal.textContent !== '—' ? statTotal.textContent.trim() + ' Pkt.' : '';
+
+        var subjects = [];
+        var pFields = [
+          { id: 'p1Grade', name: 'P1 (schriftl.)' },
+          { id: 'p2Grade', name: 'P2 (schriftl.)' },
+          { id: 'p3Grade', name: 'P3 (schriftl.)' },
+          { id: 'p4Grade', name: 'P4 (mündl.)' }
+        ];
+
+        pFields.forEach(function (f) {
+          var el = document.getElementById(f.id);
+          var pts = el ? parseFloat(el.value) : NaN;
+          if (!isNaN(pts) && pts >= 0 && pts <= 15) {
+            subjects.push({
+              name: f.name,
+              grade: pts + ' Pkt.',
+              raw: pts,
+              norm: Math.max(0.12, pts / 15.0),
+              display: pts + ' / 15'
+            });
+          }
+        });
+
+        var lkEl = document.getElementById('compLkAverage');
+        if (lkEl && !isNaN(parseFloat(lkEl.value))) {
+          var lkPts = parseFloat(lkEl.value);
+          subjects.unshift({
+            name: 'LK-Kurse',
+            grade: lkPts.toFixed(1).replace('.', ',') + ' Pkt.',
+            raw: lkPts,
+            norm: Math.max(0.12, lkPts / 15.0),
+            display: lkPts.toFixed(1).replace('.', ',') + ' / 15'
+          });
+        }
+
+        var gkEl = document.getElementById('compGkAverage');
+        if (gkEl && !isNaN(parseFloat(gkEl.value))) {
+          var gkPts = parseFloat(gkEl.value);
+          subjects.unshift({
+            name: 'GK-Kurse',
+            grade: gkPts.toFixed(1).replace('.', ',') + ' Pkt.',
+            raw: gkPts,
+            norm: Math.max(0.12, gkPts / 15.0),
+            display: gkPts.toFixed(1).replace('.', ',') + ' / 15'
+          });
+        }
+
+        return {
+          value: val,
+          displayValue: 'Note ' + val.toFixed(1).replace('.', ',') + (ptsStr ? ' (' + ptsStr + ')' : ''),
+          subjects: subjects
+        };
+      }
+    },
+
     // 40. Germany GPA Converter (Bavarian Formula)
     'germany-gpa-converter': {
       id: 'germany-gpa-converter',
@@ -2640,7 +2718,7 @@
       unit: 'German Grade',
       extract: function () {
         var gEl = document.getElementById('germanGrade');
-        var val = gEl ? parseFloat(gEl.textContent.trim().replace(/[^0-9.]/g, '')) : NaN;
+        var val = gEl ? parseFloat(gEl.textContent.trim().replace(',', '.').replace(/[^0-9.]/g, '')) : NaN;
         if (isNaN(val)) return null;
 
         var ratingEl = document.getElementById('germanRating');
@@ -2684,6 +2762,63 @@
         return {
           value: val,
           displayValue: val.toFixed(1) + ' (' + (rText || 'German Grade') + ')',
+          subjects: subjects
+        };
+      }
+    },
+
+    // 40b. Notenrechner Bayerische Formel (Deutsch)
+    'de/germany-gpa-converter': {
+      id: 'de-notenrechner',
+      title: 'Notenrechner – Bayerische Formel',
+      higherIsBetter: false,
+      unit: 'Note',
+      extract: function () {
+        var gEl = document.getElementById('germanGrade');
+        var val = gEl ? parseFloat(gEl.textContent.trim().replace(',', '.').replace(/[^0-9.]/g, '')) : NaN;
+        if (isNaN(val)) return null;
+
+        var ratingEl = document.getElementById('germanRating');
+        var rText = ratingEl ? ratingEl.textContent.split('•')[0].trim() : '';
+
+        var inputNd = document.getElementById('inputNd');
+        var inputNmax = document.getElementById('inputNmax');
+        var inVal = inputNd ? parseFloat(inputNd.value) : NaN;
+        var maxVal = inputNmax ? parseFloat(inputNmax.value) : 4.0;
+
+        var subjects = [];
+        if (!isNaN(inVal) && maxVal > 0) {
+          var normVal = Math.max(0.12, Math.min(1.0, inVal / maxVal));
+          subjects.push({
+            name: 'Ausgangsnote',
+            grade: inVal.toString(),
+            raw: inVal,
+            norm: normVal,
+            display: inVal + ' / ' + maxVal
+          });
+          var gerNorm = Math.max(0.12, (4.0 - val) / 3.0);
+          subjects.push({
+            name: 'Deutsche Note',
+            grade: val.toFixed(1).replace('.', ','),
+            raw: val,
+            norm: Math.max(0.12, Math.min(1.0, gerNorm)),
+            display: val.toFixed(1).replace('.', ',') + ' (DE)'
+          });
+          var ectsEl = document.getElementById('statEcts');
+          if (ectsEl && ectsEl.textContent !== '—') {
+            subjects.push({
+              name: 'ECTS-Stufe',
+              grade: ectsEl.textContent.trim(),
+              raw: 1,
+              norm: 0.8,
+              display: 'Stufe ' + ectsEl.textContent.trim()
+            });
+          }
+        }
+
+        return {
+          value: val,
+          displayValue: val.toFixed(1).replace('.', ',') + ' (' + (rText || 'Deutsche Note') + ')',
           subjects: subjects
         };
       }
@@ -3445,8 +3580,8 @@
   function recordDate(item) {
     if (item && item.dateStr) return String(item.dateStr);
     var timestamp = item && Number(item.timestamp);
-    if (!isFinite(timestamp)) return 'Date unavailable';
-    return new Date(timestamp).toLocaleString('en-GB', {
+    if (!isFinite(timestamp)) return isDeLang() ? 'Datum nicht verfügbar' : 'Date unavailable';
+    return new Date(timestamp).toLocaleString(isDeLang() ? 'de-DE' : 'en-GB', {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
@@ -3669,7 +3804,7 @@
         '</text>';
     }
 
-    return '<svg viewBox="-12 0 394 312" class="afri-radar-svg" preserveAspectRatio="xMidYMid meet" aria-label="Subject performance radar chart">' +
+    return '<svg viewBox="-12 0 394 312" class="afri-radar-svg" preserveAspectRatio="xMidYMid meet" aria-label="' + (isDeLang() ? 'Netzdiagramm der Fächerleistung' : 'Subject performance radar chart') + '">' +
       gridPolygonsHtml + spokesHtml + dataPolyHtml + pointCircles.join('') + labelsHtml +
     '</svg>';
   }
@@ -3682,7 +3817,7 @@
   function shortRecordDate(item) {
     var timestamp = item && Number(item.timestamp);
     if (isFinite(timestamp)) {
-      return new Date(timestamp).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+      return new Date(timestamp).toLocaleDateString(isDeLang() ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'short' });
     }
     return recordDate(item).split(',')[0].slice(0, 12);
   }
@@ -4010,20 +4145,21 @@
       return;
     }
 
+    var de = isDeLang();
     var container = document.createElement('section');
     container.id = 'afriAcademicProgress';
     container.className = 'afri-academic-progress';
-    container.setAttribute('aria-label', 'Academic Progress');
+    container.setAttribute('aria-label', de ? 'Lernverlauf' : 'Academic Progress');
 
     container.innerHTML = `
       <div class="afri-prog-header">
         <div class="afri-prog-title-wrap">
-          <h3 class="afri-prog-title">Academic Progress</h3>
-          <p class="afri-prog-subtitle">Private progress history, saved automatically on this device</p>
+          <h3 class="afri-prog-title">${de ? 'Lernverlauf' : 'Academic Progress'}</h3>
+          <p class="afri-prog-subtitle">${de ? 'Privater Berechnungsverlauf, automatisch lokal auf diesem Gerät gespeichert' : 'Private progress history, saved automatically on this device'}</p>
         </div>
         <div class="afri-prog-actions">
-          <button type="button" class="afri-prog-btn" id="afriProgHistoryBtn" aria-label="View calculation history">
-            <span>View History</span>
+          <button type="button" class="afri-prog-btn" id="afriProgHistoryBtn" aria-label="${de ? 'Berechnungsverlauf öffnen' : 'View calculation history'}">
+            <span>${de ? 'Verlauf ansehen' : 'View History'}</span>
             <span class="afri-prog-badge-count" id="afriProgHistoryBadge">0</span>
           </button>
         </div>
@@ -4032,7 +4168,7 @@
       <div class="afri-prog-body">
         <!-- Radar Chart Card -->
         <div class="afri-radar-card">
-          <span class="afri-card-label">Subject Performance Radar</span>
+          <span class="afri-card-label">${de ? 'Fächer- und Teilbereichsprofil' : 'Subject Performance Radar'}</span>
           <div class="afri-radar-svg-wrap" id="afriRadarWrap">
             <!-- Dynamic SVG injected here -->
           </div>
@@ -4041,22 +4177,22 @@
         <!-- Performance Summary Card -->
         <div class="afri-summary-card">
           <div>
-            <span class="afri-card-label">Progress Summary</span>
+            <span class="afri-card-label">${de ? 'Verlaufsübersicht' : 'Progress Summary'}</span>
             <div class="afri-stat-pair-grid">
               <div class="afri-stat-box highlight">
-                <span class="afri-stat-box-label">Latest Result</span>
+                <span class="afri-stat-box-label">${de ? 'Aktuelles Ergebnis' : 'Latest Result'}</span>
                 <span class="afri-stat-box-val accent" id="afriProgLatestVal">—</span>
-                <span class="afri-stat-box-sub" id="afriProgLatestSub">Current calculation</span>
+                <span class="afri-stat-box-sub" id="afriProgLatestSub">${de ? 'Aktuelle Berechnung' : 'Current calculation'}</span>
               </div>
               <div class="afri-stat-box">
-                <span class="afri-stat-box-label">Previous Result</span>
+                <span class="afri-stat-box-label">${de ? 'Vorheriges Ergebnis' : 'Previous Result'}</span>
                 <span class="afri-stat-box-val" id="afriProgPrevVal">—</span>
-                <span class="afri-stat-box-sub" id="afriProgPrevSub">Prior attempt</span>
+                <span class="afri-stat-box-sub" id="afriProgPrevSub">${de ? 'Vorheriger Versuch' : 'Prior attempt'}</span>
               </div>
             </div>
 
             <div class="afri-trend-banner baseline" id="afriProgTrendBanner">
-              <span id="afriProgTrendText">Calculating performance trend…</span>
+              <span id="afriProgTrendText">${de ? 'Berechne Leistungstrend…' : 'Calculating performance trend…'}</span>
             </div>
             <p class="afri-subject-trend" id="afriProgSubjectTrend" hidden></p>
           </div>
@@ -4064,16 +4200,16 @@
           <div class="afri-subject-highlights-grid" id="afriProgSubjectHighlights" hidden>
             <div class="afri-subject-highlight strongest">
               <div class="afri-highlight-info">
-                <span class="afri-highlight-tag">Strongest Subject</span>
+                <span class="afri-highlight-tag">${de ? 'Stärkster Bereich' : 'Strongest Subject'}</span>
                 <span class="afri-highlight-name" id="afriProgStrongestName">—</span>
-                <span class="afri-highlight-score" id="afriProgStrongestScore">Top performance</span>
+                <span class="afri-highlight-score" id="afriProgStrongestScore">${de ? 'Bestleistung' : 'Top performance'}</span>
               </div>
             </div>
             <div class="afri-subject-highlight weakest">
               <div class="afri-highlight-info">
-                <span class="afri-highlight-tag">Focus Area (Lowest)</span>
+                <span class="afri-highlight-tag">${de ? 'Fokusbereich (niedrigster Wert)' : 'Focus Area (Lowest)'}</span>
                 <span class="afri-highlight-name" id="afriProgWeakestName">—</span>
-                <span class="afri-highlight-score" id="afriProgWeakestScore">Room for growth</span>
+                <span class="afri-highlight-score" id="afriProgWeakestScore">${de ? 'Verbesserungspotenzial' : 'Room for growth'}</span>
               </div>
             </div>
           </div>
@@ -4137,14 +4273,15 @@
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-labelledby', 'afriProgModalTitle');
 
+    var de = isDeLang();
     overlay.innerHTML = `
       <div class="afri-prog-modal-card">
         <div class="afri-prog-modal-header">
           <div>
-            <h3 id="afriProgModalTitle" class="afri-prog-modal-title">Academic Progress History</h3>
-            <p class="afri-prog-modal-desc">All calculations are saved privately in your device browser.</p>
+            <h3 id="afriProgModalTitle" class="afri-prog-modal-title">${de ? 'Berechnungsverlauf' : 'Academic Progress History'}</h3>
+            <p class="afri-prog-modal-desc">${de ? 'Alle Berechnungen werden ausschließlich lokal in Ihrem Browser gespeichert.' : 'All calculations are saved privately in your device browser.'}</p>
           </div>
-          <button type="button" class="afri-prog-modal-close" id="afriProgModalCloseBtn" aria-label="Close dialog">
+          <button type="button" class="afri-prog-modal-close" id="afriProgModalCloseBtn" aria-label="${de ? 'Dialog schließen' : 'Close dialog'}">
             ${icons.close}
           </button>
         </div>
@@ -4154,9 +4291,9 @@
         <div class="afri-prog-modal-footer">
           <button type="button" class="afri-btn-danger-outline" id="afriProgClearHistoryBtn">
             ${icons.trash}
-            <span>Clear History</span>
+            <span>${de ? 'Verlauf löschen' : 'Clear History'}</span>
           </button>
-          <button type="button" class="afri-btn-modal-done" id="afriProgModalDoneBtn">Done</button>
+          <button type="button" class="afri-btn-modal-done" id="afriProgModalDoneBtn">${de ? 'Fertig' : 'Done'}</button>
         </div>
       </div>
     `;
@@ -4191,15 +4328,16 @@
       clearConfirmTimer = null;
     }
     if (!clearBtn) return;
+    var de = isDeLang();
     clearBtn.classList.remove('confirming');
     clearBtn.style.color = '';
     clearBtn.style.borderColor = '';
     clearBtn.style.background = '';
-    clearBtn.innerHTML = icons.trash + ' <span>Clear History</span>';
+    clearBtn.innerHTML = icons.trash + ' <span>' + (de ? 'Verlauf löschen' : 'Clear History') + '</span>';
     if (!hasHistory) {
       clearBtn.style.opacity = '0.55';
       clearBtn.style.cursor = 'default';
-      clearBtn.title = 'No calculation history recorded yet';
+      clearBtn.title = de ? 'Noch kein Berechnungsverlauf vorhanden' : 'No calculation history recorded yet';
     } else {
       clearBtn.style.opacity = '1';
       clearBtn.style.cursor = 'pointer';
@@ -4211,6 +4349,7 @@
     var overlay = ensureModalOverlay();
     var listEl = document.getElementById('afriProgHistoryList');
     var clearBtn = document.getElementById('afriProgClearHistoryBtn');
+    var de = isDeLang();
 
     function renderModalList() {
       var history = getHistory(adapter.id);
@@ -4219,8 +4358,8 @@
       if (!history.length) {
         listEl.innerHTML = `
           <div class="afri-history-empty">
-            <p style="margin:0 0 0.5rem;font-weight:700;color:#111827;">No recorded calculations yet</p>
-            <p style="margin:0;font-size:0.8125rem;">Complete a calculation above to automatically record your progress.</p>
+            <p style="margin:0 0 0.5rem;font-weight:700;color:#111827;">${de ? 'Noch keine Berechnungen gespeichert' : 'No recorded calculations yet'}</p>
+            <p style="margin:0;font-size:0.8125rem;">${de ? 'Führen Sie oben eine Berechnung durch, um Ihren Verlauf automatisch zu speichern.' : 'Complete a calculation above to automatically record your progress.'}</p>
           </div>
         `;
       } else {
@@ -4245,22 +4384,22 @@
             <details class="afri-history-item ${isLatest ? 'latest' : ''}">
               <summary class="afri-history-summary">
                 <div class="afri-history-index-wrap">
-                  <span class="afri-history-num">Result ${history.length - idx}${isLatest ? ' · Latest' : ''}</span>
+                  <span class="afri-history-num">${de ? 'Ergebnis ' : 'Result '}${history.length - idx}${isLatest ? (de ? ' · Aktuell' : ' · Latest') : ''}</span>
                   <span class="afri-history-date">${escapeHtml(dateFormatted)}</span>
                 </div>
                 <div style="display:flex;align-items:center;justify-content:flex-end;gap:0.5rem;flex-wrap:wrap;">
                   ${trendBadge}
                   <span class="afri-history-score-badge">${escapeHtml(item.displayValue || formatNumber(item.value))}</span>
                   <span class="afri-history-toggle">
-                    <span class="afri-history-view-label">View details</span>
-                    <span class="afri-history-hide-label">Hide details</span>
+                    <span class="afri-history-view-label">${de ? 'Details' : 'View details'}</span>
+                    <span class="afri-history-hide-label">${de ? 'Ausblenden' : 'Hide details'}</span>
                   </span>
                 </div>
               </summary>
               <div class="afri-history-details">
-                ${context ? '<p class="afri-history-assessment">Assessment / period: ' + escapeHtml(context) + '</p>' : ''}
+                ${context ? '<p class="afri-history-assessment">' + (de ? 'Bereich / Zeitraum: ' : 'Assessment / period: ') + escapeHtml(context) + '</p>' : ''}
                 ${chipsHtml ? '<div class="afri-history-chips">' + chipsHtml + '</div>' :
-                  '<p class="afri-history-detail-empty">No subject breakdown was saved for this result.</p>'}
+                  '<p class="afri-history-detail-empty">' + (de ? 'Für dieses Ergebnis wurden keine Einzelwerte gespeichert.' : 'No subject breakdown was saved for this result.') + '</p>'}
               </div>
             </details>
           `;
@@ -4277,7 +4416,7 @@
         e.stopPropagation();
         var currentItems = getHistory(adapter.id);
         if (!currentItems.length) {
-          clearBtn.innerHTML = '<span>No history to clear</span>';
+          clearBtn.innerHTML = '<span>' + (de ? 'Kein Verlauf vorhanden' : 'No history to clear') + '</span>';
           setTimeout(function () {
             resetAcademicClearBtn(clearBtn, false);
           }, 1500);
@@ -4286,7 +4425,7 @@
 
         if (!clearBtn.classList.contains('confirming')) {
           clearBtn.classList.add('confirming');
-          clearBtn.innerHTML = icons.alert + ' <span>Click again to confirm</span>';
+          clearBtn.innerHTML = icons.alert + ' <span>' + (de ? 'Zum Bestätigen erneut klicken' : 'Click again to confirm') + '</span>';
           clearBtn.style.background = '#dc2626';
           clearBtn.style.color = '#ffffff';
           clearBtn.style.borderColor = '#b91c1c';
@@ -4301,7 +4440,9 @@
           renderModalList();
           updateProgressUI(adapter);
           setAutoSaveStatus(
-            didClear ? 'Progress history cleared from this browser.' : 'Could not clear progress history from browser storage.',
+            de
+              ? (didClear ? 'Berechnungsverlauf in diesem Browser gelöscht.' : 'Verlauf konnte im Browser-Speicher nicht gelöscht werden.')
+              : (didClear ? 'Progress history cleared from this browser.' : 'Could not clear progress history from browser storage.'),
             !didClear
           );
 
@@ -4310,7 +4451,7 @@
           clearBtn.style.color = didClear ? '#16a34a' : '#b91c1c';
           clearBtn.style.borderColor = didClear ? '#86efac' : '#fecaca';
           clearBtn.innerHTML = (didClear ? icons.check : icons.alert) +
-            ' <span>' + (didClear ? 'History Cleared' : 'Could Not Clear') + '</span>';
+            ' <span>' + (de ? (didClear ? 'Verlauf gelöscht' : 'Löschen fehlgeschlagen') : (didClear ? 'History Cleared' : 'Could Not Clear')) + '</span>';
 
           setTimeout(function () {
             resetAcademicClearBtn(clearBtn, false);
@@ -4357,12 +4498,13 @@
   }
 
   function progressSummary(history, adapter, totalHistoryCount) {
+    var de = isDeLang();
     if (history.length < 2) {
       return {
         type: 'baseline',
         desc: totalHistoryCount > 1
-          ? 'Only one result on this scoring mode is available. Other saved results use a different or unrecorded mode and are not compared.'
-          : 'This is your first saved result. Another calculation will let you compare your progress.'
+          ? (de ? 'Für diesen Bewertungsmodus liegt erst ein Ergebnis vor. Ergebnisse anderer Modi werden nicht direkt verglichen.' : 'Only one result on this scoring mode is available. Other saved results use a different or unrecorded mode and are not compared.')
+          : (de ? 'Dies ist Ihr erstes gespeichertes Ergebnis. Mit einer weiteren Berechnung können Sie Veränderungen direkt vergleichen.' : 'This is your first saved result. Another calculation will let you compare your progress.')
       };
     }
     var latest = history[0];
@@ -4375,6 +4517,21 @@
     var type = Math.abs(overallDelta) <= tolerance ? 'neutral' : overallDelta > 0 ? 'improved' : 'declined';
     var unit = recordUnit(latest, adapter);
     var overallText;
+    if (de) {
+      if (type === 'improved') {
+        overallText = 'Verbesserung um ' + formatNumber(Math.abs(overallDelta)) + ' ' + unit +
+          ' seit dem ersten gespeicherten Ergebnis über ' + history.length + ' Berechnungen.';
+      } else if (type === 'declined') {
+        overallText = 'Veränderung um ' + formatNumber(Math.abs(overallDelta)) + ' ' + unit +
+          ' gegenüber dem ersten gespeicherten Ergebnis (' + history.length + ' Berechnungen). Prüfen Sie gezielt schwächere Teilbereiche.';
+      } else {
+        overallText = 'Konstantes Ergebnis seit der ersten gespeicherten Berechnung (' + history.length + ' Versuche).';
+      }
+      var recentTextDe = Math.abs(recentDelta) <= tolerance
+        ? ' Gegenüber der vorherigen Berechnung unverändert.'
+        : ' Im Vergleich zum letzten Ergebnis um ' + formatNumber(Math.abs(recentDelta)) + ' ' + unit + ' ' + (recentDelta > 0 ? 'verbessert.' : 'gesunken.');
+      return { type: type, desc: overallText + recentTextDe };
+    }
     if (type === 'improved') {
       overallText = 'Improving by ' + formatNumber(Math.abs(overallDelta)) + ' ' + unit +
         ' since your first saved result across ' + history.length + ' calculations.';
@@ -4393,6 +4550,7 @@
 
   function comparableSubjectInsight(history) {
     if (history.length < 2) return '';
+    var de = isDeLang();
     var latestSubjects = Array.isArray(history[0].subjects) ? history[0].subjects : [];
     var previousSubjects = Array.isArray(history[1].subjects) ? history[1].subjects : [];
     var previousByName = {};
@@ -4421,11 +4579,17 @@
     comparisons.sort(function (a, b) { return Math.abs(b.delta) - Math.abs(a.delta); });
     var largest = comparisons[0];
     if (Math.abs(largest.delta) <= 0.001) {
-      return 'Comparable subject results are unchanged between your latest two calculations.';
+      return de
+        ? 'Die vergleichbaren Einzelwerte sind zwischen den letzten beiden Berechnungen unverändert.'
+        : 'Comparable subject results are unchanged between your latest two calculations.';
     }
     var name = formatSubjectDisplayName(largest.subject.name);
     var before = largest.previous.display || largest.previous.grade || '';
     var after = largest.subject.display || largest.subject.grade || '';
+    if (de) {
+      var changeDe = (before && after) ? ' von ' + before + ' auf ' + after : (after ? ' (' + after + ')' : '');
+      return name + (largest.delta > 0 ? ' hat sich verbessert' : ' ist zurückgegangen') + changeDe + ' im Vergleich zur letzten Berechnung.';
+    }
     var changeClause = (before && after)
       ? ' from ' + before + ' to ' + after
       : (after ? ' (' + after + ')' : '');
@@ -4473,6 +4637,7 @@
     });
     var saveStatusMessage = '';
     var saveStatusError = false;
+    var de = isDeLang();
 
     var trend = null;
     if (prev) {
@@ -4483,29 +4648,29 @@
       if (diff > trendTolerance(adapter)) {
         trend = {
           type: 'improved',
-          label: '▲ ' + diffStr + ' ' + (unit || 'pts') + ' improvement',
-          desc: 'Improved by ' + diffStr + ' ' + (unit || 'points') + ' compared with the previous comparable result.'
+          label: de ? ('▲ ' + diffStr + ' ' + (unit || 'Pkt.') + ' besser') : ('▲ ' + diffStr + ' ' + (unit || 'pts') + ' improvement'),
+          desc: de ? ('Verbesserung um ' + diffStr + ' ' + (unit || 'Punkte') + ' gegenüber dem vorherigen Ergebnis.') : ('Improved by ' + diffStr + ' ' + (unit || 'points') + ' compared with the previous comparable result.')
         };
       } else if (diff < -trendTolerance(adapter)) {
         trend = {
           type: 'declined',
-          label: '▼ ' + diffStr + ' ' + (unit || 'pts') + ' decline',
-          desc: 'Performance declined by ' + diffStr + ' ' + (unit || 'points') + ' compared with the previous comparable result.'
+          label: de ? ('▼ ' + diffStr + ' ' + (unit || 'Pkt.') + ' schwächer') : ('▼ ' + diffStr + ' ' + (unit || 'pts') + ' decline'),
+          desc: de ? ('Rückgang um ' + diffStr + ' ' + (unit || 'Punkte') + ' gegenüber dem vorherigen Ergebnis.') : ('Performance declined by ' + diffStr + ' ' + (unit || 'points') + ' compared with the previous comparable result.')
         };
       } else {
         trend = {
           type: 'neutral',
-          label: '— Stable',
-          desc: 'No meaningful change from the previous comparable result.'
+          label: de ? '— Unverändert' : '— Stable',
+          desc: de ? 'Keine wesentliche Veränderung gegenüber dem vorherigen Ergebnis.' : 'No meaningful change from the previous comparable result.'
         };
       }
     } else {
       trend = {
         type: 'baseline',
-        label: history.length ? '● New scoring-mode baseline' : '● Initial baseline',
-        desc: history.length
-          ? 'First result recorded on this scoring mode. Other saved modes are not compared.'
-          : 'First result recorded automatically · Another calculation will show your progress'
+        label: de ? (history.length ? '● Neuer Modus-Ausgangswert' : '● Ausgangswert') : (history.length ? '● New scoring-mode baseline' : '● Initial baseline'),
+        desc: de
+          ? (history.length ? 'Erstes Ergebnis in diesem Modus gespeichert.' : 'Erstes Ergebnis automatisch gespeichert · Eine weitere Berechnung zeigt den Trend.')
+          : (history.length ? 'First result recorded on this scoring mode. Other saved modes are not compared.' : 'First result recorded automatically · Another calculation will show your progress')
       };
     }
 
@@ -4513,7 +4678,7 @@
 
     if (!isDuplicate) {
       var dateObj = new Date();
-      var dateStr = dateObj.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) +
+      var dateStr = dateObj.toLocaleDateString(de ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) +
         ', ' + dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
       var newRecord = {
@@ -4535,13 +4700,13 @@
 
       history.unshift(newRecord);
       if (!saveHistory(adapter.id, history)) {
-        saveStatusMessage = 'This result could not be saved in browser storage. Your calculation remains available above.';
+        saveStatusMessage = de ? 'Ergebnis konnte im Browser-Speicher nicht gesichert werden.' : 'This result could not be saved in browser storage. Your calculation remains available above.';
         saveStatusError = true;
       } else {
-        saveStatusMessage = 'Result recorded automatically in this browser.';
+        saveStatusMessage = de ? 'Ergebnis automatisch lokal gespeichert.' : 'Result recorded automatically in this browser.';
       }
     } else {
-      saveStatusMessage = 'This result is already recorded in your history.';
+      saveStatusMessage = de ? 'Dieses Ergebnis ist bereits im Verlauf gespeichert.' : 'This result is already recorded in your history.';
     }
 
     // Ensure section exists in DOM
@@ -4551,6 +4716,7 @@
   }
 
   function updateProgressUI(adapter) {
+    var de = isDeLang();
     var history = getHistory(adapter.id);
     var countBadge = document.getElementById('afriProgHistoryBadge');
     if (countBadge) {
@@ -4569,12 +4735,12 @@
       var highlights = document.getElementById('afriProgSubjectHighlights');
 
       if (latestEl) latestEl.textContent = '—';
-      if (latestSub) latestSub.textContent = 'Current calculation';
+      if (latestSub) latestSub.textContent = de ? 'Aktuelle Berechnung' : 'Current calculation';
       if (prevEl) prevEl.textContent = '—';
-      if (prevSub) prevSub.textContent = 'No earlier entry';
+      if (prevSub) prevSub.textContent = de ? 'Kein früherer Eintrag' : 'No earlier entry';
       if (trendBanner) {
         trendBanner.className = 'afri-trend-banner neutral';
-        trendBanner.textContent = 'Complete a calculation to start your progress history.';
+        trendBanner.textContent = de ? 'Führen Sie eine Berechnung durch, um Ihren Verlauf zu starten.' : 'Complete a calculation to start your progress history.';
       }
       if (radarWrap) {
         radarWrap.innerHTML = generateRadarSvg([]);
@@ -4599,7 +4765,7 @@
     var prevEl = document.getElementById('afriProgPrevVal');
     var prevSub = document.getElementById('afriProgPrevSub');
     if (prevEl) prevEl.textContent = prev ? (prev.displayValue || formatNumber(prev.value)) : '—';
-    if (prevSub) prevSub.textContent = prev ? recordDate(prev) : 'No earlier comparable result';
+    if (prevSub) prevSub.textContent = prev ? recordDate(prev) : (de ? 'Kein früherer Vergleichswert' : 'No earlier comparable result');
 
     // The overall direction uses the first and latest saved results; the adjacent result comparison is also shown.
     var trendBanner = document.getElementById('afriProgTrendBanner');
@@ -4627,10 +4793,10 @@
     var canCompareSubjects = subjects.length > 1;
     if (highlights) highlights.hidden = !canCompareSubjects;
     if (strName) strName.textContent = strengths.strongest ? formatSubjectDisplayName(strengths.strongest.name) : '—';
-    if (strScore) strScore.textContent = strengths.strongest ? (strengths.strongest.display || strengths.strongest.grade || 'Top mark') : '';
+    if (strScore) strScore.textContent = strengths.strongest ? (strengths.strongest.display || strengths.strongest.grade || (de ? 'Bestwert' : 'Top mark')) : '';
 
     if (weakName) weakName.textContent = strengths.weakest ? formatSubjectDisplayName(strengths.weakest.name) : '—';
-    if (weakScore) weakScore.textContent = strengths.weakest ? (strengths.weakest.display || strengths.weakest.grade || 'Focus mark') : '';
+    if (weakScore) weakScore.textContent = strengths.weakest ? (strengths.weakest.display || strengths.weakest.grade || (de ? 'Fokuswert' : 'Focus mark')) : '';
 
     // Radar Chart
     var radarWrap = document.getElementById('afriRadarWrap');

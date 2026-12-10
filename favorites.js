@@ -9,6 +9,184 @@
   'use strict';
 
   const STORAGE_KEY = 'afriwidget_favorites';
+  const getFavLang = () => {
+    const raw = (typeof document !== 'undefined' && document.documentElement.lang || '').toLowerCase();
+    const code = raw.split('-')[0];
+    return ['de', 'fr', 'es', 'pt'].includes(code) ? code : 'en';
+  };
+  const FAV_I18N = {
+    en: {
+      savedToast: 'Saved to favourite tools',
+      removedToast: 'Removed from favourite tools',
+      clearedToast: 'All favourite tools cleared',
+      viewBtn: 'View',
+      drawerAria: 'My Favourite Tools',
+      drawerTitle: 'Favourites',
+      closeDrawer: 'Close favourites',
+      filterPlaceholder: 'Filter saved tools...',
+      clearAll: 'Clear all',
+      done: 'Done',
+      confirmTitle: 'Clear all favourite tools?',
+      confirmDesc: 'This will remove all your saved calculators from this browser. This action cannot be undone.',
+      cancel: 'Cancel',
+      confirmYes: 'Yes, Clear All',
+      emptyTitle: 'No favourite tools yet',
+      emptyText: 'Click the star button on any calculator or utility card across AfriWidget to save it here for instant access.',
+      browseBtn: 'Browse popular tools',
+      noMatchesTitle: 'No matches found',
+      noMatchesText: (q) => `No saved tools match "${q}".`,
+      generalCat: 'General',
+      openTool: 'Open tool',
+      removeAria: (t) => `Remove ${t} from favourites`,
+      removeBtn: 'Remove',
+      openFavAria: 'Open favourite tools',
+      navLabel: 'Favourites',
+      mobileLabel: 'Favourite Tools',
+      removeFromFav: 'Remove from favourites',
+      addToFav: 'Add to favourites',
+      saveToFav: 'Save to favourites',
+      savedLabel: 'Saved',
+      saveLabel: 'Save',
+      fallbackCat: 'Education'
+    },
+    de: {
+      savedToast: 'Zu Favoriten hinzugefügt',
+      removedToast: 'Aus Favoriten entfernt',
+      clearedToast: 'Alle Favoriten gelöscht',
+      viewBtn: 'Ansehen',
+      drawerAria: 'Meine Favoriten',
+      drawerTitle: 'Favoriten',
+      closeDrawer: 'Favoriten schließen',
+      filterPlaceholder: 'Gespeicherte Tools filtern...',
+      clearAll: 'Alle löschen',
+      done: 'Fertig',
+      confirmTitle: 'Alle Favoriten entfernen?',
+      confirmDesc: 'Dadurch werden alle gespeicherten Rechner aus diesem Browser entfernt. Dieser Vorgang lässt sich nicht rückgängig machen.',
+      cancel: 'Abbrechen',
+      confirmYes: 'Ja, alle löschen',
+      emptyTitle: 'Noch keine Favoriten gespeichert',
+      emptyText: 'Klicken Sie auf „Speichern“ oder das Stern-Symbol bei einem Rechner auf AfriWidget, um ihn hier für den Schnellzugriff abzulegen.',
+      browseBtn: 'Beliebte Tools ansehen',
+      noMatchesTitle: 'Keine Treffer gefunden',
+      noMatchesText: (q) => `Keine gespeicherten Tools für „${q}“ gefunden.`,
+      generalCat: 'Allgemein',
+      openTool: 'Tool öffnen',
+      removeAria: (t) => `${t} aus Favoriten entfernen`,
+      removeBtn: 'Entfernen',
+      openFavAria: 'Favoriten öffnen',
+      navLabel: 'Favoriten',
+      mobileLabel: 'Gespeicherte Tools',
+      removeFromFav: 'Aus Favoriten entfernen',
+      addToFav: 'Zu Favoriten hinzufügen',
+      saveToFav: 'Als Favorit speichern',
+      savedLabel: 'Gespeichert',
+      saveLabel: 'Speichern',
+      fallbackCat: 'Bildung'
+    },
+    fr: {
+      savedToast: 'Ajouté aux favoris',
+      removedToast: 'Retiré des favoris',
+      clearedToast: 'Tous les favoris supprimés',
+      viewBtn: 'Voir',
+      drawerAria: 'Mes outils favoris',
+      drawerTitle: 'Favoris',
+      closeDrawer: 'Fermer les favoris',
+      filterPlaceholder: 'Filtrer les outils enregistrés...',
+      clearAll: 'Tout effacer',
+      done: 'Fermer',
+      confirmTitle: 'Supprimer tous les favoris ?',
+      confirmDesc: 'Tous vos outils enregistrés seront supprimés de ce navigateur. Cette action est irréversible.',
+      cancel: 'Annuler',
+      confirmYes: 'Oui, tout supprimer',
+      emptyTitle: 'Aucun outil favori pour le moment',
+      emptyText: 'Cliquez sur Enregistrer ou sur l’étoile d’un outil AfriWidget pour l’épingler ici et y accéder rapidement.',
+      browseBtn: 'Parcourir les outils populaires',
+      noMatchesTitle: 'Aucun résultat',
+      noMatchesText: (q) => `Aucun outil enregistré ne correspond à « ${q} ».`,
+      generalCat: 'Général',
+      openTool: 'Ouvrir l’outil',
+      removeAria: (t) => `Retirer ${t} des favoris`,
+      removeBtn: 'Retirer',
+      openFavAria: 'Ouvrir les favoris',
+      navLabel: 'Favoris',
+      mobileLabel: 'Outils favoris',
+      removeFromFav: 'Retirer des favoris',
+      addToFav: 'Ajouter aux favoris',
+      saveToFav: 'Enregistrer dans les favoris',
+      savedLabel: 'Enregistré',
+      saveLabel: 'Enregistrer',
+      fallbackCat: 'Productivité'
+    },
+    es: {
+      savedToast: 'Guardado en favoritos',
+      removedToast: 'Eliminado de favoritos',
+      clearedToast: 'Todos los favoritos eliminados',
+      viewBtn: 'Ver',
+      drawerAria: 'Mis herramientas favoritas',
+      drawerTitle: 'Favoritos',
+      closeDrawer: 'Cerrar favoritos',
+      filterPlaceholder: 'Filtrar herramientas guardadas...',
+      clearAll: 'Borrar todo',
+      done: 'Listo',
+      confirmTitle: '¿Eliminar todos los favoritos?',
+      confirmDesc: 'Se eliminarán todas tus herramientas guardadas de este navegador. Esta acción no se puede deshacer.',
+      cancel: 'Cancelar',
+      confirmYes: 'Sí, borrar todo',
+      emptyTitle: 'Aún no tienes favoritos',
+      emptyText: 'Pulsa el botón Guardar o la estrella en cualquier herramienta de AfriWidget para tenerla siempre a mano.',
+      browseBtn: 'Explorar herramientas populares',
+      noMatchesTitle: 'Sin coincidencias',
+      noMatchesText: (q) => `No hay herramientas guardadas que coincidan con "${q}".`,
+      generalCat: 'General',
+      openTool: 'Abrir herramienta',
+      removeAria: (t) => `Quitar ${t} de favoritos`,
+      removeBtn: 'Quitar',
+      openFavAria: 'Abrir favoritos',
+      navLabel: 'Favoritos',
+      mobileLabel: 'Herramientas favoritas',
+      removeFromFav: 'Quitar de favoritos',
+      addToFav: 'Añadir a favoritos',
+      saveToFav: 'Guardar en favoritos',
+      savedLabel: 'Guardado',
+      saveLabel: 'Guardar',
+      fallbackCat: 'Productividad'
+    },
+    pt: {
+      savedToast: 'Guardado nos favoritos',
+      removedToast: 'Removido dos favoritos',
+      clearedToast: 'Todos os favoritos removidos',
+      viewBtn: 'Ver',
+      drawerAria: 'As minhas ferramentas favoritas',
+      drawerTitle: 'Favoritos',
+      closeDrawer: 'Fechar favoritos',
+      filterPlaceholder: 'Filtrar ferramentas guardadas...',
+      clearAll: 'Limpar tudo',
+      done: 'Concluir',
+      confirmTitle: 'Limpar todos os favoritos?',
+      confirmDesc: 'Isto irá remover todas as suas ferramentas guardadas deste navegador. Esta ação é irreversível.',
+      cancel: 'Cancelar',
+      confirmYes: 'Sim, limpar tudo',
+      emptyTitle: 'Ainda sem ferramentas favoritas',
+      emptyText: 'Clique em Guardar ou no ícone de estrela em qualquer ferramenta do AfriWidget para a fixar aqui.',
+      browseBtn: 'Explorar ferramentas populares',
+      noMatchesTitle: 'Sem resultados',
+      noMatchesText: (q) => `Nenhuma ferramenta guardada corresponde a "${q}".`,
+      generalCat: 'Geral',
+      openTool: 'Abrir ferramenta',
+      removeAria: (t) => `Remover ${t} dos favoritos`,
+      removeBtn: 'Remover',
+      openFavAria: 'Abrir favoritos',
+      navLabel: 'Favoritos',
+      mobileLabel: 'Ferramentas favoritas',
+      removeFromFav: 'Remover dos favoritos',
+      addToFav: 'Adicionar aos favoritos',
+      saveToFav: 'Guardar nos favoritos',
+      savedLabel: 'Guardado',
+      saveLabel: 'Guardar',
+      fallbackCat: 'Produtividade'
+    }
+  };
+  const getFavT = () => FAV_I18N[getFavLang()] || FAV_I18N.en;
 
   // Crisp SVG Icons (Zero Emojis)
   const ICONS = {
@@ -72,7 +250,8 @@
     }
 
     saveFavorites(list);
-    showToast(added ? 'Saved to favourite tools' : 'Removed from favourite tools', added);
+    const t = getFavT();
+    showToast(added ? t.savedToast : t.removedToast, added);
     updateAllFavoriteTriggers();
     renderHomepageFavoritesShelf();
     return added;
@@ -83,14 +262,14 @@
     const norm = normalizeUrl(url);
     const filtered = list.filter(item => normalizeUrl(item.url) !== norm);
     saveFavorites(filtered);
-    showToast('Removed from favourite tools', false);
+    showToast(getFavT().removedToast, false);
     updateAllFavoriteTriggers();
     renderHomepageFavoritesShelf();
   }
 
   function clearAllFavorites() {
     saveFavorites([]);
-    showToast('All favourite tools cleared', false);
+    showToast(getFavT().clearedToast, false);
     updateAllFavoriteTriggers();
     renderHomepageFavoritesShelf();
   }
@@ -824,7 +1003,7 @@
     toast.innerHTML = `
       <span class="afri-fav-toast-icon">${iconSvg}</span>
       <span>${escapeHtml(message)}</span>
-      <button type="button" class="afri-fav-toast-view-btn" id="afriToastViewBtn">View</button>
+      <button type="button" class="afri-fav-toast-view-btn" id="afriToastViewBtn">${getFavT().viewBtn}</button>
     `;
 
     toast.classList.add('is-visible');
@@ -848,6 +1027,8 @@
   function ensureDrawerMarkup() {
     if (document.getElementById('afriFavDrawer')) return;
 
+    const t = getFavT();
+
     // Backdrop
     const backdrop = document.createElement('div');
     backdrop.id = 'afriFavBackdrop';
@@ -861,24 +1042,24 @@
     drawer.className = 'afri-fav-drawer';
     drawer.setAttribute('role', 'dialog');
     drawer.setAttribute('aria-modal', 'true');
-    drawer.setAttribute('aria-label', 'My Favourite Tools');
+    drawer.setAttribute('aria-label', t.drawerAria);
     drawer.innerHTML = `
       <div class="afri-fav-header">
         <div class="afri-fav-header-brand">
           ${ICONS.brandWidget}
           <h2 class="afri-fav-header-title">
-            <span>Favourites</span>
+            <span>${t.drawerTitle}</span>
             <span id="afriFavDrawerCount" class="afri-fav-header-count">0</span>
           </h2>
         </div>
-        <button type="button" id="afriFavCloseBtn" class="afri-fav-close-btn" aria-label="Close favourites">
+        <button type="button" id="afriFavCloseBtn" class="afri-fav-close-btn" aria-label="${t.closeDrawer}">
           ${ICONS.close}
         </button>
       </div>
 
       <div class="afri-fav-search-wrap" id="afriFavSearchWrap">
         <span class="afri-fav-search-icon">${ICONS.search}</span>
-        <input type="search" id="afriFavSearchInput" class="afri-fav-search-input" placeholder="Filter saved tools..." autocomplete="off" spellcheck="false" />
+        <input type="search" id="afriFavSearchInput" class="afri-fav-search-input" placeholder="${t.filterPlaceholder}" autocomplete="off" spellcheck="false" />
       </div>
 
       <div class="afri-fav-body" id="afriFavBody">
@@ -887,20 +1068,20 @@
 
       <div class="afri-fav-footer" id="afriFavFooter">
         <div class="afri-fav-footer-default" id="afriFavFooterDefault">
-          <button type="button" id="afriFavClearAllBtn" class="afri-fav-clear-btn">Clear all</button>
-          <button type="button" id="afriFavDoneBtn" class="afri-fav-done-btn">Done</button>
+          <button type="button" id="afriFavClearAllBtn" class="afri-fav-clear-btn">${t.clearAll}</button>
+          <button type="button" id="afriFavDoneBtn" class="afri-fav-done-btn">${t.done}</button>
         </div>
         <div class="afri-fav-footer-confirm" id="afriFavFooterConfirm" style="display: none;">
           <div class="afri-fav-confirm-title">
             ${ICONS.trash}
-            <span>Clear all favourite tools?</span>
+            <span>${t.confirmTitle}</span>
           </div>
-          <p class="afri-fav-confirm-desc">This will remove all your saved calculators from this browser. This action cannot be undone.</p>
+          <p class="afri-fav-confirm-desc">${t.confirmDesc}</p>
           <div class="afri-fav-confirm-actions">
-            <button type="button" id="afriFavCancelClearBtn" class="afri-fav-cancel-btn">Cancel</button>
+            <button type="button" id="afriFavCancelClearBtn" class="afri-fav-cancel-btn">${t.cancel}</button>
             <button type="button" id="afriFavProceedClearBtn" class="afri-fav-confirm-delete-btn">
               ${ICONS.trash}
-              <span>Yes, Clear All</span>
+              <span>${t.confirmYes}</span>
             </button>
           </div>
         </div>
@@ -1004,14 +1185,15 @@
       searchWrap.style.display = list.length > 3 ? 'block' : 'none';
     }
 
+    const t = getFavT();
     if (list.length === 0) {
       hideClearConfirmation();
       body.innerHTML = `
         <div class="afri-fav-empty">
           <div class="afri-fav-empty-icon">${ICONS.starOutline}</div>
-          <h3 class="afri-fav-empty-title">No favourite tools yet</h3>
-          <p class="afri-fav-empty-text">Click the star button on any calculator or utility card across AfriWidget to save it here for instant access.</p>
-          <a href="/" class="afri-fav-empty-btn" id="afriBrowseBtn">Browse popular tools</a>
+          <h3 class="afri-fav-empty-title">${t.emptyTitle}</h3>
+          <p class="afri-fav-empty-text">${t.emptyText}</p>
+          <a href="/" class="afri-fav-empty-btn" id="afriBrowseBtn">${t.browseBtn}</a>
         </div>
       `;
       document.getElementById('afriBrowseBtn')?.addEventListener('click', () => {
@@ -1031,8 +1213,8 @@
     if (filtered.length === 0) {
       body.innerHTML = `
         <div class="afri-fav-empty">
-          <h3 class="afri-fav-empty-title">No matches found</h3>
-          <p class="afri-fav-empty-text">No saved tools match "${escapeHtml(filterQuery)}".</p>
+          <h3 class="afri-fav-empty-title">${t.noMatchesTitle}</h3>
+          <p class="afri-fav-empty-text">${t.noMatchesText(escapeHtml(filterQuery))}</p>
         </div>
       `;
       return;
@@ -1042,7 +1224,7 @@
     filtered.forEach(tool => {
       const url = escapeHtml(tool.url);
       const title = escapeHtml(tool.title);
-      const category = escapeHtml(tool.category || 'General');
+      const category = escapeHtml(tool.category || t.generalCat);
       const desc = escapeHtml(tool.description || '');
 
       html += `
@@ -1054,12 +1236,12 @@
           ${desc ? `<p class="afri-fav-item-desc">${desc}</p>` : ''}
           <div class="afri-fav-item-actions">
             <a href="${url}" class="afri-fav-launch-link">
-              <span>Open tool</span>
+              <span>${t.openTool}</span>
               ${ICONS.arrowRight}
             </a>
-            <button type="button" class="afri-fav-remove-btn" data-remove-url="${url}" aria-label="Remove ${title} from favourites">
+            <button type="button" class="afri-fav-remove-btn" data-remove-url="${url}" aria-label="${t.removeAria(title)}">
               ${ICONS.trash}
-              <span>Remove</span>
+              <span>${t.removeBtn}</span>
             </button>
           </div>
         </div>
@@ -1080,6 +1262,7 @@
 
   // Navigation Bar Integration
   function injectNavFavoritesButton() {
+    const t = getFavT();
     // 1. Desktop Nav Bar
     const navLinks = document.querySelector('.nav-links');
     if (navLinks && !document.getElementById('afriNavFavBtn')) {
@@ -1087,10 +1270,10 @@
       favBtn.id = 'afriNavFavBtn';
       favBtn.type = 'button';
       favBtn.className = 'nav-fav-btn';
-      favBtn.setAttribute('aria-label', 'Open favourite tools');
+      favBtn.setAttribute('aria-label', t.openFavAria);
       favBtn.innerHTML = `
         ${ICONS.starOutline}
-        <span>Favourites</span>
+        <span>${t.navLabel}</span>
         <span id="afriNavFavBadge" class="nav-fav-badge" style="display:none">0</span>
       `;
       favBtn.addEventListener('click', openFavoritesDrawer);
@@ -1114,7 +1297,7 @@
       mobileFav.innerHTML = `
         <span class="mobile-fav-link-left">
           ${ICONS.starFilled}
-          <span>Favourite Tools</span>
+          <span>${t.mobileLabel}</span>
         </span>
         <span id="afriMobileFavBadge" class="nav-fav-badge" style="display:none">0</span>
       `;
@@ -1177,12 +1360,13 @@
       const url = card.getAttribute('href') || '';
       if (!url || url.startsWith('http') || url.startsWith('#') || url === '/') return;
 
+      const t = getFavT();
       const isFav = isFavorite(url);
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `tool-card-fav-btn ${isFav ? 'is-favorite' : ''}`;
-      btn.setAttribute('aria-label', isFav ? 'Remove from favourites' : 'Add to favourites');
-      btn.setAttribute('title', isFav ? 'Remove from favourites' : 'Save to favourites');
+      btn.setAttribute('aria-label', isFav ? t.removeFromFav : t.addToFav);
+      btn.setAttribute('title', isFav ? t.removeFromFav : t.saveToFav);
       btn.innerHTML = isFav ? ICONS.starFilled : ICONS.starOutline;
 
       btn.addEventListener('click', (e) => {
@@ -1194,14 +1378,14 @@
         const descEl = card.querySelector('.tool-card-desc, p');
 
         const title = titleEl ? titleEl.textContent.trim() : 'Tool';
-        const category = catEl ? catEl.textContent.trim() : 'General';
+        const category = catEl ? catEl.textContent.trim() : t.generalCat;
         const description = descEl ? descEl.textContent.trim() : '';
 
         const nowFav = toggleFavorite({ url, title, category, description });
         btn.classList.toggle('is-favorite', nowFav);
         btn.innerHTML = nowFav ? ICONS.starFilled : ICONS.starOutline;
-        btn.setAttribute('aria-label', nowFav ? 'Remove from favourites' : 'Add to favourites');
-        btn.setAttribute('title', nowFav ? 'Remove from favourites' : 'Save to favourites');
+        btn.setAttribute('aria-label', nowFav ? t.removeFromFav : t.addToFav);
+        btn.setAttribute('title', nowFav ? t.removeFromFav : t.saveToFav);
       });
 
       card.appendChild(btn);
@@ -1233,14 +1417,15 @@
     const panelTitle = document.querySelector('.calc-panel-title') || document.querySelector('.calc-panel h2');
     if (!panelTitle) return;
 
+    const t = getFavT();
     const isFav = isFavorite(currentPath);
     const favBtn = document.createElement('button');
     favBtn.id = 'afriToolFavBtn';
     favBtn.type = 'button';
     favBtn.className = `afri-tool-fav-btn ${isFav ? 'is-saved' : ''}`;
-    favBtn.setAttribute('aria-label', isFav ? 'Remove from favourites' : 'Save to favourites');
-    favBtn.setAttribute('title', isFav ? 'Remove from favourites' : 'Save to favourites');
-    favBtn.innerHTML = `${isFav ? ICONS.starFilledDark : ICONS.starOutline}<span>${isFav ? 'Saved' : 'Save'}</span>`;
+    favBtn.setAttribute('aria-label', isFav ? t.removeFromFav : t.saveToFav);
+    favBtn.setAttribute('title', isFav ? t.removeFromFav : t.saveToFav);
+    favBtn.innerHTML = `${isFav ? ICONS.starFilledDark : ICONS.starOutline}<span>${isFav ? t.savedLabel : t.saveLabel}</span>`;
 
     favBtn.addEventListener('click', (e) => {
       e.preventDefault();
@@ -1273,13 +1458,14 @@
   function updateDetailPageFavoriteButton() {
     const favBtn = document.getElementById('afriToolFavBtn');
     if (!favBtn) return;
+    const t = getFavT();
     const currentPath = normalizeUrl(window.location.pathname);
     const isFav = isFavorite(currentPath);
     favBtn.classList.toggle('is-saved', isFav);
     favBtn.classList.toggle('is-favorite', isFav);
-    favBtn.setAttribute('aria-label', isFav ? 'Remove from favourites' : 'Save to favourites');
-    favBtn.setAttribute('title', isFav ? 'Remove from favourites' : 'Save to favourites');
-    favBtn.innerHTML = `${isFav ? ICONS.starFilledDark : ICONS.starOutline}<span>${isFav ? 'Saved' : 'Save'}</span>`;
+    favBtn.setAttribute('aria-label', isFav ? t.removeFromFav : t.saveToFav);
+    favBtn.setAttribute('title', isFav ? t.removeFromFav : t.saveToFav);
+    favBtn.innerHTML = `${isFav ? ICONS.starFilledDark : ICONS.starOutline}<span>${isFav ? t.savedLabel : t.saveLabel}</span>`;
   }
 
   function getPageToolTitle() {
@@ -1296,7 +1482,7 @@
   function getPageToolCategory() {
     const catEl = document.querySelector('.calc-panel-cat, .tool-card-cat, .breadcrumb li:nth-child(3)');
     if (catEl) return catEl.textContent.trim();
-    return 'Education';
+    return getFavT().fallbackCat;
   }
 
   function getPageToolDescription() {
@@ -1309,6 +1495,7 @@
   // Update all favorite button states across the page
   function updateAllFavoriteTriggers() {
     updateNavBadge();
+    const t = getFavT();
 
     // Update all card buttons
     document.querySelectorAll('.tool-card-fav-btn').forEach(btn => {
@@ -1321,8 +1508,8 @@
       const isFav = isFavorite(url);
       btn.classList.toggle('is-favorite', isFav);
       btn.innerHTML = isFav ? ICONS.starFilled : ICONS.starOutline;
-      btn.setAttribute('aria-label', isFav ? 'Remove from favourites' : 'Add to favourites');
-      btn.setAttribute('title', isFav ? 'Remove from favourites' : 'Save to favourites');
+      btn.setAttribute('aria-label', isFav ? t.removeFromFav : t.addToFav);
+      btn.setAttribute('title', isFav ? t.removeFromFav : t.saveToFav);
     });
 
     // Update single in-page tool favourite button
@@ -1334,8 +1521,12 @@
   const CATEGORY_ICONS = {
     'Health': '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg>',
     'Education': '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222"/></svg>',
+    'Bildung': '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222"/></svg>',
     'Finance': '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 19h16M6 16V8m4 8v-5m4 5V6m4 10V4"/></svg>',
     'Productivity': '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 8h6M9 12h6M9 16h3"/></svg>',
+    'Productivité': '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 8h6M9 12h6M9 16h3"/></svg>',
+    'Productividad': '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 8h6M9 12h6M9 16h3"/></svg>',
+    'Produtividade': '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 8h6M9 12h6M9 16h3"/></svg>',
     'Business': '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>',
     'Tech': '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 8h6M9 12h6M9 16h3"/></svg>',
     'WASSCE': '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm0 0v13a3 3 0 0 0 3 3M9 8h6M9 12h5"/></svg>',

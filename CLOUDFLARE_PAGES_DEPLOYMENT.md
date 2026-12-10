@@ -127,6 +127,11 @@ In **Cloudflare Pages** → **Settings** → **Environment Variables**:
 #### Additional Optional Workers
 - `WORKER_2_URL`, `WORKER_3_URL`, `WORKER_4_URL`, ...: Optional URLs for additional Workers in **Cloudflare Pages** → **Settings** → **Environment Variables** (or register them dynamically inside `/discussion/admin/`). No manual shared cluster secrets are required on each Worker.
 
+#### IndexNow Automatic Search Engine Notification
+- `INDEXNOW_KEY`: Your IndexNow key (matching the root verification file `/{INDEXNOW_KEY}.txt`). Keep this configured in **Cloudflare Pages** → **Settings** → **Environment Variables** and/or **GitHub Repository Secrets** (`INDEXNOW_KEY`), never in public client JavaScript.
+- `INDEXNOW_ADMIN_SECRET`: Bearer token for protected server-side `POST /api/indexnow` and `GET /api/indexnow` triggers.
+- CLI deploys (`npm run deploy`) and GitHub post-deploy workflows (`.github/workflows/indexnow.yml`) automatically detect newly published, meaningfully updated, and deleted HTML pages via `.indexnow-state.json` and submit bulk updates to `https://api.indexnow.org/IndexNow`.
+
 ### 5. Scaling Across Multiple Cloudflare Accounts
 1. Deploy the exact same Worker code (`wrangler.discussion.toml` + `workers/discussion-worker.js`) onto any new Cloudflare account. (No manual secrets or environment variables need to be entered on the external Worker.)
 2. Open `https://<your-site>/discussion/admin/`, sign in with `DISCUSSION_ADMIN_PASSWORD`, and enter the new Worker URL (`https://<worker>.<subdomain>.workers.dev`) — or add `WORKER_2_URL`, `WORKER_3_URL`, ... in Cloudflare Pages environment settings.

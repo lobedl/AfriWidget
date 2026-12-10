@@ -47,6 +47,11 @@
     "category": "Finance",
     "url": "/ai-text-summarizer"
   },
+  "ar/discussion/random-connect": {
+    "name": "المحادثة العشوائية 1 ضد 1",
+    "category": "Discussion",
+    "url": "/ar/discussion/random-connect/"
+  },
   "atar-calculator": {
     "name": "ATAR Calculator (Australia)",
     "category": "Education",
@@ -137,6 +142,21 @@
     "category": "Productivity",
     "url": "/document-converter"
   },
+  "fr/document-converter": {
+    "name": "Convertisseur de documents universel",
+    "category": "Productivité",
+    "url": "/fr/document-converter"
+  },
+  "es/document-converter": {
+    "name": "Convertidor de documentos universal",
+    "category": "Productividad",
+    "url": "/es/document-converter"
+  },
+  "pt/document-converter": {
+    "name": "Conversor de documentos universal",
+    "category": "Produtividade",
+    "url": "/pt/document-converter"
+  },
   "debt-payoff-calculator": {
     "name": "Debt Payoff Calculator",
     "category": "Finance",
@@ -156,6 +176,16 @@
     "name": "Freelance Rate Calculator",
     "category": "Finance",
     "url": "/freelance-rate-calculator"
+  },
+  "de/germany-abitur-grade-calculator": {
+    "name": "Abiturrechner (KMK)",
+    "category": "Education",
+    "url": "/de/germany-abitur-grade-calculator"
+  },
+  "de/germany-gpa-converter": {
+    "name": "Notenrechner Bayerische Formel (GPA)",
+    "category": "Education",
+    "url": "/de/germany-gpa-converter"
   },
   "germany-abitur-grade-calculator": {
     "name": "Germany Abitur Grade Calculator",
@@ -276,6 +306,11 @@
     "name": "KCSE Grade Calculator",
     "category": "Education",
     "url": "/kcse-grade-calculator"
+  },
+  "sw/kcse-grade-calculator": {
+    "name": "Kikokotoo cha Alama za KCSE",
+    "category": "Elimu",
+    "url": "/sw/kcse-grade-calculator"
   },
   "kcse-kuccps-cluster-calculator": {
     "name": "KCSE & KUCCPS Cluster Calculator",

@@ -1,97 +1,104 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-07T00:38:19Z",
+  "updatedAt": "2026-12-10T12:35:48Z",
   "files": {
     "about.html": {
       "url": "https://afriwidget.com/about",
       "category": "core",
-      "date": "2026-12-07",
-      "lastmod": "2026-12-07T00:38:19Z",
-      "hash": "2600c994cc1723748e6d"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "73cecafddb1b1f12f9a8"
     },
     "acsee-points-calculator.html": {
       "url": "https://afriwidget.com/acsee-points-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "3e22e5d5985555fae075"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "d389f72816c47b346457"
     },
     "adsense-disclaimer.html": {
       "url": "https://afriwidget.com/adsense-disclaimer",
       "category": "core",
-      "date": "2026-11-30",
-      "lastmod": "2026-11-30T12:00:00Z",
-      "hash": "9e940973a066c4d7daf9"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "e44dec817e60ae624f0d"
     },
     "ai-business-name-generator.html": {
       "url": "https://afriwidget.com/ai-business-name-generator",
       "category": "finance",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "82a95294bae95881ddc7"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "a03d566a117dbe63bad7"
     },
     "ai-gig-description-generator.html": {
       "url": "https://afriwidget.com/ai-gig-description-generator",
       "category": "finance",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "520d9cbfe9f8443d42e8"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "9d17b057a73c81d0b475"
     },
     "ai-paraphrasing-tool.html": {
       "url": "https://afriwidget.com/ai-paraphrasing-tool",
       "category": "finance",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "773162c16af5ab3c0fec"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "753b76a039743f585b07"
     },
     "ai-product-description-generator.html": {
       "url": "https://afriwidget.com/ai-product-description-generator",
       "category": "finance",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "a2c4c539b7c4989a3c2b"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "25ff5e8ae7063d7ea6ab"
     },
     "ai-text-summarizer.html": {
       "url": "https://afriwidget.com/ai-text-summarizer",
       "category": "finance",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "e2f7662d293e72b23c5a"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "4c227112ddac2ec88616"
+    },
+    "ar/discussion/random-connect/index.html": {
+      "url": "https://afriwidget.com/ar/discussion/random-connect/",
+      "category": "discussion",
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T12:00:00Z",
+      "hash": "48f5ee312113d7fcd65b"
     },
     "atar-calculator.html": {
       "url": "https://afriwidget.com/atar-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "c43fe92439a61f352633"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "ae95eb7c4dd68415e32d"
     },
     "australia-scholarship-finder.html": {
       "url": "https://afriwidget.com/australia-scholarship-finder",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "2f80b9220bc470da9d6b"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "0489ac4d11e09038af3d"
     },
     "base64-encoder-decoder.html": {
       "url": "https://afriwidget.com/base64-encoder-decoder",
       "category": "productivity",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "84be586c908d8fb307c9"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "8987a4d0e0141cda9bd9"
     },
     "bece-aggregate-calculator.html": {
       "url": "https://afriwidget.com/bece-aggregate-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "8c857a09f7c79cbaffb4"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "198b6b180a380faa172a"
     },
     "bece-cssps-placement-estimator.html": {
       "url": "https://afriwidget.com/bece-cssps-placement-estimator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "f8c672dd5c4fd15f2b7d"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "e6dbcc14b146f048a1b8"
     },
     "blog/how-to-calculate-gpa-cgpa-first-class-honours/index.html": {
       "url": "https://afriwidget.com/blog/how-to-calculate-gpa-cgpa-first-class-honours/",
@@ -117,65 +124,65 @@
     "bmi-calculator.html": {
       "url": "https://afriwidget.com/bmi-calculator",
       "category": "health",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "d67746ec94e6d8b838ca"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "c72f2a5db3ac47eb1203"
     },
     "body-fat-calculator.html": {
       "url": "https://afriwidget.com/body-fat-calculator",
       "category": "health",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "fd9efc8306c65f2ca255"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "bc50c5fcce8f71ba99e6"
     },
     "break-even-calculator.html": {
       "url": "https://afriwidget.com/break-even-calculator",
       "category": "business",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "45494750137c0eacd006"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "6b6843a3490a26e54550"
     },
     "business.html": {
       "url": "https://afriwidget.com/business",
       "category": "core",
-      "date": "2026-12-04",
-      "lastmod": "2026-12-04T00:48:57Z",
-      "hash": "ed0d36e791a63da1660d"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "ebdcaa167ed2c51e2f53"
     },
     "calorie-burn-calculator.html": {
       "url": "https://afriwidget.com/calorie-burn-calculator",
       "category": "health",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "931708bf6004a7ff28f2"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "3519a3abfad0da7e2274"
     },
     "canada-gpa-calculator.html": {
       "url": "https://afriwidget.com/canada-gpa-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "7dbaad1fb479fe41b25b"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "88a47db2af49fb4a3679"
     },
     "canada-student-loan-repayment-calculator.html": {
       "url": "https://afriwidget.com/canada-student-loan-repayment-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "74e8dccd76ccd33d2bdd"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "1d4f3d75a65037f2239d"
     },
     "canada-study-planner.html": {
       "url": "https://afriwidget.com/canada-study-planner",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "84cbd34c4a9a069ac767"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "b3718f2543c51fef1f70"
     },
     "canada-university-admission-chance-calculator.html": {
       "url": "https://afriwidget.com/canada-university-admission-chance-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "3bc71a2c9bae80b2944c"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "34c02a8a621463eb9fca"
     },
     "community/index.html": {
       "url": "https://afriwidget.com/community/",
@@ -194,856 +201,898 @@
     "compound-interest.html": {
       "url": "https://afriwidget.com/compound-interest",
       "category": "finance",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "31066bd7ce79070c66c2"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "5a7cc6f4526c8f864949"
     },
     "contact.html": {
       "url": "https://afriwidget.com/contact",
       "category": "core",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "e2f33d4668da4186f7b6"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "e3f1392682612184bc21"
     },
     "cookie-policy.html": {
       "url": "https://afriwidget.com/cookie-policy",
       "category": "core",
-      "date": "2026-11-30",
-      "lastmod": "2026-11-30T12:00:00Z",
-      "hash": "bc65905a2238f5fbf242"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "fe1f76d64a2d88cf1cf2"
     },
     "currency-converter.html": {
       "url": "https://afriwidget.com/currency-converter",
       "category": "finance",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "2da98f78910c81aea7fc"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "cfc1aebe7f8afeded0e6"
     },
     "daily-calorie-needs-calculator.html": {
       "url": "https://afriwidget.com/daily-calorie-needs-calculator",
       "category": "health",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "e4a8d3193eca63be0f0a"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "1ccf4d861734f62255ea"
     },
     "data-file-unit-converter.html": {
       "url": "https://afriwidget.com/data-file-unit-converter",
       "category": "productivity",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "fb0577e4beb360a3dc00"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "6bca13b2b625992dfa24"
+    },
+    "de/germany-abitur-grade-calculator.html": {
+      "url": "https://afriwidget.com/de/germany-abitur-grade-calculator",
+      "category": "education",
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T01:31:28Z",
+      "hash": "fba4c176c99ba968dc1d"
+    },
+    "de/germany-gpa-converter.html": {
+      "url": "https://afriwidget.com/de/germany-gpa-converter",
+      "category": "education",
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T01:31:28Z",
+      "hash": "b92989ad36338d2ed1f0"
     },
     "debt-payoff-calculator.html": {
       "url": "https://afriwidget.com/debt-payoff-calculator",
       "category": "finance",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "f432746a3c504efb6b86"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "3aecf8281bf5b3a50a27"
     },
     "discussion/index.html": {
       "url": "https://afriwidget.com/discussion/",
       "category": "discussion",
-      "date": "2026-12-04",
-      "lastmod": "2026-12-04T00:48:57Z",
-      "hash": "39ad76a7e3bf54a29a55"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "eef76432d6921a272abb"
     },
     "discussion/public-room/index.html": {
       "url": "https://afriwidget.com/discussion/public-room/",
       "category": "discussion",
-      "date": "2026-12-01",
-      "lastmod": "2026-12-01T12:00:00Z",
-      "hash": "b1005c17ab867485a2a7"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "26dcbc5ed9b5a03a07e0"
     },
     "discussion/random-connect/index.html": {
       "url": "https://afriwidget.com/discussion/random-connect/",
       "category": "discussion",
-      "date": "2026-12-01",
-      "lastmod": "2026-12-01T12:00:00Z",
-      "hash": "d22bdd009a9012eb1561"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T12:35:48Z",
+      "hash": "d72f06f9cab078655e18"
     },
     "discussion/rooms/index.html": {
       "url": "https://afriwidget.com/discussion/rooms/",
       "category": "discussion",
-      "date": "2026-12-01",
-      "lastmod": "2026-12-01T12:00:00Z",
-      "hash": "a8ee019df857c5d61257"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "909aee2fd76b009c72ae"
     },
     "document-converter.html": {
       "url": "https://afriwidget.com/document-converter",
       "category": "productivity",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "28a06f435fe88cb188f7"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T01:31:28Z",
+      "hash": "4da3478cbdcfe6d696bc"
     },
     "education.html": {
       "url": "https://afriwidget.com/education",
       "category": "core",
-      "date": "2026-12-07",
-      "lastmod": "2026-12-07T00:38:19Z",
-      "hash": "f20546238a2077506ccc"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "85c074e54582785e4187"
+    },
+    "es/document-converter.html": {
+      "url": "https://afriwidget.com/es/document-converter",
+      "category": "productivity",
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T01:31:28Z",
+      "hash": "4b24bb7e1164df28822c"
     },
     "exif-remover.html": {
       "url": "https://afriwidget.com/exif-remover",
       "category": "productivity",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "4fb22c1d1cf201e46a15"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "2b46a5ea0a019b3d62a4"
     },
     "faq.html": {
       "url": "https://afriwidget.com/faq",
       "category": "core",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "7d44a6f9fd1d64e170ce"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "3d683d8de92321c03e22"
     },
     "finance.html": {
       "url": "https://afriwidget.com/finance",
       "category": "core",
-      "date": "2026-12-04",
-      "lastmod": "2026-12-04T00:48:57Z",
-      "hash": "ebee56f7b7ca8e62c037"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "e2c4ebd27d71f90c8025"
     },
     "form-four-gpa-calculator.html": {
       "url": "https://afriwidget.com/form-four-gpa-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "69f0853368ca7737b497"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "f1f3616c07f7da36b38e"
+    },
+    "fr/document-converter.html": {
+      "url": "https://afriwidget.com/fr/document-converter",
+      "category": "productivity",
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T01:31:28Z",
+      "hash": "ee0e50e711f2372c560c"
     },
     "freelance-rate-calculator.html": {
       "url": "https://afriwidget.com/freelance-rate-calculator",
       "category": "business",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "183c696c42b38c1ea6f5"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "c69235c797464a631b07"
     },
     "germany-abitur-grade-calculator.html": {
       "url": "https://afriwidget.com/germany-abitur-grade-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "9e7346b0a21a9afbd766"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T01:31:28Z",
+      "hash": "97a4d80f9d7dd241f6c2"
     },
     "germany-gpa-converter.html": {
       "url": "https://afriwidget.com/germany-gpa-converter",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "c1df16e3dc22bb0c123c"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T01:31:28Z",
+      "hash": "025ffee33f5ad43f4b55"
     },
     "ghana-nursing-training-admission-calculator.html": {
       "url": "https://afriwidget.com/ghana-nursing-training-admission-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "db4fda8b328e7922144b"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "38fa789ccd6a39f36208"
     },
     "ghana-university-gpa-calculator.html": {
       "url": "https://afriwidget.com/ghana-university-gpa-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "17b769cc7bd01fe0dfcb"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "e4f290d6ea2e770f89b1"
     },
     "gpa-calculator.html": {
       "url": "https://afriwidget.com/gpa-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "cb52073765e444d6ffcb"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "b9dc9db190f50c00b354"
     },
     "health.html": {
       "url": "https://afriwidget.com/health",
       "category": "core",
-      "date": "2026-12-04",
-      "lastmod": "2026-12-04T00:48:57Z",
-      "hash": "d4ff497fb9154e48a98f"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "1c4074db4b8d5f3f2552"
     },
     "healthy-weight-range-calculator.html": {
       "url": "https://afriwidget.com/healthy-weight-range-calculator",
       "category": "health",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "fe325f042f0479205b25"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "d2c06b9e57af939b919e"
     },
     "hecs-help-repayment-calculator.html": {
       "url": "https://afriwidget.com/hecs-help-repayment-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "569b2e94d87e4be5b1e2"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "f272cf6201a52f160d3e"
     },
     "hourly-to-salary.html": {
       "url": "https://afriwidget.com/hourly-to-salary",
       "category": "business",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "c8ac606c10a3cd6a4118"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "ba2602a9a0d4f53a5a86"
     },
     "html-minifier.html": {
       "url": "https://afriwidget.com/html-minifier",
       "category": "productivity",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "13210b5951f126ddd622"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "8fa888123e1f369c5eb6"
     },
     "hydration-reminder-calculator.html": {
       "url": "https://afriwidget.com/hydration-reminder-calculator",
       "category": "health",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "ac2befafe5746f31744a"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "f596384d74ae91edd08e"
     },
     "icass-calculator.html": {
       "url": "https://afriwidget.com/icass-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "6dfce2c63de41aada9ea"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "b6bf3eabef48d087d913"
     },
     "ideal-weight-calculator.html": {
       "url": "https://afriwidget.com/ideal-weight-calculator",
       "category": "health",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "eb28df462a8ec9d13065"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "effa4d9d2dadccdbe3f5"
     },
     "igcse-alevel-gpa-converter.html": {
       "url": "https://afriwidget.com/igcse-alevel-gpa-converter",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "5b7e60ea7b350ef176c8"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "9d0754c10691771eee44"
     },
     "image-resizer-webp-converter.html": {
       "url": "https://afriwidget.com/image-resizer-webp-converter",
       "category": "productivity",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "6c6653a0393ce3dce9d7"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "c393aef6035389434a1f"
     },
     "index.html": {
       "url": "https://afriwidget.com/",
       "category": "core",
-      "date": "2026-12-07",
-      "lastmod": "2026-12-07T00:38:19Z",
-      "hash": "05ddce12c18b8a2deb85"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "706c2afadc7d8cc72f0f"
     },
     "invoice-receipt-generator.html": {
       "url": "https://afriwidget.com/invoice-receipt-generator",
       "category": "business",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "2c757de812fed6f2fc44"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "de743360aa0539819af7"
     },
     "jamb-admission-chance-checker.html": {
       "url": "https://afriwidget.com/jamb-admission-chance-checker",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "5da4238ad3e3de45a379"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "f64eae4f63ddb59a2f27"
     },
     "jamb-score-calculator.html": {
       "url": "https://afriwidget.com/jamb-score-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "8da48e507fa430acea2a"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "f68e6c51f2e184a8f792"
     },
     "jamb-utme-aggregate-calculator.html": {
       "url": "https://afriwidget.com/jamb-utme-aggregate-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "d8e36079b4a433a4af10"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "e6bde20b767b7eb5e726"
     },
     "job-application-tracker.html": {
       "url": "https://afriwidget.com/job-application-tracker",
       "category": "business",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "9f9d8707866595d7e144"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "aba13f462bd26bbd377e"
     },
     "job-scam-checker.html": {
       "url": "https://afriwidget.com/job-scam-checker",
       "category": "business",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "17d2be8848a24c70696c"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "9c5c4d1e7be128ae9aef"
     },
     "json-formatter-validator.html": {
       "url": "https://afriwidget.com/json-formatter-validator",
       "category": "productivity",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "8a5f2bab50f275eb6469"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "8cb2f80e7216d11e2983"
     },
     "kcpe-performance-calculator.html": {
       "url": "https://afriwidget.com/kcpe-performance-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "fadc89f7a24537b817de"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "822ed4029584ced513c1"
     },
     "kcse-eligibility-tier-checker.html": {
       "url": "https://afriwidget.com/kcse-eligibility-tier-checker",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "b88fa573b2f967fd9398"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "ca441fc3696d28622b78"
     },
     "kcse-grade-calculator.html": {
       "url": "https://afriwidget.com/kcse-grade-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "94fbc9982eb33d95fee6"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T12:35:48Z",
+      "hash": "1d75786ab257414356db"
     },
     "kcse-kuccps-cluster-calculator.html": {
       "url": "https://afriwidget.com/kcse-kuccps-cluster-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "5f1c5597e0bbd94a735a"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "5cbc97a49f673756b08f"
     },
     "kenya-university-gpa-calculator.html": {
       "url": "https://afriwidget.com/kenya-university-gpa-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "e4550c1b426960a90cca"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "d57985565d61b7b80fa9"
     },
     "keyword-density-checker.html": {
       "url": "https://afriwidget.com/keyword-density-checker",
       "category": "productivity",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "11a276926f3065033a0e"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "f4692ef8ff6f8c373387"
     },
     "kuccps-cluster-points-calculator.html": {
       "url": "https://afriwidget.com/kuccps-cluster-points-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "82ec67fa2abf9a16f817"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "bebf9d687a040833d081"
     },
     "loan-calculator.html": {
       "url": "https://afriwidget.com/loan-calculator",
       "category": "finance",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "f6b17d4cac19ad77c117"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "133a57e72fcb0b144a13"
     },
     "markdown-to-html-converter.html": {
       "url": "https://afriwidget.com/markdown-to-html-converter",
       "category": "productivity",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "379a6159ff77cba01ed4"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "3634608b07e37e11bbfc"
     },
     "matric-sba-exam-calculator.html": {
       "url": "https://afriwidget.com/matric-sba-exam-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "eb5edd861be6aee03257"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "8851efbb5513ff94795f"
     },
     "meta-pixel-checker.html": {
       "url": "https://afriwidget.com/meta-pixel-checker",
       "category": "productivity",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "65f2e2fc7ab0afa2e88c"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "815915dfc464ccc3ff66"
     },
     "mortgage-calculator.html": {
       "url": "https://afriwidget.com/mortgage-calculator",
       "category": "finance",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "7b8256be7fc6ca67cc53"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "1fa895c8ebef6711a079"
     },
     "new-zealand-ncea-credits-calculator.html": {
       "url": "https://afriwidget.com/new-zealand-ncea-credits-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "b5e7b809991f3738d819"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "c19371386ee8b1a67e32"
     },
     "new-zealand-study-planner.html": {
       "url": "https://afriwidget.com/new-zealand-study-planner",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "0446209281f65d45aa93"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "add62d0ebb8fe8507b6a"
     },
     "nigerian-university-cgpa-calculator.html": {
       "url": "https://afriwidget.com/nigerian-university-cgpa-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "a87b40a12893b9408248"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "bccd7e8edf067e06c1d2"
     },
     "norway-gpa-calculator.html": {
       "url": "https://afriwidget.com/norway-gpa-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "cbae1ebb86dc5ac756ad"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "825e5834d097863ffd9c"
     },
     "nsfas-eligibility-checker.html": {
       "url": "https://afriwidget.com/nsfas-eligibility-checker",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "937f42d90df0b849e516"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "09844d612a68f482792e"
     },
     "nsfas-tvet-allowance-calculator.html": {
       "url": "https://afriwidget.com/nsfas-tvet-allowance-calculator",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "e9662e1c92d0318e2734"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "42b9bcabcd63ec0e8eb9"
     },
     "olevel-subject-combination-checker.html": {
       "url": "https://afriwidget.com/olevel-subject-combination-checker",
       "category": "education",
-      "date": "2026-11-26",
-      "lastmod": "2026-11-26T12:00:00Z",
-      "hash": "389fee7893085c111db9"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "f40e06e748099e5357f7"
     },
     "online-shop-scam-checker.html": {
       "url": "https://afriwidget.com/online-shop-scam-checker",
       "category": "business",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "911184a07e12ec056432"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "8ac41a0cbe37c093292a"
     },
     "ovulation-cycle-calculator.html": {
       "url": "https://afriwidget.com/ovulation-cycle-calculator",
       "category": "health",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "06beaad820c028a6f360"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "e8242c3c756002bc99af"
     },
     "password-generator.html": {
       "url": "https://afriwidget.com/password-generator",
       "category": "education",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "ebb352ec0414b627d73a"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "75aaf42e504ad13ae009"
     },
     "paye-calculator.html": {
       "url": "https://afriwidget.com/paye-calculator",
       "category": "finance",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "bccbb8241490385df56f"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "738eed08545fc76b12bd"
     },
     "paypal-fee-calculator.html": {
       "url": "https://afriwidget.com/paypal-fee-calculator",
       "category": "finance",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "1b3bd634a4747d208359"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "f7ecb68f218438b1aa6a"
     },
     "percentage-calculator.html": {
       "url": "https://afriwidget.com/percentage-calculator",
       "category": "finance",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "7aaa2f7c1ac7ecb68b8b"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "810c30a14a7f5d92086e"
     },
     "ple-aggregate-calculator.html": {
       "url": "https://afriwidget.com/ple-aggregate-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "43d2d56290fe706e53e9"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "fc7b9540102abde60646"
     },
     "post-utme-aggregate-calculator.html": {
       "url": "https://afriwidget.com/post-utme-aggregate-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "0e9fe1f61f27c02b415e"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "0833d60ce730ab692f4a"
     },
     "pricing-calculator.html": {
       "url": "https://afriwidget.com/pricing-calculator",
       "category": "business",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "858779f10c6f84b1ed8b"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "e464d1085f26d35ac40f"
     },
     "privacy-policy.html": {
       "url": "https://afriwidget.com/privacy-policy",
       "category": "core",
-      "date": "2026-12-01",
-      "lastmod": "2026-12-01T12:00:00Z",
-      "hash": "14b05b90011ac4623ad5"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "c00f84a3e2ad15e834df"
     },
     "productivity.html": {
       "url": "https://afriwidget.com/productivity",
       "category": "core",
-      "date": "2026-12-04",
-      "lastmod": "2026-12-04T00:48:57Z",
-      "hash": "2f53e3df367bbf0071da"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "75e4c8406641e4dcd41f"
     },
     "profit-margin-calculator.html": {
       "url": "https://afriwidget.com/profit-margin-calculator",
       "category": "business",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "fa31019575e6fbd4f799"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "6306b0e58d1809ea21bc"
+    },
+    "pt/document-converter.html": {
+      "url": "https://afriwidget.com/pt/document-converter",
+      "category": "productivity",
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T01:31:28Z",
+      "hash": "bceb3fede86a7129d002"
     },
     "qr-code-generator.html": {
       "url": "https://afriwidget.com/qr-code-generator",
       "category": "productivity",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "225d3e3d795535c83c37"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "7cc14eea5278507bee41"
     },
     "reading-time-speech-estimator.html": {
       "url": "https://afriwidget.com/reading-time-speech-estimator",
       "category": "productivity",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "4d3ccabb19374331a0db"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "0f5a7f9a0ebd8ae2bfca"
     },
     "rent-affordability.html": {
       "url": "https://afriwidget.com/rent-affordability",
       "category": "finance",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "d6a7043a1dae0e854c46"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "5ef10c41d5454351b6cb"
     },
     "robots-txt-generator.html": {
       "url": "https://afriwidget.com/robots-txt-generator",
       "category": "productivity",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "6573fdee8784a11c1120"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "013d1873aad01e3349b8"
     },
     "roi-calculator.html": {
       "url": "https://afriwidget.com/roi-calculator",
       "category": "business",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "778c09ab7e80cca72994"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "db603c245a75997ec37e"
     },
     "savings-calculator.html": {
       "url": "https://afriwidget.com/savings-calculator",
       "category": "finance",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "6ff7d79768eb2c9ec049"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "17063e017903bde3c664"
     },
     "seo-meta-generator.html": {
       "url": "https://afriwidget.com/seo-meta-generator",
       "category": "education",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "2041779981b783cdcaa8"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "67758acc6d54854d69d3"
     },
     "south-africa-study-planner.html": {
       "url": "https://afriwidget.com/south-africa-study-planner",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "7d75b69a6d98a75a5d5f"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "77cb24b2dd18f9573637"
     },
     "south-african-aps-calculator.html": {
       "url": "https://afriwidget.com/south-african-aps-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "ec81f90e3465bc168293"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "6c6b36635d8d0560fb68"
     },
     "south-african-tvet-nated-calculator.html": {
       "url": "https://afriwidget.com/south-african-tvet-nated-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "d6794e90b0e16dc13ad9"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "7139ccc2ac1580f36429"
     },
     "south-african-university-admission-calculator.html": {
       "url": "https://afriwidget.com/south-african-university-admission-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "9c1836c67ebfb02fe449"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "deaf60210ffef1a20593"
     },
     "startup-cost-calculator.html": {
       "url": "https://afriwidget.com/startup-cost-calculator",
       "category": "business",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "980592d28f8b2fcd6a6f"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "38ccaa977526fe4db5f0"
     },
     "student-loan-repayment-calculator.html": {
       "url": "https://afriwidget.com/student-loan-repayment-calculator",
       "category": "finance",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "4f6f0b84ec2435f79f9a"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "65d15823208e4b9335aa"
+    },
+    "sw/kcse-grade-calculator.html": {
+      "url": "https://afriwidget.com/sw/kcse-grade-calculator",
+      "category": "education",
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T12:00:00Z",
+      "hash": "524e8b4766c2e2ec38e5"
     },
     "switzerland-grade-calculator.html": {
       "url": "https://afriwidget.com/switzerland-grade-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "dc23673f7d5d21bba9c3"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "9c1772b7c1350856c2d5"
     },
     "switzerland-university-cost-calculator.html": {
       "url": "https://afriwidget.com/switzerland-university-cost-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "e2c7818ff5199510eedc"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "143249eaff09f81f3673"
     },
     "tanzania-heslb-loan-calculator.html": {
       "url": "https://afriwidget.com/tanzania-heslb-loan-calculator",
       "category": "finance",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "db3e5e79b5a8abd62544"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "76906d8ac96cafd43ecd"
     },
     "tanzania-university-admission-calculator.html": {
       "url": "https://afriwidget.com/tanzania-university-admission-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "942dff42389d90a812c5"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "05edffb292e07fd6066c"
     },
     "tanzania-university-gpa-calculator.html": {
       "url": "https://afriwidget.com/tanzania-university-gpa-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "aaa7a6667d3742ef1aff"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "7d8ea8cc3e4933535b5a"
     },
     "terms.html": {
       "url": "https://afriwidget.com/terms",
       "category": "core",
-      "date": "2026-12-01",
-      "lastmod": "2026-12-01T12:00:00Z",
-      "hash": "9492c4b7cef948eded76"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "af398b4be001603b6f34"
     },
     "tertiary-gpa-cgpa-calculator.html": {
       "url": "https://afriwidget.com/tertiary-gpa-cgpa-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "5db6123165352344179c"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "9dd6345487191e034852"
     },
     "text-case-converter-cleanup.html": {
       "url": "https://afriwidget.com/text-case-converter-cleanup",
       "category": "productivity",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "4cc6be45d4fe1723facf"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "233061ffb6e3172428fd"
     },
     "tvet-exam-target-mark-calculator.html": {
       "url": "https://afriwidget.com/tvet-exam-target-mark-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "e9d3a0f025a916c422d5"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "7122026c8142c5e54118"
     },
     "tvet-ncv-pass-calculator.html": {
       "url": "https://afriwidget.com/tvet-ncv-pass-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "1c831ca52cce7f99db20"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "4668ccfca3e190bbb55f"
     },
     "uace-points-calculator.html": {
       "url": "https://afriwidget.com/uace-points-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "6e7994f3b9366457c16d"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "f8d307bc97dcb0f15a77"
     },
     "ucas-points-calculator.html": {
       "url": "https://afriwidget.com/ucas-points-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "67481d53b1e42c6098c1"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "b67931cc3cde927747b5"
     },
     "uce-grade-calculator.html": {
       "url": "https://afriwidget.com/uce-grade-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "4f4d76b9cfe867f8b78e"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "d502a135ff5f7abb2ba9"
     },
     "uganda-university-admission-calculator.html": {
       "url": "https://afriwidget.com/uganda-university-admission-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "8bb321cf9a5fb468c2e7"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "084eb7a20b5274315fee"
     },
     "uganda-university-cgpa-calculator.html": {
       "url": "https://afriwidget.com/uganda-university-cgpa-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "4bd580befcdb382f78cf"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "a49dbf1f11c950366422"
     },
     "uk-a-level-grade-calculator.html": {
       "url": "https://afriwidget.com/uk-a-level-grade-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "7c3ebb6878af23945be6"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "7a7a8b6ef0d946cf141b"
     },
     "uk-degree-classification-calculator.html": {
       "url": "https://afriwidget.com/uk-degree-classification-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "a2a0221f709dc0bcbb7e"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "531aeb488ae29eadb86d"
     },
     "uk-gcse-grade-calculator.html": {
       "url": "https://afriwidget.com/uk-gcse-grade-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "70b57d502a54321556e1"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "2fb90440bfe5a2a4c20d"
     },
     "uk-student-loan-finance-calculator.html": {
       "url": "https://afriwidget.com/uk-student-loan-finance-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "603f2b063c0c13313e3c"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "e9da783bd65269304121"
     },
     "uneb-results-estimator.html": {
       "url": "https://afriwidget.com/uneb-results-estimator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "d7f3a7949d5b2539333c"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "7af7c27e36082609ad8d"
     },
     "unit-converter.html": {
       "url": "https://afriwidget.com/unit-converter",
       "category": "productivity",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "cf12cbbc358fa806dd22"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "0f84aebb45643c0e8bc3"
     },
     "university-course-finder.html": {
       "url": "https://afriwidget.com/university-course-finder",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "23198565450c9529ea1a"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "cbf726f1444c65b8fbbd"
     },
     "university-cutoff-eligibility-checker.html": {
       "url": "https://afriwidget.com/university-cutoff-eligibility-checker",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "5028095deafd34646d9a"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "090204797bb75e81276d"
     },
     "use-cases.html": {
       "url": "https://afriwidget.com/use-cases",
       "category": "core",
-      "date": "2026-12-04",
-      "lastmod": "2026-12-04T00:48:57Z",
-      "hash": "d57a8d5cada00b81ebfb"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "395dd0bf38b8341d6805"
     },
     "waec-grade-calculator.html": {
       "url": "https://afriwidget.com/waec-grade-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "65cd3133c90a068e9d6a"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "23acafc9ee2a0bc918ed"
     },
     "wassce-aggregate-calculator.html": {
       "url": "https://afriwidget.com/wassce-aggregate-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "5bf67b4a57ec74c0510c"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "eb6caafae497dd2bd2ca"
     },
     "water-intake-calculator.html": {
       "url": "https://afriwidget.com/water-intake-calculator",
       "category": "health",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "4f5f24c916fcb0b93a61"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "2688f0b4c46b252d0236"
     },
     "whatsapp-direct-link-qr-generator.html": {
       "url": "https://afriwidget.com/whatsapp-direct-link-qr-generator",
       "category": "business",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "02bfa8cc505b5369e1e0"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "e2e8753f08b66e4ab08c"
     },
     "xml-sitemap-builder.html": {
       "url": "https://afriwidget.com/xml-sitemap-builder",
       "category": "productivity",
-      "date": "2026-11-29",
-      "lastmod": "2026-11-29T12:00:00Z",
-      "hash": "44032fa8b9bb24e091d4"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "13b50fac2094723daf1a"
     },
     "zambia-grade-12-points-calculator.html": {
       "url": "https://afriwidget.com/zambia-grade-12-points-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "cc66dfcbfbf6d1bb3736"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "8a7ecccec5e14ff2648b"
     },
     "zambia-university-admission-calculator.html": {
       "url": "https://afriwidget.com/zambia-university-admission-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "15d814913cca5c3cb124"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "d08e107c65deefd99b69"
     },
     "zambia-university-gpa-calculator.html": {
       "url": "https://afriwidget.com/zambia-university-gpa-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "eab291b2d7aeed371477"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "b5c219cba2fdbcb86009"
     },
     "zimbabwe-study-timetable-generator.html": {
       "url": "https://afriwidget.com/zimbabwe-study-timetable-generator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "5b86c54a3c13e0757bc0"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "f1dc0de38de58567c933"
     },
     "zimbabwe-university-entry-points-calculator.html": {
       "url": "https://afriwidget.com/zimbabwe-university-entry-points-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "611dc37ec3cb63003d69"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "bea5457b905093715858"
     },
     "zimbabwe-university-gpa-calculator.html": {
       "url": "https://afriwidget.com/zimbabwe-university-gpa-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "231b7e5b32b6d5c081e5"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "730ad2136df3b1954056"
     },
     "zimsec-alevel-points-calculator.html": {
       "url": "https://afriwidget.com/zimsec-alevel-points-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "fd9cd725d682bf02b94e"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "094ba4606a5d5ca2728e"
     },
     "zimsec-olevel-points-calculator.html": {
       "url": "https://afriwidget.com/zimsec-olevel-points-calculator",
       "category": "education",
-      "date": "2026-11-28",
-      "lastmod": "2026-11-28T12:00:00Z",
-      "hash": "c7ce20e6a5b3143e1d8d"
+      "date": "2026-12-10",
+      "lastmod": "2026-12-10T00:34:55Z",
+      "hash": "e72439a853ea360816db"
     }
   }
 }

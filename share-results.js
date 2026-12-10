@@ -13,6 +13,95 @@
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
   const page = location.pathname.replace(/\/+$/, '').split('/').pop().replace(/\.html$/, '') || 'home';
+  const getPageLang = () => {
+    const raw = (typeof document !== 'undefined' && document.documentElement.lang || '').toLowerCase();
+    const code = raw.split('-')[0];
+    return ['de', 'fr', 'es', 'pt'].includes(code) ? code : 'en';
+  };
+  const isDeLang = () => getPageLang() === 'de';
+  const SHARE_I18N = {
+    en: {
+      copiedToast: 'Link copied to clipboard',
+      copiedBtn: 'Copied',
+      closeDialog: 'Close dialog',
+      modalEyebrow: 'AfriWidget • Free Tools',
+      modalTitle: 'Share Your Result',
+      modalDesc: 'Anyone opening this link will see your exact inputs and computed calculations loaded in their browser.',
+      directLinkLabel: 'Direct Shareable Link',
+      copyBtn: 'Copy',
+      shareVia: 'Share Directly Via',
+      email: 'Email',
+      msgWithSummary: (title, summary) => `My ${title} result on AfriWidget: ${summary} — `,
+      msgNoSummary: (title) => `Check out this calculation on AfriWidget (${title}): `,
+      nativeWithSummary: (title, summary) => `My ${title} result on AfriWidget: ${summary}`,
+      nativeNoSummary: (title) => `Check out my calculation on AfriWidget (${title}):`
+    },
+    de: {
+      copiedToast: 'Link in die Zwischenablage kopiert',
+      copiedBtn: 'Kopiert',
+      closeDialog: 'Dialog schließen',
+      modalEyebrow: 'AfriWidget • Kostenlose Rechner',
+      modalTitle: 'Ergebnis teilen',
+      modalDesc: 'Jede Person, die diesen Link öffnet, sieht Ihre exakten Eingaben und das berechnete Ergebnis direkt im Browser.',
+      directLinkLabel: 'Direktlink zum Teilen',
+      copyBtn: 'Kopieren',
+      shareVia: 'Direkt teilen über',
+      email: 'E-Mail',
+      msgWithSummary: (title, summary) => `Mein Ergebnis beim ${title} auf AfriWidget: ${summary} – `,
+      msgNoSummary: (title) => `Meine Berechnung auf AfriWidget (${title}): `,
+      nativeWithSummary: (title, summary) => `Mein Ergebnis beim ${title} auf AfriWidget: ${summary}`,
+      nativeNoSummary: (title) => `Meine Berechnung auf AfriWidget (${title}):`
+    },
+    fr: {
+      copiedToast: 'Lien copié dans le presse-papiers',
+      copiedBtn: 'Copié',
+      closeDialog: 'Fermer la fenêtre',
+      modalEyebrow: 'AfriWidget • Outils gratuits',
+      modalTitle: 'Partager votre résultat',
+      modalDesc: 'Toute personne ouvrant ce lien verra vos paramètres et votre résultat chargés directement dans son navigateur.',
+      directLinkLabel: 'Lien direct de partage',
+      copyBtn: 'Copier',
+      shareVia: 'Partager directement via',
+      email: 'E-mail',
+      msgWithSummary: (title, summary) => `Mon résultat avec ${title} sur AfriWidget : ${summary} — `,
+      msgNoSummary: (title) => `Découvrez cet outil sur AfriWidget (${title}) : `,
+      nativeWithSummary: (title, summary) => `Mon résultat avec ${title} sur AfriWidget : ${summary}`,
+      nativeNoSummary: (title) => `Découvrez mon résultat sur AfriWidget (${title}) :`
+    },
+    es: {
+      copiedToast: 'Enlace copiado al portapapeles',
+      copiedBtn: 'Copiado',
+      closeDialog: 'Cerrar ventana',
+      modalEyebrow: 'AfriWidget • Herramientas gratuitas',
+      modalTitle: 'Compartir tu resultado',
+      modalDesc: 'Cualquier persona que abra este enlace verá tus datos y resultados cargados directamente en su navegador.',
+      directLinkLabel: 'Enlace directo para compartir',
+      copyBtn: 'Copiar',
+      shareVia: 'Compartir directamente por',
+      email: 'Correo',
+      msgWithSummary: (title, summary) => `Mi resultado en ${title} de AfriWidget: ${summary} — `,
+      msgNoSummary: (title) => `Mira esta herramienta en AfriWidget (${title}): `,
+      nativeWithSummary: (title, summary) => `Mi resultado en ${title} de AfriWidget: ${summary}`,
+      nativeNoSummary: (title) => `Mira mi resultado en AfriWidget (${title}):`
+    },
+    pt: {
+      copiedToast: 'Link copiado para a área de transferência',
+      copiedBtn: 'Copiado',
+      closeDialog: 'Fechar janela',
+      modalEyebrow: 'AfriWidget • Ferramentas gratuitas',
+      modalTitle: 'Partilhar o seu resultado',
+      modalDesc: 'Qualquer pessoa que abrir este link verá os seus dados e resultados carregados diretamente no navegador.',
+      directLinkLabel: 'Link direto para partilha',
+      copyBtn: 'Copiar',
+      shareVia: 'Partilhar diretamente por',
+      email: 'E-mail',
+      msgWithSummary: (title, summary) => `O meu resultado em ${title} no AfriWidget: ${summary} — `,
+      msgNoSummary: (title) => `Veja esta ferramenta no AfriWidget (${title}): `,
+      nativeWithSummary: (title, summary) => `O meu resultado em ${title} no AfriWidget: ${summary}`,
+      nativeNoSummary: (title) => `Veja o meu resultado no AfriWidget (${title}):`
+    }
+  };
+  const getShareT = () => SHARE_I18N[getPageLang()] || SHARE_I18N.en;
   const params = new URLSearchParams(location.search);
   const IGNORED_QUERY_RE = /^(?:shared|cmp|compare|f_[a-z0-9_]+|utm_[a-z0-9_]+|fbclid|gclid|msclkid|twclid|mc_cid|mc_eid|_ga|_gl|ref)$/i;
   const hasSharedInputs = Array.from(params.keys()).some(k => !IGNORED_QUERY_RE.test(k));
@@ -55,11 +144,16 @@
     "data-file-unit-converter":{"n":"Data Size & File Unit Converter","c":"Productivity"},
     "debt-payoff-calculator":{"n":"Debt Payoff Calculator","c":"Finance"},
     "document-converter":{"n":"Document Converter","c":"Productivity"},
+    "fr/document-converter":{"n":"Convertisseur de documents universel","c":"Productivity"},
+    "es/document-converter":{"n":"Convertidor de documentos universal","c":"Productivity"},
+    "pt/document-converter":{"n":"Conversor de documentos universal","c":"Productivity"},
     "exif-remover":{"n":"Metadata & EXIF Remover","c":"Productivity"},
     "form-four-gpa-calculator":{"n":"Form Four GPA Calculator","c":"Education"},
     "freelance-rate-calculator":{"n":"Freelance Hourly Rate Calculator","c":"Finance"},
+    "de/germany-abitur-grade-calculator":{"n":"Abiturrechner (KMK)","c":"Education"},
     "germany-abitur-grade-calculator":{"n":"Germany Abitur Grade Calculator","c":"Education"},
     "germany-gpa-converter":{"n":"Germany GPA Converter","c":"Education"},
+    "de/germany-gpa-converter":{"n":"Notenrechner Bayerische Formel","c":"Education"},
     "ghana-nursing-training-admission-calculator":{"n":"Ghana Nursing Training Admission Calculator","c":"Education"},
     "ghana-university-gpa-calculator":{"n":"Ghana University GPA & CWA Calculator","c":"Education"},
     "gpa-calculator":{"n":"College & University GPA Calculator","c":"Education"},
@@ -172,13 +266,22 @@
   let gaResultObserver = null;
   let gaCalcListenersBound = false;
 
+  function getGaMetaKey() {
+    const lang = getPageLang();
+    if (lang !== 'en' && page && GA_TOOL_META[lang + '/' + page]) {
+      return lang + '/' + page;
+    }
+    return page;
+  }
+
   function isGaToolPage() {
     if (!page || GA_NON_TOOL_PAGES.has(page)) return false;
-    return Boolean(GA_TOOL_META[page] || document.querySelector('.calc-panel, .calc-wrap'));
+    const key = getGaMetaKey();
+    return Boolean(GA_TOOL_META[key] || GA_TOOL_META[page] || document.querySelector('.calc-panel, .calc-wrap'));
   }
 
   function getGaToolMeta() {
-    const entry = GA_TOOL_META[page];
+    const entry = GA_TOOL_META[getGaMetaKey()] || GA_TOOL_META[page];
     let toolName = entry ? entry.n : '';
     let toolCategory = entry ? entry.c : '';
 
@@ -1711,10 +1814,11 @@
     }
 
     if (copied) {
-      showToast('Link copied to clipboard');
+      const t = getShareT();
+      showToast(t.copiedToast);
       if (btnElement) {
         const originalHtml = btnElement.innerHTML;
-        btnElement.innerHTML = `${icons.check}<span>Copied</span>`;
+        btnElement.innerHTML = `${icons.check}<span>${t.copiedBtn}</span>`;
         setTimeout(() => {
           btnElement.innerHTML = originalHtml;
         }, 2200);
@@ -1723,6 +1827,7 @@
   }
 
   function openShareModal(url) {
+    const t = getShareT();
     let overlay = document.getElementById('afriwidgetShareModal');
     if (!overlay) {
       overlay = document.createElement('div');
@@ -1745,15 +1850,13 @@
 
     const title = document.title.replace(/\s*[|—–-]\s*AfriWidget.*$/i, '').trim();
     const summary = getVisibleResultSummary();
-    const rawShareMsg = summary
-      ? `My ${title} result on AfriWidget: ${summary} — `
-      : `Check out this calculation on AfriWidget (${title}): `;
+    const rawShareMsg = summary ? t.msgWithSummary(title, summary) : t.msgNoSummary(title);
     const encodedUrl = encodeURIComponent(url);
     const shareText = encodeURIComponent(rawShareMsg);
 
     overlay.innerHTML = `
       <div class="afri-modal-card" role="dialog" aria-modal="true" aria-labelledby="afriShareModalTitle">
-        <button id="afriModalCloseBtn" type="button" class="afri-modal-close" aria-label="Close dialog">
+        <button id="afriModalCloseBtn" type="button" class="afri-modal-close" aria-label="${t.closeDialog}">
           ${icons.close}
         </button>
         <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1rem;padding-right:2.5rem;">
@@ -1761,27 +1864,27 @@
             ${icons.brandLogo}
           </div>
           <div>
-            <span class="afri-modal-eyebrow" style="margin-bottom:0.125rem;">AfriWidget • Free Tools</span>
-            <h2 id="afriShareModalTitle" class="afri-modal-title" style="margin:0;font-size:1.25rem;">Share Your Result</h2>
+            <span class="afri-modal-eyebrow" style="margin-bottom:0.125rem;">${t.modalEyebrow}</span>
+            <h2 id="afriShareModalTitle" class="afri-modal-title" style="margin:0;font-size:1.25rem;">${t.modalTitle}</h2>
           </div>
         </div>
         <p class="afri-modal-desc">
-          Anyone opening this link will see your exact inputs and computed calculations loaded in their browser.
+          ${t.modalDesc}
         </p>
 
         <div class="afri-copy-box">
-          <label for="afriShareLinkInput" class="afri-copy-label">Direct Shareable Link</label>
+          <label for="afriShareLinkInput" class="afri-copy-label">${t.directLinkLabel}</label>
           <div class="afri-copy-box-row">
             <input id="afriShareLinkInput" type="text" readonly class="afri-copy-input" spellcheck="false" />
             <button id="afriModalCopyBtn" type="button" class="afri-copy-btn">
               ${icons.copy}
-              <span>Copy</span>
+              <span>${t.copyBtn}</span>
             </button>
           </div>
         </div>
 
         <div>
-          <span class="afri-social-label">Share Directly Via</span>
+          <span class="afri-social-label">${t.shareVia}</span>
           <div class="afri-social-grid">
             <a href="https://api.whatsapp.com/send?text=${shareText}${encodedUrl}" target="_blank" rel="noopener noreferrer" class="afri-social-item">
               ${icons.whatsapp}
@@ -1805,7 +1908,7 @@
             </a>
             <a href="mailto:?subject=${encodeURIComponent(title + ' – AfriWidget')}&body=${shareText}${encodedUrl}" class="afri-social-item">
               ${icons.email}
-              <span>Email</span>
+              <span>${t.email}</span>
             </a>
           </div>
         </div>
@@ -1850,9 +1953,8 @@
     const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
     const title = document.title.replace(/\s*[|—–-]\s*AfriWidget.*$/i, '').trim();
     const summary = getVisibleResultSummary();
-    const shareText = summary
-      ? `My ${title} result on AfriWidget: ${summary}`
-      : `Check out my calculation on AfriWidget (${title}):`;
+    const t = getShareT();
+    const shareText = summary ? t.nativeWithSummary(title, summary) : t.nativeNoSummary(title);
 
     if (isMobile && navigator.share) {
       trackGaShareClick('native_share');
@@ -1983,25 +2085,26 @@
     const toc = document.querySelector('.toc');
     if (!host) return;
 
+    const de = isDeLang();
     const bar = document.createElement('div');
     bar.id = 'afriShareBar';
     bar.className = 'afri-share-bar';
     bar.innerHTML = `
       <div class="afri-share-inner">
         <div class="afri-share-info">
-          <h3 class="afri-share-title">Save or Share Your Result</h3>
+          <h3 class="afri-share-title">${de ? 'Ergebnis speichern oder teilen' : 'Save or Share Your Result'}</h3>
           <p class="afri-share-desc">
-            Send this completed calculation to mentors, family, or save a permanent bookmark link.
+            ${de ? 'Senden Sie diese Berechnung an Studienberatung, Familie oder speichern Sie einen dauerhaften Lesezeichen-Link.' : 'Send this completed calculation to mentors, family, or save a permanent bookmark link.'}
           </p>
         </div>
         <div class="afri-share-actions">
           <button id="afriBarCopyBtn" type="button" class="afri-btn afri-btn-primary">
             ${icons.copy}
-            <span>Copy Link</span>
+            <span>${de ? 'Link kopieren' : 'Copy Link'}</span>
           </button>
           <button id="afriBarModalBtn" type="button" class="afri-btn afri-btn-secondary">
             ${icons.share}
-            <span>Share</span>
+            <span>${de ? 'Teilen' : 'Share'}</span>
           </button>
         </div>
       </div>
@@ -2065,41 +2168,42 @@
     const toc = document.querySelector('.toc');
     if (!host) return;
 
+    const de = isDeLang();
     const card = document.createElement('section');
     card.id = 'afriNextDiscussionCard';
     card.className = 'afri-next-card';
-    card.setAttribute('aria-label', "What's Next?");
+    card.setAttribute('aria-label', de ? 'Nächste Schritte' : "What's Next?");
     card.innerHTML = `
       <div class="afri-next-head">
         <span class="afri-next-bar" aria-hidden="true"></span>
-        <h3 class="afri-next-title">What's Next?</h3>
+        <h3 class="afri-next-title">${de ? 'Nächste Schritte' : "What's Next?"}</h3>
       </div>
-      <nav class="afri-disc-links" aria-label="Community &amp; Discussions">
+      <nav class="afri-disc-links" aria-label="${de ? 'Community & Diskussionen' : 'Community & Discussions'}">
         <a href="/community/" class="afri-disc-link">
           <span class="afri-disc-left">
             <span class="afri-disc-icon">${icons.communityQuiz}</span>
-            <span class="afri-disc-label">Community Quizzes</span>
+            <span class="afri-disc-label">${de ? 'Community-Quizze' : 'Community Quizzes'}</span>
           </span>
           <span class="afri-disc-chevron">${icons.chevron}</span>
         </a>
         <a href="/discussion/random-connect/" class="afri-disc-link">
           <span class="afri-disc-left">
             <span class="afri-disc-icon">${icons.randomConnect}</span>
-            <span class="afri-disc-label">Try Random Connect</span>
+            <span class="afri-disc-label">${de ? 'Random Connect testen' : 'Try Random Connect'}</span>
           </span>
           <span class="afri-disc-chevron">${icons.chevron}</span>
         </a>
         <a href="/discussion/public-room/" class="afri-disc-link">
           <span class="afri-disc-left">
             <span class="afri-disc-icon">${icons.publicRoom}</span>
-            <span class="afri-disc-label">Join Public Room</span>
+            <span class="afri-disc-label">${de ? 'Öffentlichen Raum betreten' : 'Join Public Room'}</span>
           </span>
           <span class="afri-disc-chevron">${icons.chevron}</span>
         </a>
         <a href="/discussion/rooms/" class="afri-disc-link">
           <span class="afri-disc-left">
             <span class="afri-disc-icon">${icons.createRoom}</span>
-            <span class="afri-disc-label">Create Room</span>
+            <span class="afri-disc-label">${de ? 'Raum erstellen' : 'Create Room'}</span>
           </span>
           <span class="afri-disc-chevron">${icons.chevron}</span>
         </a>
@@ -2135,25 +2239,26 @@
     const toc = document.querySelector('.toc');
     if (!host) return;
 
+    const de = isDeLang();
     const card = document.createElement('section');
     card.id = 'afriDonationCard';
     card.className = 'afri-donation-card';
-    card.setAttribute('aria-label', 'Support AfriWidget');
+    card.setAttribute('aria-label', de ? 'AfriWidget unterstützen' : 'Support AfriWidget');
     card.innerHTML = `
       <div class="afri-donation-inner">
         <div class="afri-donation-info">
-          <h3 class="afri-donation-title">Keep AfriWidget Free &amp; Independent</h3>
+          <h3 class="afri-donation-title">${de ? 'AfriWidget kostenlos &amp; unabhängig halten' : 'Keep AfriWidget Free &amp; Independent'}</h3>
           <p class="afri-donation-desc">
-            AfriWidget provides 100% free educational calculators and everyday tools with zero accounts or subscriptions. If this tool helped you today, your contribution helps us cover server hosting, database maintenance, and continuous improvements.
+            ${de ? 'AfriWidget bietet kostenlose Bildungsrechner und Alltagstools ohne Registrierung oder Abo. Wenn Ihnen dieses Werkzeug geholfen hat, unterstützt Ihr Beitrag Serverbetrieb, Wartung und Weiterentwicklung.' : 'AfriWidget provides 100% free educational calculators and everyday tools with zero accounts or subscriptions. If this tool helped you today, your contribution helps us cover server hosting, database maintenance, and continuous improvements.'}
           </p>
         </div>
         <div class="afri-donation-action">
           <form action="https://www.paypal.com/ncp/payment/VXH3B6743NDVE" method="post" target="_blank" class="afri-paypal-form">
-            <input class="pp-VXH3B6743NDVE" type="submit" value="Keep Us Alive" />
+            <input class="pp-VXH3B6743NDVE" type="submit" value="${de ? 'Unterstützen / Spenden' : 'Keep Us Alive'}" />
             <div class="afri-paypal-meta">
-              <img src="https://www.paypalobjects.com/images/Debit_Credit.svg" alt="Debit and Credit Cards" class="afri-card-icons" loading="lazy" />
+              <img src="https://www.paypalobjects.com/images/Debit_Credit.svg" alt="${de ? 'Debit- und Kreditkarten' : 'Debit and Credit Cards'}" class="afri-card-icons" loading="lazy" />
               <div class="afri-paypal-powered">
-                Powered by <img src="https://www.paypalobjects.com/paypal-ui/logos/svg/paypal-wordmark-color.svg" alt="PayPal" class="afri-paypal-logo" loading="lazy" />
+                ${de ? 'Abgewickelt über' : 'Powered by'} <img src="https://www.paypalobjects.com/paypal-ui/logos/svg/paypal-wordmark-color.svg" alt="PayPal" class="afri-paypal-logo" loading="lazy" />
               </div>
             </div>
           </form>
@@ -2533,7 +2638,7 @@
       } finally {
         gaIsRestoringSharedCalc = false;
       }
-      showToast('Calculation restored');
+      showToast(isDeLang() ? 'Berechnung wiederhergestellt' : 'Calculation restored');
     }, 150);
   }
 
@@ -2609,7 +2714,7 @@
 
   function gaLooksLikeValidationError(msg) {
     if (!msg) return false;
-    return /^(?:please\b|add at least\b|paste\b|enter\b|choose\b|select\b|upload\b|keep at least\b|nothing to\b|invalid\b|unable to\b|could not\b|failed\b|error\b|mark one\b|calculate first\b|no valid\b|check the\b|target profit must\b|waist must\b)/i.test(msg.trim());
+    return /^(?:please\b|add at least\b|paste\b|enter\b|choose\b|select\b|upload\b|keep at least\b|nothing to\b|invalid\b|unable to\b|could not\b|failed\b|error\b|mark one\b|calculate first\b|no valid\b|check the\b|target profit must\b|waist must\b|bitte\b|ungültig|mindestens\b|prüfen sie\b|fehler\b)/i.test(msg.trim());
   }
 
   function gaHasErrorState(host) {

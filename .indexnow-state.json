@@ -1,0 +1,1100 @@
+{
+  "version": 1,
+  "endpoint": "https://api.indexnow.org/IndexNow",
+  "updatedAt": "2026-12-10T12:49:14Z",
+  "urls": {
+    "https://afriwidget.com/about": {
+      "relPath": "about.html",
+      "hash": "73cecafddb1b1f12f9a8",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "73cecafddb1b1f12f9a8",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/acsee-points-calculator": {
+      "relPath": "acsee-points-calculator.html",
+      "hash": "d389f72816c47b346457",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "d389f72816c47b346457",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/adsense-disclaimer": {
+      "relPath": "adsense-disclaimer.html",
+      "hash": "e44dec817e60ae624f0d",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "e44dec817e60ae624f0d",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/ai-business-name-generator": {
+      "relPath": "ai-business-name-generator.html",
+      "hash": "a03d566a117dbe63bad7",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "a03d566a117dbe63bad7",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/ai-gig-description-generator": {
+      "relPath": "ai-gig-description-generator.html",
+      "hash": "9d17b057a73c81d0b475",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "9d17b057a73c81d0b475",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/ai-paraphrasing-tool": {
+      "relPath": "ai-paraphrasing-tool.html",
+      "hash": "753b76a039743f585b07",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "753b76a039743f585b07",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/ai-product-description-generator": {
+      "relPath": "ai-product-description-generator.html",
+      "hash": "25ff5e8ae7063d7ea6ab",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "25ff5e8ae7063d7ea6ab",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/ai-text-summarizer": {
+      "relPath": "ai-text-summarizer.html",
+      "hash": "4c227112ddac2ec88616",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "4c227112ddac2ec88616",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/ar/discussion/random-connect/": {
+      "relPath": "ar/discussion/random-connect/index.html",
+      "hash": "48f5ee312113d7fcd65b",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "48f5ee312113d7fcd65b",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/atar-calculator": {
+      "relPath": "atar-calculator.html",
+      "hash": "ae95eb7c4dd68415e32d",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "ae95eb7c4dd68415e32d",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/australia-scholarship-finder": {
+      "relPath": "australia-scholarship-finder.html",
+      "hash": "0489ac4d11e09038af3d",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "0489ac4d11e09038af3d",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/base64-encoder-decoder": {
+      "relPath": "base64-encoder-decoder.html",
+      "hash": "8987a4d0e0141cda9bd9",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "8987a4d0e0141cda9bd9",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/bece-aggregate-calculator": {
+      "relPath": "bece-aggregate-calculator.html",
+      "hash": "198b6b180a380faa172a",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "198b6b180a380faa172a",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/bece-cssps-placement-estimator": {
+      "relPath": "bece-cssps-placement-estimator.html",
+      "hash": "e6dbcc14b146f048a1b8",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "e6dbcc14b146f048a1b8",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/blog/how-to-calculate-gpa-cgpa-first-class-honours/": {
+      "relPath": "blog/how-to-calculate-gpa-cgpa-first-class-honours/index.html",
+      "hash": "7efd2fdb52a68ac90347",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "7efd2fdb52a68ac90347",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/blog/": {
+      "relPath": "blog/index.html",
+      "hash": "1e55a206c5712fc7de21",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "1e55a206c5712fc7de21",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/blog/wassce-jamb-kcse-university-admission-guide/": {
+      "relPath": "blog/wassce-jamb-kcse-university-admission-guide/index.html",
+      "hash": "31487ed329df874edea1",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "31487ed329df874edea1",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/bmi-calculator": {
+      "relPath": "bmi-calculator.html",
+      "hash": "c72f2a5db3ac47eb1203",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "c72f2a5db3ac47eb1203",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/body-fat-calculator": {
+      "relPath": "body-fat-calculator.html",
+      "hash": "bc50c5fcce8f71ba99e6",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "bc50c5fcce8f71ba99e6",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/break-even-calculator": {
+      "relPath": "break-even-calculator.html",
+      "hash": "6b6843a3490a26e54550",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "6b6843a3490a26e54550",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/business": {
+      "relPath": "business.html",
+      "hash": "ebdcaa167ed2c51e2f53",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "ebdcaa167ed2c51e2f53",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/calorie-burn-calculator": {
+      "relPath": "calorie-burn-calculator.html",
+      "hash": "3519a3abfad0da7e2274",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "3519a3abfad0da7e2274",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/canada-gpa-calculator": {
+      "relPath": "canada-gpa-calculator.html",
+      "hash": "88a47db2af49fb4a3679",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "88a47db2af49fb4a3679",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/canada-student-loan-repayment-calculator": {
+      "relPath": "canada-student-loan-repayment-calculator.html",
+      "hash": "1d4f3d75a65037f2239d",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "1d4f3d75a65037f2239d",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/canada-study-planner": {
+      "relPath": "canada-study-planner.html",
+      "hash": "b3718f2543c51fef1f70",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "b3718f2543c51fef1f70",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/canada-university-admission-chance-calculator": {
+      "relPath": "canada-university-admission-chance-calculator.html",
+      "hash": "34c02a8a621463eb9fca",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "34c02a8a621463eb9fca",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/community/": {
+      "relPath": "community/index.html",
+      "hash": "e7138da1a7b21d7bd5dd",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "e7138da1a7b21d7bd5dd",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/community/quizzes/": {
+      "relPath": "community/quizzes/index.html",
+      "hash": "a2ffd5c6b66b31abdff6",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "a2ffd5c6b66b31abdff6",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/compound-interest": {
+      "relPath": "compound-interest.html",
+      "hash": "5a7cc6f4526c8f864949",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "5a7cc6f4526c8f864949",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/contact": {
+      "relPath": "contact.html",
+      "hash": "e3f1392682612184bc21",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "e3f1392682612184bc21",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/cookie-policy": {
+      "relPath": "cookie-policy.html",
+      "hash": "fe1f76d64a2d88cf1cf2",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "fe1f76d64a2d88cf1cf2",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/currency-converter": {
+      "relPath": "currency-converter.html",
+      "hash": "cfc1aebe7f8afeded0e6",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "cfc1aebe7f8afeded0e6",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/daily-calorie-needs-calculator": {
+      "relPath": "daily-calorie-needs-calculator.html",
+      "hash": "1ccf4d861734f62255ea",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "1ccf4d861734f62255ea",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/data-file-unit-converter": {
+      "relPath": "data-file-unit-converter.html",
+      "hash": "6bca13b2b625992dfa24",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "6bca13b2b625992dfa24",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/de/germany-abitur-grade-calculator": {
+      "relPath": "de/germany-abitur-grade-calculator.html",
+      "hash": "fba4c176c99ba968dc1d",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "fba4c176c99ba968dc1d",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/de/germany-gpa-converter": {
+      "relPath": "de/germany-gpa-converter.html",
+      "hash": "b92989ad36338d2ed1f0",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "b92989ad36338d2ed1f0",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/debt-payoff-calculator": {
+      "relPath": "debt-payoff-calculator.html",
+      "hash": "3aecf8281bf5b3a50a27",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "3aecf8281bf5b3a50a27",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/discussion/": {
+      "relPath": "discussion/index.html",
+      "hash": "eef76432d6921a272abb",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "eef76432d6921a272abb",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/discussion/public-room/": {
+      "relPath": "discussion/public-room/index.html",
+      "hash": "26dcbc5ed9b5a03a07e0",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "26dcbc5ed9b5a03a07e0",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/discussion/random-connect/": {
+      "relPath": "discussion/random-connect/index.html",
+      "hash": "d72f06f9cab078655e18",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "d72f06f9cab078655e18",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/discussion/rooms/": {
+      "relPath": "discussion/rooms/index.html",
+      "hash": "909aee2fd76b009c72ae",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "909aee2fd76b009c72ae",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/document-converter": {
+      "relPath": "document-converter.html",
+      "hash": "4da3478cbdcfe6d696bc",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "4da3478cbdcfe6d696bc",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/education": {
+      "relPath": "education.html",
+      "hash": "85c074e54582785e4187",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "85c074e54582785e4187",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/es/document-converter": {
+      "relPath": "es/document-converter.html",
+      "hash": "4b24bb7e1164df28822c",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "4b24bb7e1164df28822c",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/exif-remover": {
+      "relPath": "exif-remover.html",
+      "hash": "2b46a5ea0a019b3d62a4",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "2b46a5ea0a019b3d62a4",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/faq": {
+      "relPath": "faq.html",
+      "hash": "3d683d8de92321c03e22",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "3d683d8de92321c03e22",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/finance": {
+      "relPath": "finance.html",
+      "hash": "e2c4ebd27d71f90c8025",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "e2c4ebd27d71f90c8025",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/form-four-gpa-calculator": {
+      "relPath": "form-four-gpa-calculator.html",
+      "hash": "f1f3616c07f7da36b38e",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "f1f3616c07f7da36b38e",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/fr/document-converter": {
+      "relPath": "fr/document-converter.html",
+      "hash": "ee0e50e711f2372c560c",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "ee0e50e711f2372c560c",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/freelance-rate-calculator": {
+      "relPath": "freelance-rate-calculator.html",
+      "hash": "c69235c797464a631b07",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "c69235c797464a631b07",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/germany-abitur-grade-calculator": {
+      "relPath": "germany-abitur-grade-calculator.html",
+      "hash": "97a4d80f9d7dd241f6c2",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "97a4d80f9d7dd241f6c2",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/germany-gpa-converter": {
+      "relPath": "germany-gpa-converter.html",
+      "hash": "025ffee33f5ad43f4b55",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "025ffee33f5ad43f4b55",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/ghana-nursing-training-admission-calculator": {
+      "relPath": "ghana-nursing-training-admission-calculator.html",
+      "hash": "38fa789ccd6a39f36208",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "38fa789ccd6a39f36208",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/ghana-university-gpa-calculator": {
+      "relPath": "ghana-university-gpa-calculator.html",
+      "hash": "e4f290d6ea2e770f89b1",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "e4f290d6ea2e770f89b1",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/gpa-calculator": {
+      "relPath": "gpa-calculator.html",
+      "hash": "b9dc9db190f50c00b354",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "b9dc9db190f50c00b354",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/health": {
+      "relPath": "health.html",
+      "hash": "1c4074db4b8d5f3f2552",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "1c4074db4b8d5f3f2552",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/healthy-weight-range-calculator": {
+      "relPath": "healthy-weight-range-calculator.html",
+      "hash": "d2c06b9e57af939b919e",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "d2c06b9e57af939b919e",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/hecs-help-repayment-calculator": {
+      "relPath": "hecs-help-repayment-calculator.html",
+      "hash": "f272cf6201a52f160d3e",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "f272cf6201a52f160d3e",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/hourly-to-salary": {
+      "relPath": "hourly-to-salary.html",
+      "hash": "ba2602a9a0d4f53a5a86",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "ba2602a9a0d4f53a5a86",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/html-minifier": {
+      "relPath": "html-minifier.html",
+      "hash": "8fa888123e1f369c5eb6",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "8fa888123e1f369c5eb6",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/hydration-reminder-calculator": {
+      "relPath": "hydration-reminder-calculator.html",
+      "hash": "f596384d74ae91edd08e",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "f596384d74ae91edd08e",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/icass-calculator": {
+      "relPath": "icass-calculator.html",
+      "hash": "b6bf3eabef48d087d913",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "b6bf3eabef48d087d913",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/ideal-weight-calculator": {
+      "relPath": "ideal-weight-calculator.html",
+      "hash": "effa4d9d2dadccdbe3f5",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "effa4d9d2dadccdbe3f5",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/igcse-alevel-gpa-converter": {
+      "relPath": "igcse-alevel-gpa-converter.html",
+      "hash": "9d0754c10691771eee44",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "9d0754c10691771eee44",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/image-resizer-webp-converter": {
+      "relPath": "image-resizer-webp-converter.html",
+      "hash": "c393aef6035389434a1f",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "c393aef6035389434a1f",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/": {
+      "relPath": "index.html",
+      "hash": "706c2afadc7d8cc72f0f",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "706c2afadc7d8cc72f0f",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/invoice-receipt-generator": {
+      "relPath": "invoice-receipt-generator.html",
+      "hash": "de743360aa0539819af7",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "de743360aa0539819af7",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/jamb-admission-chance-checker": {
+      "relPath": "jamb-admission-chance-checker.html",
+      "hash": "f64eae4f63ddb59a2f27",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "f64eae4f63ddb59a2f27",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/jamb-score-calculator": {
+      "relPath": "jamb-score-calculator.html",
+      "hash": "f68e6c51f2e184a8f792",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "f68e6c51f2e184a8f792",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/jamb-utme-aggregate-calculator": {
+      "relPath": "jamb-utme-aggregate-calculator.html",
+      "hash": "e6bde20b767b7eb5e726",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "e6bde20b767b7eb5e726",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/job-application-tracker": {
+      "relPath": "job-application-tracker.html",
+      "hash": "aba13f462bd26bbd377e",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "aba13f462bd26bbd377e",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/job-scam-checker": {
+      "relPath": "job-scam-checker.html",
+      "hash": "9c5c4d1e7be128ae9aef",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "9c5c4d1e7be128ae9aef",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/json-formatter-validator": {
+      "relPath": "json-formatter-validator.html",
+      "hash": "8cb2f80e7216d11e2983",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "8cb2f80e7216d11e2983",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/kcpe-performance-calculator": {
+      "relPath": "kcpe-performance-calculator.html",
+      "hash": "822ed4029584ced513c1",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "822ed4029584ced513c1",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/kcse-eligibility-tier-checker": {
+      "relPath": "kcse-eligibility-tier-checker.html",
+      "hash": "ca441fc3696d28622b78",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "ca441fc3696d28622b78",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/kcse-grade-calculator": {
+      "relPath": "kcse-grade-calculator.html",
+      "hash": "1d75786ab257414356db",
+      "lastSubmittedAt": "2026-12-10T12:49:14Z",
+      "lastSubmittedHash": "1d75786ab257414356db",
+      "lastStatus": 202
+    },
+    "https://afriwidget.com/kcse-kuccps-cluster-calculator": {
+      "relPath": "kcse-kuccps-cluster-calculator.html",
+      "hash": "5cbc97a49f673756b08f",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "5cbc97a49f673756b08f",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/kenya-university-gpa-calculator": {
+      "relPath": "kenya-university-gpa-calculator.html",
+      "hash": "d57985565d61b7b80fa9",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "d57985565d61b7b80fa9",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/keyword-density-checker": {
+      "relPath": "keyword-density-checker.html",
+      "hash": "f4692ef8ff6f8c373387",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "f4692ef8ff6f8c373387",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/kuccps-cluster-points-calculator": {
+      "relPath": "kuccps-cluster-points-calculator.html",
+      "hash": "bebf9d687a040833d081",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "bebf9d687a040833d081",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/loan-calculator": {
+      "relPath": "loan-calculator.html",
+      "hash": "133a57e72fcb0b144a13",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "133a57e72fcb0b144a13",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/markdown-to-html-converter": {
+      "relPath": "markdown-to-html-converter.html",
+      "hash": "3634608b07e37e11bbfc",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "3634608b07e37e11bbfc",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/matric-sba-exam-calculator": {
+      "relPath": "matric-sba-exam-calculator.html",
+      "hash": "8851efbb5513ff94795f",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "8851efbb5513ff94795f",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/meta-pixel-checker": {
+      "relPath": "meta-pixel-checker.html",
+      "hash": "815915dfc464ccc3ff66",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "815915dfc464ccc3ff66",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/mortgage-calculator": {
+      "relPath": "mortgage-calculator.html",
+      "hash": "1fa895c8ebef6711a079",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "1fa895c8ebef6711a079",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/new-zealand-ncea-credits-calculator": {
+      "relPath": "new-zealand-ncea-credits-calculator.html",
+      "hash": "c19371386ee8b1a67e32",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "c19371386ee8b1a67e32",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/new-zealand-study-planner": {
+      "relPath": "new-zealand-study-planner.html",
+      "hash": "add62d0ebb8fe8507b6a",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "add62d0ebb8fe8507b6a",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/nigerian-university-cgpa-calculator": {
+      "relPath": "nigerian-university-cgpa-calculator.html",
+      "hash": "bccd7e8edf067e06c1d2",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "bccd7e8edf067e06c1d2",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/norway-gpa-calculator": {
+      "relPath": "norway-gpa-calculator.html",
+      "hash": "825e5834d097863ffd9c",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "825e5834d097863ffd9c",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/nsfas-eligibility-checker": {
+      "relPath": "nsfas-eligibility-checker.html",
+      "hash": "09844d612a68f482792e",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "09844d612a68f482792e",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/nsfas-tvet-allowance-calculator": {
+      "relPath": "nsfas-tvet-allowance-calculator.html",
+      "hash": "42b9bcabcd63ec0e8eb9",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "42b9bcabcd63ec0e8eb9",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/olevel-subject-combination-checker": {
+      "relPath": "olevel-subject-combination-checker.html",
+      "hash": "f40e06e748099e5357f7",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "f40e06e748099e5357f7",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/online-shop-scam-checker": {
+      "relPath": "online-shop-scam-checker.html",
+      "hash": "8ac41a0cbe37c093292a",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "8ac41a0cbe37c093292a",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/ovulation-cycle-calculator": {
+      "relPath": "ovulation-cycle-calculator.html",
+      "hash": "e8242c3c756002bc99af",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "e8242c3c756002bc99af",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/password-generator": {
+      "relPath": "password-generator.html",
+      "hash": "75aaf42e504ad13ae009",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "75aaf42e504ad13ae009",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/paye-calculator": {
+      "relPath": "paye-calculator.html",
+      "hash": "738eed08545fc76b12bd",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "738eed08545fc76b12bd",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/paypal-fee-calculator": {
+      "relPath": "paypal-fee-calculator.html",
+      "hash": "f7ecb68f218438b1aa6a",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "f7ecb68f218438b1aa6a",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/percentage-calculator": {
+      "relPath": "percentage-calculator.html",
+      "hash": "810c30a14a7f5d92086e",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "810c30a14a7f5d92086e",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/ple-aggregate-calculator": {
+      "relPath": "ple-aggregate-calculator.html",
+      "hash": "fc7b9540102abde60646",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "fc7b9540102abde60646",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/post-utme-aggregate-calculator": {
+      "relPath": "post-utme-aggregate-calculator.html",
+      "hash": "0833d60ce730ab692f4a",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "0833d60ce730ab692f4a",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/pricing-calculator": {
+      "relPath": "pricing-calculator.html",
+      "hash": "e464d1085f26d35ac40f",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "e464d1085f26d35ac40f",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/privacy-policy": {
+      "relPath": "privacy-policy.html",
+      "hash": "c00f84a3e2ad15e834df",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "c00f84a3e2ad15e834df",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/productivity": {
+      "relPath": "productivity.html",
+      "hash": "75e4c8406641e4dcd41f",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "75e4c8406641e4dcd41f",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/profit-margin-calculator": {
+      "relPath": "profit-margin-calculator.html",
+      "hash": "6306b0e58d1809ea21bc",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "6306b0e58d1809ea21bc",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/pt/document-converter": {
+      "relPath": "pt/document-converter.html",
+      "hash": "bceb3fede86a7129d002",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "bceb3fede86a7129d002",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/qr-code-generator": {
+      "relPath": "qr-code-generator.html",
+      "hash": "7cc14eea5278507bee41",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "7cc14eea5278507bee41",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/reading-time-speech-estimator": {
+      "relPath": "reading-time-speech-estimator.html",
+      "hash": "0f5a7f9a0ebd8ae2bfca",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "0f5a7f9a0ebd8ae2bfca",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/rent-affordability": {
+      "relPath": "rent-affordability.html",
+      "hash": "5ef10c41d5454351b6cb",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "5ef10c41d5454351b6cb",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/robots-txt-generator": {
+      "relPath": "robots-txt-generator.html",
+      "hash": "013d1873aad01e3349b8",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "013d1873aad01e3349b8",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/roi-calculator": {
+      "relPath": "roi-calculator.html",
+      "hash": "db603c245a75997ec37e",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "db603c245a75997ec37e",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/savings-calculator": {
+      "relPath": "savings-calculator.html",
+      "hash": "17063e017903bde3c664",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "17063e017903bde3c664",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/seo-meta-generator": {
+      "relPath": "seo-meta-generator.html",
+      "hash": "67758acc6d54854d69d3",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "67758acc6d54854d69d3",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/south-africa-study-planner": {
+      "relPath": "south-africa-study-planner.html",
+      "hash": "77cb24b2dd18f9573637",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "77cb24b2dd18f9573637",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/south-african-aps-calculator": {
+      "relPath": "south-african-aps-calculator.html",
+      "hash": "6c6b36635d8d0560fb68",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "6c6b36635d8d0560fb68",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/south-african-tvet-nated-calculator": {
+      "relPath": "south-african-tvet-nated-calculator.html",
+      "hash": "7139ccc2ac1580f36429",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "7139ccc2ac1580f36429",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/south-african-university-admission-calculator": {
+      "relPath": "south-african-university-admission-calculator.html",
+      "hash": "deaf60210ffef1a20593",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "deaf60210ffef1a20593",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/startup-cost-calculator": {
+      "relPath": "startup-cost-calculator.html",
+      "hash": "38ccaa977526fe4db5f0",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "38ccaa977526fe4db5f0",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/student-loan-repayment-calculator": {
+      "relPath": "student-loan-repayment-calculator.html",
+      "hash": "65d15823208e4b9335aa",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "65d15823208e4b9335aa",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/sw/kcse-grade-calculator": {
+      "relPath": "sw/kcse-grade-calculator.html",
+      "hash": "524e8b4766c2e2ec38e5",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "524e8b4766c2e2ec38e5",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/switzerland-grade-calculator": {
+      "relPath": "switzerland-grade-calculator.html",
+      "hash": "9c1772b7c1350856c2d5",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "9c1772b7c1350856c2d5",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/switzerland-university-cost-calculator": {
+      "relPath": "switzerland-university-cost-calculator.html",
+      "hash": "143249eaff09f81f3673",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "143249eaff09f81f3673",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/tanzania-heslb-loan-calculator": {
+      "relPath": "tanzania-heslb-loan-calculator.html",
+      "hash": "76906d8ac96cafd43ecd",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "76906d8ac96cafd43ecd",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/tanzania-university-admission-calculator": {
+      "relPath": "tanzania-university-admission-calculator.html",
+      "hash": "05edffb292e07fd6066c",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "05edffb292e07fd6066c",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/tanzania-university-gpa-calculator": {
+      "relPath": "tanzania-university-gpa-calculator.html",
+      "hash": "7d8ea8cc3e4933535b5a",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "7d8ea8cc3e4933535b5a",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/terms": {
+      "relPath": "terms.html",
+      "hash": "af398b4be001603b6f34",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "af398b4be001603b6f34",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/tertiary-gpa-cgpa-calculator": {
+      "relPath": "tertiary-gpa-cgpa-calculator.html",
+      "hash": "9dd6345487191e034852",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "9dd6345487191e034852",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/text-case-converter-cleanup": {
+      "relPath": "text-case-converter-cleanup.html",
+      "hash": "233061ffb6e3172428fd",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "233061ffb6e3172428fd",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/tvet-exam-target-mark-calculator": {
+      "relPath": "tvet-exam-target-mark-calculator.html",
+      "hash": "7122026c8142c5e54118",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "7122026c8142c5e54118",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/tvet-ncv-pass-calculator": {
+      "relPath": "tvet-ncv-pass-calculator.html",
+      "hash": "4668ccfca3e190bbb55f",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "4668ccfca3e190bbb55f",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/uace-points-calculator": {
+      "relPath": "uace-points-calculator.html",
+      "hash": "f8d307bc97dcb0f15a77",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "f8d307bc97dcb0f15a77",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/ucas-points-calculator": {
+      "relPath": "ucas-points-calculator.html",
+      "hash": "b67931cc3cde927747b5",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "b67931cc3cde927747b5",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/uce-grade-calculator": {
+      "relPath": "uce-grade-calculator.html",
+      "hash": "d502a135ff5f7abb2ba9",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "d502a135ff5f7abb2ba9",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/uganda-university-admission-calculator": {
+      "relPath": "uganda-university-admission-calculator.html",
+      "hash": "084eb7a20b5274315fee",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "084eb7a20b5274315fee",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/uganda-university-cgpa-calculator": {
+      "relPath": "uganda-university-cgpa-calculator.html",
+      "hash": "a49dbf1f11c950366422",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "a49dbf1f11c950366422",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/uk-a-level-grade-calculator": {
+      "relPath": "uk-a-level-grade-calculator.html",
+      "hash": "7a7a8b6ef0d946cf141b",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "7a7a8b6ef0d946cf141b",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/uk-degree-classification-calculator": {
+      "relPath": "uk-degree-classification-calculator.html",
+      "hash": "531aeb488ae29eadb86d",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "531aeb488ae29eadb86d",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/uk-gcse-grade-calculator": {
+      "relPath": "uk-gcse-grade-calculator.html",
+      "hash": "2fb90440bfe5a2a4c20d",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "2fb90440bfe5a2a4c20d",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/uk-student-loan-finance-calculator": {
+      "relPath": "uk-student-loan-finance-calculator.html",
+      "hash": "e9da783bd65269304121",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "e9da783bd65269304121",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/uneb-results-estimator": {
+      "relPath": "uneb-results-estimator.html",
+      "hash": "7af7c27e36082609ad8d",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "7af7c27e36082609ad8d",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/unit-converter": {
+      "relPath": "unit-converter.html",
+      "hash": "0f84aebb45643c0e8bc3",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "0f84aebb45643c0e8bc3",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/university-course-finder": {
+      "relPath": "university-course-finder.html",
+      "hash": "cbf726f1444c65b8fbbd",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "cbf726f1444c65b8fbbd",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/university-cutoff-eligibility-checker": {
+      "relPath": "university-cutoff-eligibility-checker.html",
+      "hash": "090204797bb75e81276d",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "090204797bb75e81276d",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/use-cases": {
+      "relPath": "use-cases.html",
+      "hash": "395dd0bf38b8341d6805",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "395dd0bf38b8341d6805",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/waec-grade-calculator": {
+      "relPath": "waec-grade-calculator.html",
+      "hash": "23acafc9ee2a0bc918ed",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "23acafc9ee2a0bc918ed",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/wassce-aggregate-calculator": {
+      "relPath": "wassce-aggregate-calculator.html",
+      "hash": "eb6caafae497dd2bd2ca",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "eb6caafae497dd2bd2ca",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/water-intake-calculator": {
+      "relPath": "water-intake-calculator.html",
+      "hash": "2688f0b4c46b252d0236",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "2688f0b4c46b252d0236",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/whatsapp-direct-link-qr-generator": {
+      "relPath": "whatsapp-direct-link-qr-generator.html",
+      "hash": "e2e8753f08b66e4ab08c",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "e2e8753f08b66e4ab08c",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/xml-sitemap-builder": {
+      "relPath": "xml-sitemap-builder.html",
+      "hash": "13b50fac2094723daf1a",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "13b50fac2094723daf1a",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/zambia-grade-12-points-calculator": {
+      "relPath": "zambia-grade-12-points-calculator.html",
+      "hash": "8a7ecccec5e14ff2648b",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "8a7ecccec5e14ff2648b",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/zambia-university-admission-calculator": {
+      "relPath": "zambia-university-admission-calculator.html",
+      "hash": "d08e107c65deefd99b69",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "d08e107c65deefd99b69",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/zambia-university-gpa-calculator": {
+      "relPath": "zambia-university-gpa-calculator.html",
+      "hash": "b5c219cba2fdbcb86009",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "b5c219cba2fdbcb86009",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/zimbabwe-study-timetable-generator": {
+      "relPath": "zimbabwe-study-timetable-generator.html",
+      "hash": "f1dc0de38de58567c933",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "f1dc0de38de58567c933",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/zimbabwe-university-entry-points-calculator": {
+      "relPath": "zimbabwe-university-entry-points-calculator.html",
+      "hash": "bea5457b905093715858",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "bea5457b905093715858",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/zimbabwe-university-gpa-calculator": {
+      "relPath": "zimbabwe-university-gpa-calculator.html",
+      "hash": "730ad2136df3b1954056",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "730ad2136df3b1954056",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/zimsec-alevel-points-calculator": {
+      "relPath": "zimsec-alevel-points-calculator.html",
+      "hash": "094ba4606a5d5ca2728e",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "094ba4606a5d5ca2728e",
+      "lastStatus": null
+    },
+    "https://afriwidget.com/zimsec-olevel-points-calculator": {
+      "relPath": "zimsec-olevel-points-calculator.html",
+      "hash": "e72439a853ea360816db",
+      "lastSubmittedAt": null,
+      "lastSubmittedHash": "e72439a853ea360816db",
+      "lastStatus": null
+    }
+  },
+  "deleted": {}
+}

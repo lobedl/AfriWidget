@@ -1,0 +1,42 @@
+name: IndexNow Post-Deploy Submission
+
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Force submit all tracked changes regardless of cooldown'
+        required: false
+        default: 'false'
+
+jobs:
+  indexnow-notify:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+       github.event.deployment_status.environment == 'Production')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Submit published, updated, and deleted URLs to IndexNow
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: |
+          if [ -z "$INDEXNOW_KEY" ]; then
+            echo "INDEXNOW_KEY secret is not configured; skipping IndexNow push."
+            exit 0
+          fi
+          ARGS="--indexnow-only"
+          if [ "${{ inputs.force }}" = "true" ]; then
+            ARGS="$ARGS --force"
+          fi
+          node scripts/notify-search-engines.js $ARGS

@@ -55,3 +55,8 @@ Thumbs.db
 
 # Local Community SQLite dev shards
 .data/
+
+# Local environment & runtime IndexNow logs
+.env
+.env.local
+.indexnow-logs.jsonl

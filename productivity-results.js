@@ -62,7 +62,199 @@
   function getSlugFromPath() {
     var path = window.location.pathname.replace(/^\/|\/$/g, '');
     if (!path) return '';
-    return path.split('/').pop().replace(/\.html$/, '');
+    return path.replace(/\.html$/, '');
+  }
+
+  function getPrLang() {
+    var raw = (typeof document !== 'undefined' && document.documentElement.lang || '').toLowerCase();
+    var code = raw.split('-')[0];
+    return (code === 'fr' || code === 'es' || code === 'pt' || code === 'de') ? code : 'en';
+  }
+
+  var PR_I18N = {
+    en: {
+      backToTools: 'Back to Productivity Tools',
+      defaultBadge: 'Result',
+      defaultHistoryBadge: 'Productivity Result',
+      defaultTitle: 'Your Result is Ready',
+      whatThisMeans: 'What This Means',
+      whatNext: 'What Next?',
+      shareTitle: 'Share Your Result',
+      shareSub: 'Share this result with others.',
+      downloadTitle: 'Download Your Result',
+      downloadSub: 'Download a copy for your records.',
+      historyTitle: 'View History',
+      historySub: 'Check your past results.',
+      aiTitle: 'Get AI Insight',
+      aiSub: 'Get simple insights and tips.',
+      commAria: 'Community Discussions',
+      randomConnect: 'Try Random Connect',
+      publicRoom: 'Join Public Room',
+      createRoom: 'Create Room',
+      donateAria: 'Support AfriWidget',
+      donateTitle: 'Keep AfriWidget Free &amp; Independent',
+      donateSub: 'Your support helps us maintain and improve our tools.',
+      donateBtn: 'Donate / Contribute',
+      histModalTitle: 'Result History',
+      histModalSub: 'stored privately in your browser',
+      histCloseAria: 'Close history',
+      histEmpty: 'No saved results for this tool yet. Run the tool and your past summaries will appear here privately in your browser.',
+      histClearConfirm: 'Click again to clear',
+      histClear: 'Clear History',
+      histClose: 'Close',
+      histDeleteAria: 'Delete saved result',
+      statusNoResult: 'Generate a result first before downloading.',
+      statusNothing: 'Nothing to download yet. Run the tool first.',
+      statusDownloadStarted: 'Download started.',
+      statusPdfStarted: 'PDF download started.'
+    },
+    fr: {
+      backToTools: 'Retour aux outils de productivité',
+      defaultBadge: 'Résultat',
+      defaultHistoryBadge: 'Outil de productivité',
+      defaultTitle: 'Votre fichier est prêt',
+      whatThisMeans: 'Ce que cela signifie',
+      whatNext: 'Et ensuite ?',
+      shareTitle: 'Partager votre résultat',
+      shareSub: 'Partagez ce résultat avec d’autres personnes.',
+      downloadTitle: 'Télécharger votre fichier',
+      downloadSub: 'Enregistrez une copie sur votre appareil.',
+      historyTitle: 'Voir l’historique',
+      historySub: 'Consultez vos conversions précédentes.',
+      aiTitle: 'Obtenir une analyse IA',
+      aiSub: 'Obtenez des conseils simples et pratiques.',
+      commAria: 'Discussions communautaires',
+      randomConnect: 'Essayer Random Connect',
+      publicRoom: 'Rejoindre un salon public',
+      createRoom: 'Créer un salon',
+      donateAria: 'Soutenir AfriWidget',
+      donateTitle: 'Garder AfriWidget gratuit et indépendant',
+      donateSub: 'Votre soutien nous aide à maintenir et améliorer nos outils.',
+      donateBtn: 'Faire un don / Soutenir',
+      histModalTitle: 'Historique des résultats',
+      histModalSub: 'enregistré en toute confidentialité dans votre navigateur',
+      histCloseAria: 'Fermer l’historique',
+      histEmpty: 'Aucun résultat enregistré pour cet outil. Lancez une conversion pour afficher votre historique local ici.',
+      histClearConfirm: 'Cliquer à nouveau pour effacer',
+      histClear: 'Effacer l’historique',
+      histClose: 'Fermer',
+      histDeleteAria: 'Supprimer le résultat enregistré',
+      statusNoResult: 'Générez d’abord un résultat avant de télécharger.',
+      statusNothing: 'Rien à télécharger pour l’instant. Lancez l’outil d’abord.',
+      statusDownloadStarted: 'Téléchargement démarré.',
+      statusPdfStarted: 'Téléchargement du PDF démarré.'
+    },
+    es: {
+      backToTools: 'Volver a herramientas de productividad',
+      defaultBadge: 'Resultado',
+      defaultHistoryBadge: 'Herramienta de productividad',
+      defaultTitle: 'Tu archivo está listo',
+      whatThisMeans: 'Qué significa esto',
+      whatNext: '¿Qué sigue?',
+      shareTitle: 'Compartir tu resultado',
+      shareSub: 'Comparte este resultado con otras personas.',
+      downloadTitle: 'Descargar tu archivo',
+      downloadSub: 'Guarda una copia en tu dispositivo.',
+      historyTitle: 'Ver historial',
+      historySub: 'Consulta tus conversiones anteriores.',
+      aiTitle: 'Obtener análisis de IA',
+      aiSub: 'Obtén explicaciones y consejos prácticos.',
+      commAria: 'Debates de la comunidad',
+      randomConnect: 'Probar Random Connect',
+      publicRoom: 'Unirse a sala pública',
+      createRoom: 'Crear sala',
+      donateAria: 'Apoyar a AfriWidget',
+      donateTitle: 'Mantén AfriWidget gratuito e independiente',
+      donateSub: 'Tu apoyo nos ayuda a mantener y mejorar nuestras herramientas.',
+      donateBtn: 'Donar / Contribuir',
+      histModalTitle: 'Historial de resultados',
+      histModalSub: 'guardado de forma privada en tu navegador',
+      histCloseAria: 'Cerrar historial',
+      histEmpty: 'Aún no hay resultados guardados para esta herramienta. Realiza una conversión para ver tu historial privado aquí.',
+      histClearConfirm: 'Pulsa de nuevo para borrar',
+      histClear: 'Borrar historial',
+      histClose: 'Cerrar',
+      histDeleteAria: 'Eliminar resultado guardado',
+      statusNoResult: 'Genera un resultado primero antes de descargar.',
+      statusNothing: 'Nada para descargar todavía. Ejecuta la herramienta primero.',
+      statusDownloadStarted: 'Descarga iniciada.',
+      statusPdfStarted: 'Descarga del PDF iniciada.'
+    },
+    pt: {
+      backToTools: 'Voltar às ferramentas de produtividade',
+      defaultBadge: 'Resultado',
+      defaultHistoryBadge: 'Ferramenta de produtividade',
+      defaultTitle: 'O seu ficheiro está pronto',
+      whatThisMeans: 'O que isto significa',
+      whatNext: 'O que fazer a seguir?',
+      shareTitle: 'Partilhar o seu resultado',
+      shareSub: 'Partilhe este resultado com outras pessoas.',
+      downloadTitle: 'Transferir o seu ficheiro',
+      downloadSub: 'Guarde uma cópia no seu dispositivo.',
+      historyTitle: 'Ver histórico',
+      historySub: 'Consulte as suas conversões anteriores.',
+      aiTitle: 'Obter análise de IA',
+      aiSub: 'Obtenha explicações simples e dicas úteis.',
+      commAria: 'Discussões da comunidade',
+      randomConnect: 'Experimentar Random Connect',
+      publicRoom: 'Entrar na sala pública',
+      createRoom: 'Criar sala',
+      donateAria: 'Apoiar o AfriWidget',
+      donateTitle: 'Mantenha o AfriWidget gratuito e independente',
+      donateSub: 'O seu apoio ajuda-nos a manter e melhorar as nossas ferramentas.',
+      donateBtn: 'Doar / Contribuir',
+      histModalTitle: 'Histórico de resultados',
+      histModalSub: 'guardado em privado no seu navegador',
+      histCloseAria: 'Fechar histórico',
+      histEmpty: 'Ainda não existem resultados guardados para esta ferramenta. Execute uma conversão para ver o histórico local aqui.',
+      histClearConfirm: 'Clique novamente para limpar',
+      histClear: 'Limpar histórico',
+      histClose: 'Fechar',
+      histDeleteAria: 'Eliminar resultado guardado',
+      statusNoResult: 'Gere primeiro um resultado antes de transferir.',
+      statusNothing: 'Nada para transferir ainda. Execute a ferramenta primeiro.',
+      statusDownloadStarted: 'Transferência iniciada.',
+      statusPdfStarted: 'Transferência do PDF iniciada.'
+    },
+    de: {
+      backToTools: 'Zurück zu den Produktivitätstools',
+      defaultBadge: 'Ergebnis',
+      defaultHistoryBadge: 'Produktivitätstool',
+      defaultTitle: 'Ihr Ergebnis ist bereit',
+      whatThisMeans: 'Was das bedeutet',
+      whatNext: 'Nächste Schritte',
+      shareTitle: 'Ergebnis teilen',
+      shareSub: 'Dieses Ergebnis mit anderen teilen.',
+      downloadTitle: 'Ergebnis herunterladen',
+      downloadSub: 'Kopie auf Ihrem Gerät speichern.',
+      historyTitle: 'Verlauf ansehen',
+      historySub: 'Frühere Ergebnisse prüfen.',
+      aiTitle: 'KI-Einschätzung abrufen',
+      aiSub: 'Einfache Einordnung und Tipps erhalten.',
+      commAria: 'Community-Diskussionen',
+      randomConnect: 'Random Connect testen',
+      publicRoom: 'Öffentlichen Raum betreten',
+      createRoom: 'Raum erstellen',
+      donateAria: 'AfriWidget unterstützen',
+      donateTitle: 'AfriWidget kostenlos &amp; unabhängig halten',
+      donateSub: 'Ihre Unterstützung hilft uns, unsere Tools zu pflegen und zu verbessern.',
+      donateBtn: 'Unterstützen / Spenden',
+      histModalTitle: 'Ergebnisverlauf',
+      histModalSub: 'privat in Ihrem Browser gespeichert',
+      histCloseAria: 'Verlauf schließen',
+      histEmpty: 'Noch keine gespeicherten Ergebnisse vorhanden.',
+      histClearConfirm: 'Erneut klicken zum Löschen',
+      histClear: 'Verlauf löschen',
+      histClose: 'Schließen',
+      histDeleteAria: 'Gespeichertes Ergebnis löschen',
+      statusNoResult: 'Erstellen Sie zuerst ein Ergebnis.',
+      statusNothing: 'Noch nichts zum Herunterladen vorhanden.',
+      statusDownloadStarted: 'Download gestartet.',
+      statusPdfStarted: 'PDF-Download gestartet.'
+    }
+  };
+  function getPrT() {
+    return PR_I18N[getPrLang()] || PR_I18N.en;
   }
 
   function injectStyles() {
@@ -1226,8 +1418,9 @@
 
   function openHistoryModal(slug, badgeTitle) {
     injectStyles();
+    var t = getPrT();
     var targetSlug = slug || window.__afriProdCurrentSlug || getSlugFromPath() || 'productivity-tool';
-    var titleLabel = badgeTitle || window.__afriProdCurrentBadge || 'Result History';
+    var titleLabel = badgeTitle || window.__afriProdCurrentBadge || t.histModalTitle;
 
     var overlay = document.getElementById('afriPrHistoryModal');
     if (!overlay) {
@@ -1253,7 +1446,7 @@
       var bodyHtml = '';
 
       if (list.length === 0) {
-        bodyHtml = '<div class="afri-pr-history-empty">No saved results for this tool yet. Run the tool and your past summaries will appear here privately in your browser.</div>';
+        bodyHtml = '<div class="afri-pr-history-empty">' + escapeHtml(t.histEmpty) + '</div>';
       } else {
         bodyHtml = '<div class="afri-pr-history-list">' + list.map(function (entry) {
           var metaHtml = (entry.supporting || []).map(function (s) {
@@ -1268,7 +1461,7 @@
                 '</div>' +
                 '<div style="display:flex;align-items:center;gap:0.35rem;flex-shrink:0;">' +
                   '<span class="afri-pr-history-date">' + escapeHtml(formatHistoryDate(entry.timestamp)) + '</span>' +
-                  '<button type="button" class="afri-pr-history-del" data-del-id="' + escapeHtml(entry.id) + '" aria-label="Delete saved result">' + ICONS.trash + '</button>' +
+                  '<button type="button" class="afri-pr-history-del" data-del-id="' + escapeHtml(entry.id) + '" aria-label="' + escapeHtml(t.histDeleteAria) + '">' + ICONS.trash + '</button>' +
                 '</div>' +
               '</div>' +
               (metaHtml ? '<div class="afri-pr-history-meta">' + metaHtml + '</div>' : '') +
@@ -1281,17 +1474,17 @@
         '<div class="afri-pr-modal" role="dialog" aria-modal="true" aria-labelledby="afriPrHistoryTitle">' +
           '<div class="afri-pr-modal-head">' +
             '<div>' +
-              '<h2 id="afriPrHistoryTitle" class="afri-pr-modal-title">Result History</h2>' +
-              '<p class="afri-pr-modal-sub">' + escapeHtml(titleLabel) + ' — stored privately in your browser</p>' +
+              '<h2 id="afriPrHistoryTitle" class="afri-pr-modal-title">' + escapeHtml(t.histModalTitle) + '</h2>' +
+              '<p class="afri-pr-modal-sub">' + escapeHtml(titleLabel) + ' — ' + escapeHtml(t.histModalSub) + '</p>' +
             '</div>' +
-            '<button type="button" class="afri-pr-modal-close" id="afriPrHistoryClose" aria-label="Close history">' + ICONS.close + '</button>' +
+            '<button type="button" class="afri-pr-modal-close" id="afriPrHistoryClose" aria-label="' + escapeHtml(t.histCloseAria) + '">' + ICONS.close + '</button>' +
           '</div>' +
           '<div class="afri-pr-modal-body">' + bodyHtml + '</div>' +
           '<div class="afri-pr-modal-foot">' +
             (list.length > 0
-              ? '<button type="button" class="afri-pr-clear-btn' + (clearConfirming ? ' is-confirm' : '') + '" id="afriPrHistoryClear">' + (clearConfirming ? 'Click again to clear' : 'Clear History') + '</button>'
+              ? '<button type="button" class="afri-pr-clear-btn' + (clearConfirming ? ' is-confirm' : '') + '" id="afriPrHistoryClear">' + escapeHtml(clearConfirming ? t.histClearConfirm : t.histClear) + '</button>'
               : '<span></span>') +
-            '<button type="button" class="afri-pr-done-btn" id="afriPrHistoryDone">Close</button>' +
+            '<button type="button" class="afri-pr-done-btn" id="afriPrHistoryDone">' + escapeHtml(t.histClose) + '</button>' +
           '</div>' +
         '</div>';
 
@@ -1343,9 +1536,10 @@
   }
 
   function defaultDownloadAction() {
+    var t = getPrT();
     var cfg = window.__afriProdCurrentConfig;
     if (!cfg) {
-      showInlineStatus('Generate a result first before downloading.');
+      showInlineStatus(t.statusNoResult);
       return;
     }
     if (typeof cfg.onDownload === 'function') {
@@ -1355,7 +1549,7 @@
     if (cfg.downloadFile && typeof cfg.downloadFile.getContent === 'function') {
       var content = cfg.downloadFile.getContent();
       if (!content) {
-        showInlineStatus('Nothing to download yet. Run the tool first.');
+        showInlineStatus(t.statusNothing);
         return;
       }
       downloadTextFile(
@@ -1363,12 +1557,12 @@
         content,
         cfg.downloadFile.mimeType || 'text/plain;charset=utf-8'
       );
-      showInlineStatus('Download started.');
+      showInlineStatus(t.statusDownloadStarted);
       return;
     }
     downloadPdfReport({
       filename: (cfg.slug || getSlugFromPath() || 'afriwidget') + '-result.pdf',
-      badge: cfg.badge || 'Productivity Result',
+      badge: cfg.badge || t.defaultHistoryBadge,
       title: cfg.title || 'Result Summary',
       primaryValue: cfg.primaryValue || 'Ready',
       subnote: cfg.subnote || '',
@@ -1376,7 +1570,7 @@
       whatThisMeans: cfg.whatThisMeans || '',
       sections: typeof cfg.getPdfSections === 'function' ? cfg.getPdfSections() : (cfg.pdfSections || [])
     });
-    showInlineStatus('PDF download started.');
+    showInlineStatus(t.statusPdfStarted);
   }
 
   function ensureScaffold(container, opts) {
@@ -1385,6 +1579,8 @@
 
     var existing = container.querySelector('.afri-pr-section');
     if (existing) return existing;
+
+    var t = getPrT();
 
     // Rescue any preserved nodes inside container (e.g., #qrCanvas, #outputPreview, #outputPanel, etc.)
     var preserveSelectors = (opts && opts.preserveSelectors) || [];
@@ -1396,12 +1592,12 @@
 
     container.innerHTML =
       '<div class="afri-pr-section">' +
-        '<a href="/productivity" class="afri-pr-back" data-pr-back>' + ICONS.back + '<span data-pr-back-label>Back to Productivity Tools</span></a>' +
+        '<a href="/productivity" class="afri-pr-back" data-pr-back>' + ICONS.back + '<span data-pr-back-label>' + escapeHtml(t.backToTools) + '</span></a>' +
         '<div class="afri-pr-main-card">' +
           '<div class="afri-pr-main-grid" data-pr-grid>' +
             '<div class="afri-pr-primary-col">' +
-              '<span class="afri-pr-badge" data-pr-badge>Result</span>' +
-              '<h2 class="afri-pr-title" data-pr-title>Your Result is Ready</h2>' +
+              '<span class="afri-pr-badge" data-pr-badge>' + escapeHtml(t.defaultBadge) + '</span>' +
+              '<h2 class="afri-pr-title" data-pr-title>' + escapeHtml(t.defaultTitle) + '</h2>' +
               '<div class="afri-pr-value" data-pr-value style="display:none;">—</div>' +
               '<div class="afri-pr-visual-frame" data-pr-visual style="display:none;"></div>' +
               '<div class="afri-pr-status-pill" data-pr-status style="display:none;">—</div>' +
@@ -1414,22 +1610,22 @@
         '<div class="afri-pr-means-card">' +
           '<div class="afri-pr-means-icon">' + ICONS.info + '</div>' +
           '<div class="afri-pr-means-body">' +
-            '<h3 class="afri-pr-means-title">What This Means</h3>' +
+            '<h3 class="afri-pr-means-title">' + escapeHtml(t.whatThisMeans) + '</h3>' +
             '<p class="afri-pr-means-text" id="interpretation" data-pr-means>—</p>' +
           '</div>' +
         '</div>' +
         '<div class="afri-pr-next-section">' +
           '<div class="afri-pr-next-head">' +
             '<span class="afri-pr-next-bar" aria-hidden="true"></span>' +
-            '<h3 class="afri-pr-next-title">What Next?</h3>' +
+            '<h3 class="afri-pr-next-title">' + escapeHtml(t.whatNext) + '</h3>' +
           '</div>' +
           '<div class="afri-pr-next-list">' +
             '<button type="button" class="afri-pr-action-row" id="afriPrShareBtn">' +
               '<span class="afri-pr-action-left">' +
                 '<span class="afri-pr-action-icon">' + ICONS.share + '</span>' +
                 '<span class="afri-pr-action-text">' +
-                  '<span class="afri-pr-action-title">Share Your Result</span>' +
-                  '<span class="afri-pr-action-sub" data-pr-share-sub>Share this result with others.</span>' +
+                  '<span class="afri-pr-action-title">' + escapeHtml(t.shareTitle) + '</span>' +
+                  '<span class="afri-pr-action-sub" data-pr-share-sub>' + escapeHtml(t.shareSub) + '</span>' +
                 '</span>' +
               '</span>' +
               '<span class="afri-pr-action-chevron">' + ICONS.chevron + '</span>' +
@@ -1438,8 +1634,8 @@
               '<span class="afri-pr-action-left">' +
                 '<span class="afri-pr-action-icon">' + ICONS.download + '</span>' +
                 '<span class="afri-pr-action-text">' +
-                  '<span class="afri-pr-action-title">Download Your Result</span>' +
-                  '<span class="afri-pr-action-sub" data-pr-download-sub>Download a copy for your records.</span>' +
+                  '<span class="afri-pr-action-title">' + escapeHtml(t.downloadTitle) + '</span>' +
+                  '<span class="afri-pr-action-sub" data-pr-download-sub>' + escapeHtml(t.downloadSub) + '</span>' +
                 '</span>' +
               '</span>' +
               '<span class="afri-pr-action-chevron">' + ICONS.chevron + '</span>' +
@@ -1448,8 +1644,8 @@
               '<span class="afri-pr-action-left">' +
                 '<span class="afri-pr-action-icon">' + ICONS.history + '</span>' +
                 '<span class="afri-pr-action-text">' +
-                  '<span class="afri-pr-action-title">View History</span>' +
-                  '<span class="afri-pr-action-sub" data-pr-history-sub>Check your past results.</span>' +
+                  '<span class="afri-pr-action-title">' + escapeHtml(t.historyTitle) + '</span>' +
+                  '<span class="afri-pr-action-sub" data-pr-history-sub>' + escapeHtml(t.historySub) + '</span>' +
                 '</span>' +
               '</span>' +
               '<span class="afri-pr-action-chevron">' + ICONS.chevron + '</span>' +
@@ -1459,8 +1655,8 @@
                 '<span class="afri-pr-action-left">' +
                   '<span class="afri-pr-action-icon is-ai">' + ICONS.ai + '</span>' +
                   '<span class="afri-pr-action-text">' +
-                    '<span class="afri-pr-action-title">Get AI Insight</span>' +
-                    '<span class="afri-pr-action-sub" id="aiBtnText">Get simple insights and tips.</span>' +
+                    '<span class="afri-pr-action-title">' + escapeHtml(t.aiTitle) + '</span>' +
+                    '<span class="afri-pr-action-sub" id="aiBtnText">' + escapeHtml(t.aiSub) + '</span>' +
                   '</span>' +
                 '</span>' +
                 '<span class="afri-pr-action-chevron">' + ICONS.chevron + '</span>' +
@@ -1468,40 +1664,40 @@
               '<div id="aiOutput" class="ai-output afri-pr-ai-output" aria-live="polite"></div>' +
             '</div>' +
           '</div>' +
-          '<nav class="afri-pr-disc-links" aria-label="Community Discussions">' +
+          '<nav class="afri-pr-disc-links" aria-label="' + escapeHtml(t.commAria) + '">' +
             '<a href="/discussion/random-connect/" class="afri-pr-disc-link">' +
               '<span class="afri-pr-disc-left">' +
                 '<span class="afri-pr-disc-icon">' + ICONS.randomConnect + '</span>' +
-                '<span class="afri-pr-disc-label">Try Random Connect</span>' +
+                '<span class="afri-pr-disc-label">' + escapeHtml(t.randomConnect) + '</span>' +
               '</span>' +
               '<span class="afri-pr-disc-chevron">' + ICONS.chevron + '</span>' +
             '</a>' +
             '<a href="/discussion/public-room/" class="afri-pr-disc-link">' +
               '<span class="afri-pr-disc-left">' +
                 '<span class="afri-pr-disc-icon">' + ICONS.publicRoom + '</span>' +
-                '<span class="afri-pr-disc-label">Join Public Room</span>' +
+                '<span class="afri-pr-disc-label">' + escapeHtml(t.publicRoom) + '</span>' +
               '</span>' +
               '<span class="afri-pr-disc-chevron">' + ICONS.chevron + '</span>' +
             '</a>' +
             '<a href="/discussion/rooms/" class="afri-pr-disc-link">' +
               '<span class="afri-pr-disc-left">' +
                 '<span class="afri-pr-disc-icon">' + ICONS.createRoom + '</span>' +
-                '<span class="afri-pr-disc-label">Create Room</span>' +
+                '<span class="afri-pr-disc-label">' + escapeHtml(t.createRoom) + '</span>' +
               '</span>' +
               '<span class="afri-pr-disc-chevron">' + ICONS.chevron + '</span>' +
             '</a>' +
           '</nav>' +
         '</div>' +
-        '<section class="afri-pr-donate-card" aria-label="Support AfriWidget">' +
+        '<section class="afri-pr-donate-card" aria-label="' + escapeHtml(t.donateAria) + '">' +
           '<div class="afri-pr-donate-left">' +
             '<span class="afri-pr-donate-heart">' + ICONS.heart + '</span>' +
             '<div>' +
-              '<h3 class="afri-pr-donate-title">Keep AfriWidget Free &amp; Independent</h3>' +
-              '<p class="afri-pr-donate-sub">Your support helps us maintain and improve our tools.</p>' +
+              '<h3 class="afri-pr-donate-title">' + t.donateTitle + '</h3>' +
+              '<p class="afri-pr-donate-sub">' + escapeHtml(t.donateSub) + '</p>' +
             '</div>' +
           '</div>' +
           '<form action="https://www.paypal.com/ncp/payment/VXH3B6743NDVE" method="post" target="_blank" class="afri-paypal-form afri-pr-donate-form">' +
-            '<button type="submit" class="afri-pr-donate-btn pp-VXH3B6743NDVE">Donate / Contribute</button>' +
+            '<button type="submit" class="afri-pr-donate-btn pp-VXH3B6743NDVE">' + escapeHtml(t.donateBtn) + '</button>' +
             '<div class="afri-pr-pay-marks">' + ICONS.payMarks + '</div>' +
           '</form>' +
         '</section>' +
@@ -1703,7 +1899,7 @@
     }
     var aiBtnText = container.querySelector('#aiBtnText');
     if (aiBtnText) {
-      aiBtnText.textContent = 'Get simple insights and tips.';
+      aiBtnText.textContent = getPrT().aiSub;
     }
   }
 

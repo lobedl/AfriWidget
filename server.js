@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url';
 import { handler as groqHandler } from './netlify/functions/groq-proxy.js';
 import { handler as sendEmailHandler } from './netlify/functions/send-email.js';
 import { onRequestPost as aiInsightPost, onRequestOptions as aiInsightOptions } from './functions/api/ai-insight.js';
+import { onRequestGet as indexNowGet, onRequestPost as indexNowPost, onRequestOptions as indexNowOptions } from './functions/api/indexnow.js';
 import { attachDiscussionServer } from './lib/discussion-server.js';
 import { isAllowedIceConfigOrigin } from './functions/api/discussion/ice-config.js';
 import { handleCommunityRequest } from './lib/community-service.js';
@@ -64,7 +65,7 @@ app.use((req, res, next) => {
   ) {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   }
-  if (p.startsWith('/discussion')) {
+  if (p.startsWith('/discussion') || p.startsWith('/ar/discussion')) {
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
     const hasSessionQuery = Boolean(
       req.query && (req.query.room || req.query.invite || req.query.session || req.query.code || req.query.token || req.query.mode === 'private')
@@ -168,6 +169,7 @@ const discussionPageRoutes = [
   { base: '/discussion', dir: 'discussion' },
   { base: '/discussion/public-room', dir: 'discussion/public-room' },
   { base: '/discussion/random-connect', dir: 'discussion/random-connect' },
+  { base: '/ar/discussion/random-connect', dir: 'ar/discussion/random-connect' },
   { base: '/discussion/rooms', dir: 'discussion/rooms' },
   { base: '/discussion/admin', dir: 'discussion/admin' },
   { base: '/community', dir: 'community' },
@@ -177,6 +179,22 @@ const discussionPageRoutes = [
   { base: '/blog/wassce-jamb-kcse-university-admission-guide', dir: 'blog/wassce-jamb-kcse-university-admission-guide' },
   { base: '/blog/how-to-calculate-gpa-cgpa-first-class-honours', dir: 'blog/how-to-calculate-gpa-cgpa-first-class-honours' }
 ];
+
+app.get([
+  '/de/germany-gpa-converter/',
+  '/de/germany-abitur-grade-calculator/',
+  '/fr/document-converter/',
+  '/es/document-converter/',
+  '/pt/document-converter/',
+  '/sw/kcse-grade-calculator/'
+], (req, res, next) => {
+  if (!req.path.endsWith('/')) {
+    return next();
+  }
+  const idx = req.originalUrl.indexOf('?');
+  const qs = idx !== -1 ? req.originalUrl.slice(idx) : '';
+  return res.redirect(301, `${req.path.slice(0, -1)}${qs}`);
+});
 
 for (const route of discussionPageRoutes) {
   const canonicalPath = `${route.base}/`;
@@ -299,6 +317,41 @@ app.post('/api/ai-insight', async (req, res) => {
   }
 });
 
+// Cloudflare Pages /api/indexnow handler for local dev server
+async function handleIndexNowRoute(handler, req, res) {
+  try {
+    const rawHost = req.headers['x-forwarded-host'] || req.headers.host || '127.0.0.1:3000';
+    const host = String(Array.isArray(rawHost) ? rawHost[0] : rawHost).split(',')[0].trim() || '127.0.0.1:3000';
+    const rawProto = req.headers['x-forwarded-proto'] || req.protocol || 'http';
+    const proto = String(Array.isArray(rawProto) ? rawProto[0] : rawProto).split(',')[0].trim() || 'http';
+    const fullUrl = `${proto}://${host}${req.originalUrl || req.url}`;
+    const headers = new Headers();
+    for (const [k, v] of Object.entries(req.headers || {})) {
+      if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : String(v));
+    }
+    const hasBody = req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS';
+    const bodyText = hasBody ? (typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {})) : undefined;
+    const response = await handler({
+      request: new Request(fullUrl, { method: req.method, headers, body: hasBody ? bodyText : undefined }),
+      env: process.env
+    });
+    res.status(response.status);
+    response.headers.forEach((val, key) => res.setHeader(key, val));
+    if (response.status === 204) {
+      res.end();
+      return;
+    }
+    res.send(await response.text());
+  } catch (err) {
+    console.error('Error invoking /api/indexnow:', err);
+    res.status(500).json({ error: 'Internal Error' });
+  }
+}
+
+app.options('/api/indexnow', (req, res) => handleIndexNowRoute(indexNowOptions, req, res));
+app.get('/api/indexnow', (req, res) => handleIndexNowRoute(indexNowGet, req, res));
+app.post('/api/indexnow', (req, res) => handleIndexNowRoute(indexNowPost, req, res));
+
 // 301 Redirects from _redirects
 try {
   const redirectsContent = fs.readFileSync(path.join(__dirname, '_redirects'), 'utf8');
@@ -334,7 +387,7 @@ app.use(express.static(__dirname, {
     } else if (ext === '.xml') {
       res.setHeader('Content-Type', 'application/xml; charset=utf-8');
       res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-    } else if (baseName === 'robots.txt' || baseName === 'llms.txt') {
+    } else if (baseName === 'robots.txt' || baseName === 'llms.txt' || ext === '.txt') {
       res.setHeader('Content-Type', 'text/plain; charset=utf-8');
       res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
     } else if (ext === '.css' || ext === '.js' || ext === '.json') {

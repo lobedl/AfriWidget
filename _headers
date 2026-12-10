@@ -30,6 +30,10 @@
   Content-Type: text/plain; charset=utf-8
   Cache-Control: public, max-age=300, s-maxage=300, must-revalidate
 
+/*.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=300, s-maxage=300, must-revalidate
+
 /*.css
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
@@ -52,6 +56,9 @@
   Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
 
 /discussion/*
+  Permissions-Policy: camera=(), microphone=(self), geolocation=()
+
+/ar/discussion/*
   Permissions-Policy: camera=(), microphone=(self), geolocation=()
 
 /discussion/room/*

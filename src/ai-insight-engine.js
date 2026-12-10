@@ -220,32 +220,66 @@ export const BENCHMARKS = {
   // === KENYA EDUCATION ===
   'kcse-grade-calculator': {
     name: 'KCSE Grade Calculator',
+    nameSw: 'Kikokotoo cha Alama za KCSE',
     category: 'education',
     country: 'Kenya',
     formula: 'KNEC 12-point scale: A (12), A- (11), B+ (10), B (9), B- (8), C+ (7), C (6), C- (5), D+ (4), D (3), D- (2), E (1). Calculated on 7 best eligible subjects.',
     source: 'Kenya National Examinations Council (KNEC) & Kenya Universities and Colleges Central Placement Service (KUCCPS)',
+    sourceSw: 'Baraza la Kitaifa la Mitihani la Kenya (KNEC) na KUCCPS',
     sourceUrl: 'https://kuccps.ac.ke',
     sourceDate: '2024 KUCCPS Placement Standards',
     limitations: 'Direct government degree sponsorship requires both the overall minimum mean grade of C+ and competitive cluster points calculated against applicant capacity in specific university degree courses.',
+    limitationsSw: 'Udahili wa moja kwa moja wa shahada unahitaji wastani wa angalau C+ pamoja na pointi shindani za klasta za KUCCPS kulingana na nafasi za chuo.',
     evaluate(ctx) {
+      const sw = ctx.lang === 'sw';
       const meanGrade = String(ctx.result?.meanGrade ?? ctx.inputs?.meanGrade ?? '').toUpperCase();
-      const points = Number(ctx.result?.aggregatePoints ?? ctx.inputs?.points ?? 0);
+      const points = Number(ctx.result?.aggregatePoints ?? ctx.inputs?.aggregatePoints ?? ctx.inputs?.points ?? 0);
       if (['A', 'A-'].includes(meanGrade) || points >= 74) {
-        return { assessment: 'Excellent', justification: 'Your performance meets the published highest academic tier in KCSE, qualifying for the most competitive KUCCPS degree programmes (Medicine, Engineering, Architecture, Law).' };
+        return {
+          assessment: sw ? 'Bora Zaidi' : 'Excellent',
+          justification: sw
+            ? 'Matokeo yako yako katika ngazi ya juu zaidi ya KCSE, yakikufanya uwe katika nafasi nzuri kwa programu shindani za shahada za KUCCPS kama Tiba, Uhandisi, Usanifu Majengo na Sheria.'
+            : 'Your performance meets the published highest academic tier in KCSE, qualifying for the most competitive KUCCPS degree programmes (Medicine, Engineering, Architecture, Law).'
+        };
       }
       if (['B+', 'B', 'B-'].includes(meanGrade) || points >= 53) {
-        return { assessment: 'Strong', justification: 'Your performance is well above the national university placement threshold, competitive for diverse degree disciplines under KUCCPS.' };
+        return {
+          assessment: sw ? 'Imara' : 'Strong',
+          justification: sw
+            ? 'Alama zako ziko juu ya kiwango cha msingi cha chuo kikuu na zinashindana vyema katika fani mbalimbali za shahada chini ya KUCCPS.'
+            : 'Your performance is well above the national university placement threshold, competitive for diverse degree disciplines under KUCCPS.'
+        };
       }
       if (meanGrade === 'C+' || points >= 46) {
-        return { assessment: 'Meets the stated requirement for Degree', justification: 'Your mean grade meets the published statutory minimum threshold (Mean Grade C+ / 46 points) for direct government-sponsored degree placement under KUCCPS.' };
+        return {
+          assessment: sw ? 'Inakidhi sharti la msingi la Shahada' : 'Meets the stated requirement for Degree',
+          justification: sw
+            ? 'Wastani wako unakidhi kiwango cha chini cha kisheria (Wastani wa C+ / pointi 46) kwa udahili wa moja kwa moja wa shahada ya chuo kikuu kupitia KUCCPS.'
+            : 'Your mean grade meets the published statutory minimum threshold (Mean Grade C+ / 46 points) for direct government-sponsored degree placement under KUCCPS.'
+        };
       }
       if (['C', 'C-'].includes(meanGrade) || points >= 32) {
-        return { assessment: 'Meets requirement for Diploma', justification: 'Satisfies KUCCPS entry requirements for Diploma programmes at accredited universities, national polytechnics, and TVET colleges.' };
+        return {
+          assessment: sw ? 'Inakidhi sharti la Stashahada (Diploma)' : 'Meets requirement for Diploma',
+          justification: sw
+            ? 'Inakidhi vigezo vya KUCCPS vya kujiunga na programu za Stashahada katika vyuo vikuu, vyuo vikuu vya kitaifa vya ufundi (polytechnics), na vyuo vya TVET.'
+            : 'Satisfies KUCCPS entry requirements for Diploma programmes at accredited universities, national polytechnics, and TVET colleges.'
+        };
       }
       if (['D+', 'D'].includes(meanGrade) || points >= 18) {
-        return { assessment: 'Meets requirement for Craft Certificate', justification: 'Satisfies the published threshold for TVET Craft Certificate programmes.' };
+        return {
+          assessment: sw ? 'Inakidhi sharti la Cheti cha Ufundi (Craft)' : 'Meets requirement for Craft Certificate',
+          justification: sw
+            ? 'Inakidhi kiwango kilichotangazwa cha kujiunga na kozi za Cheti cha Ufundi (Craft Certificate) katika vyuo vya TVET.'
+            : 'Satisfies the published threshold for TVET Craft Certificate programmes.'
+        };
       }
-      return { assessment: 'Meets requirement for Artisan Certificate', justification: 'Qualifies for vocational Artisan Certificate training pathways.' };
+      return {
+        assessment: sw ? 'Inakidhi sharti la Cheti cha Ufundi wa Awali (Artisan)' : 'Meets requirement for Artisan Certificate',
+        justification: sw
+          ? 'Inastahiki kujiunga na mafunzo ya ufundi stadi ya ngazi ya Artisan katika vituo vya mafunzo ya ufundi.'
+          : 'Qualifies for vocational Artisan Certificate training pathways.'
+      };
     }
   },
 
@@ -398,6 +432,103 @@ export const BENCHMARKS = {
       if (mark >= 50) return { assessment: 'Lower Second Class (2:2)', justification: 'Mark of 50–59% meets the Lower Second Class honours classification.' };
       if (mark >= 40) return { assessment: 'Third Class (3rd)', justification: 'Mark of 40–49% meets the minimum threshold for an Honours degree.' };
       return { assessment: 'Fail', justification: 'Marks below 40% fail to achieve honours standard under UK university regulations.' };
+    }
+  },
+
+  // === GERMANY EDUCATION ===
+  'germany-gpa-converter': {
+    name: 'Germany GPA Converter (Bavarian Formula)',
+    nameDe: 'Notenrechner – Bayerische Formel (GPA)',
+    category: 'education',
+    country: 'Germany',
+    countryDe: 'Deutschland',
+    formula: 'N = 1 + 3 × ((Nmax - Nd) / (Nmax - Nmin)), rounded to one decimal place (1.0 best, 4.0 lowest pass, 5.0 fail).',
+    source: 'Standing Conference of the Ministers of Education and Cultural Affairs (KMK) & uni-assist e.V. / anabin (ZAB)',
+    sourceDe: 'Kultusministerkonferenz (KMK), uni-assist e.V. & anabin (ZAB)',
+    sourceUrl: 'https://www.kmk.org',
+    sourceDate: 'KMK Resolution on Foreign Grade Conversion',
+    limitations: 'Individual German universities and faculties set specific Numerus Clausus (NC) thresholds, module-credit prerequisites, and ECTS conversion rules. Only an official VPD from uni-assist or a formal university assessment is legally binding.',
+    limitationsDe: 'Deutsche Hochschulen legen fachspezifische Numerus-Clausus-Werte (NC), Credit-Voraussetzungen und eigene Anerkennungsregeln fest. Rechtsverbindlich sind ausschließlich offizielle Bescheide (z. B. VPD von uni-assist oder der Hochschule).',
+    evaluate(ctx) {
+      const de = ctx.lang === 'de';
+      const grade = Number(ctx.result?.german ?? ctx.result?.gpa ?? ctx.inputs?.german ?? 0);
+      if (!grade || grade < 1.0 || grade > 5.0) {
+        return de
+          ? { assessment: 'Nicht bestimmbar', justification: 'Es liegen nicht genügend belastbare Vergleichsdaten für eine sichere Einordnung dieses Ergebnisses vor.' }
+          : { assessment: 'Cannot be determined', justification: "There isn't enough reliable benchmark information to classify this result as good or poor." };
+      }
+      if (grade > 4.0) {
+        return de
+          ? { assessment: 'Nicht bestanden (5,0)', justification: 'Die eingegebene Note liegt unterhalb der angegebenen Bestehensgrenze (Nmin) und entspricht nach dem KMK-Notenschema „nicht ausreichend“ (5,0).' }
+          : { assessment: 'Does not meet pass threshold (5.0)', justification: 'The entered score falls below the specified minimum passing grade (Nmin), mapping to an automatic fail (5.0) under the Bavarian formula.' };
+      }
+      if (grade <= 1.5) {
+        return de
+          ? { assessment: 'Sehr gut (1,0–1,5)', justification: 'Dieser Wert liegt im Spitzenbereich der deutschen Notenskala (sehr gut) und erfüllt typische Anforderungen zulassungsbeschränkter NC- und Masterstudiengänge sowie gängiger Stipendienprogramme.' }
+          : { assessment: 'Very Good (1.0–1.5)', justification: 'Your converted grade falls in the top German tier (Sehr gut), typical of competitive Master’s admissions, Numerus Clausus (NC) tracks, and merit scholarships.' };
+      }
+      if (grade <= 2.5) {
+        return de
+          ? { assessment: 'Gut (1,6–2,5)', justification: 'Die umgerechnete Note entspricht dem Prädikat „gut“ und erfüllt das bei vielen Masterstudiengängen (z. B. an TU9- und staatlichen Hochschulen) übliche Schwellenkriterium von mindestens 2,5.' }
+          : { assessment: 'Good (1.6–2.5)', justification: 'Your converted grade falls in the Good tier (Gut), meeting the 2.5 benchmark commonly referenced by German Master’s degree admission boards.' };
+      }
+      if (grade <= 3.5) {
+        return de
+          ? { assessment: 'Befriedigend (2,6–3,5)', justification: 'Die umgerechnete Note entspricht „befriedigend“. Damit erfüllen Sie die grundsätzliche formale Hochschulreife- bzw. Abschlussanerkennung für zahlreiche zulassungsfreie Studiengänge.' }
+          : { assessment: 'Satisfactory (2.6–3.5)', justification: 'Your converted grade falls in the Satisfactory tier (Befriedigend), aligning with standard eligibility for open-admission (zulassungsfrei) German degree programmes.' };
+      }
+      return de
+        ? { assessment: 'Ausreichend (3,6–4,0)', justification: 'Mit 3,6 bis 4,0 ist die formale Bestehensgrenze nach KMK erreicht, zulassungsbeschränkte Studiengänge mit höheren Notenanforderungen bleiben damit jedoch meist außer Reichweite.' }
+        : { assessment: 'Sufficient (3.6–4.0)', justification: 'Your converted grade meets the minimum passing mark (4.0), though selective or NC-restricted university programmes generally require stronger averages.' };
+    }
+  },
+
+  'germany-abitur-grade-calculator': {
+    name: 'Germany Abitur Grade Calculator (KMK)',
+    nameDe: 'Abiturrechner (KMK-Gesamtqualifikation)',
+    category: 'education',
+    country: 'Germany',
+    countryDe: 'Deutschland',
+    formula: 'Abiturnote = 1 + (900 - Gesamtpunktzahl) / 180, truncated to 1 decimal place (max 900 points: Block I max 600, Block II max 300).',
+    source: 'Standing Conference of the Ministers of Education (KMK) – Vereinbarung zur Gestaltung der gymnasialen Oberstufe & Hochschulstart',
+    sourceDe: 'Kultusministerkonferenz (KMK) – Oberstufenvereinbarung & Stiftung für Hochschulzulassung (Hochschulstart)',
+    sourceUrl: 'https://www.kmk.org',
+    sourceDate: 'KMK Abitur Scoring Table (900-Point Scale)',
+    limitations: 'Each German federal state (Bundesland) enforces mandatory deficit caps (max. 7–8 courses below 05 points in Block I), minimum 200 points in Block I, and minimum 100 points in Block II. Annual Numerus Clausus (NC) cut-offs vary by university and semester.',
+    limitationsDe: 'Jedes Bundesland regelt zulässige Unterkurse (< 05 Punkte in Block I), Mindestpunktzahlen (Block I ≥ 200, Block II ≥ 100) sowie Anrechnungsregeln eigenständig. NC-Werte schwanken je nach Hochschule und Semester.',
+    evaluate(ctx) {
+      const de = ctx.lang === 'de';
+      const total = Number(ctx.result?.total ?? ctx.inputs?.total ?? 0);
+      const isPassed = ctx.inputs?.isPassed !== undefined ? Boolean(ctx.inputs.isPassed) : total >= 300;
+      const grade = Number(ctx.result?.grade ?? ctx.inputs?.grade ?? 0);
+      if (!total && !grade) {
+        return de
+          ? { assessment: 'Nicht bestimmbar', justification: 'Es liegen nicht genügend Punkteingaben vor, um das Abiturergebnis zuverlässig nach KMK-Tabelle einzuordnen.' }
+          : { assessment: 'Cannot be determined', justification: "There isn't enough reliable benchmark information to classify this result as good or poor." };
+      }
+      if (!isPassed || total < 300 || grade > 4.0) {
+        return de
+          ? { assessment: 'Nicht bestanden', justification: 'Die KMK-Mindestanforderungen (mindestens 300 Gesamtpunkte, ≥ 200 in Block I und ≥ 100 in Block II) werden derzeit verfehlt.' }
+          : { assessment: 'Did not meet minimum pass criteria', justification: 'Fails to meet statutory KMK minimums (300 total points, Block I ≥ 200, and Block II ≥ 100).' };
+      }
+      if (grade <= 1.2) {
+        return de
+          ? { assessment: 'Spitzenabitur (1,0–1,2)', justification: 'Ihre Punktzahl liegt im bundesweiten Spitzenbereich der KMK-Tabelle und erfüllt historisch wettbewerbsfähige Werte selbst für bundesweit zulassungsbeschränkte Studiengänge wie Medizin oder Psychologie.' }
+          : { assessment: 'Top Tier (1.0–1.2)', justification: 'Your total score places you in the highest KMK bracket, historically competitive for federally restricted NC programmes such as Medicine and Psychology.' };
+      }
+      if (grade <= 1.9) {
+        return de
+          ? { assessment: 'Sehr gutes Ergebnis (1,3–1,9)', justification: 'Mit dieser Abiturnote erreichen Sie ein sehr starkes Ergebnis für begehrte NC-Studiengänge wie Informatik, Wirtschaftsingenieurwesen, Jura oder Lehramt.' }
+          : { assessment: 'Very Strong (1.3–1.9)', justification: 'Your Abitur grade sits comfortably in the competitive range for selective degree programmes such as Computer Science, Law, and Engineering.' };
+      }
+      if (grade <= 2.9) {
+        return de
+          ? { assessment: 'Gutes bis befriedigendes Ergebnis (2,0–2,9)', justification: 'Ihr Punktestand liegt im soliden Mittelfeld und eröffnet Zugang zu zahlreichen zulassungsfreien sowie vielen örtlich zulassungsbeschränkten Studiengängen.' }
+          : { assessment: 'Solid Standing (2.0–2.9)', justification: 'Your score provides solid standing for open-admission university tracks and many locally restricted programmes.' };
+      }
+      return de
+        ? { assessment: 'Abitur bestanden (3,0–4,0)', justification: 'Die gesetzliche Mindestanforderung nach KMK (ab 300 Punkten bzw. Note 4,0) für die Allgemeine Hochschulreife ist erfüllt.' }
+        : { assessment: 'Meets statutory pass threshold (3.0–4.0)', justification: 'Satisfies the statutory KMK minimum (300+ points / 4.0 grade) required for general higher education entrance qualification.' };
     }
   },
 
@@ -629,17 +760,49 @@ export const BENCHMARKS = {
 
   'document-converter': {
     name: 'Universal Document Converter',
+    nameFr: 'Convertisseur de documents universel',
+    nameEs: 'Convertidor de documentos universal',
+    namePt: 'Conversor de documentos universal',
     category: 'productivity',
     country: 'Global',
+    countryFr: 'Monde',
+    countryEs: 'Global',
+    countryPt: 'Global',
     formula: 'Client-side ISO 32000-2 (PDF 2.0) layout and ECMA-376 (DOCX) text serialization.',
     source: 'PDF Association & Ecma International',
+    sourceFr: 'PDF Association & Ecma International',
+    sourceEs: 'PDF Association y Ecma International',
+    sourcePt: 'PDF Association e Ecma International',
     sourceUrl: 'https://pdfa.org',
     sourceDate: 'ISO 32000-2 / ECMA-376 Standard',
     limitations: 'Browser-based conversion preserves text and primary layout; complex macros or dynamic forms require desktop suites.',
-    evaluate: (ctx) => ({
-      assessment: 'Valid local conversion',
-      justification: "The document or text was processed 100% in-browser with complete privacy and zero server transmission."
-    })
+    limitationsFr: 'La conversion locale préserve le texte et la structure essentielle ; les mises en page complexes ou formulaires dynamiques demandent une suite bureautique.',
+    limitationsEs: 'La conversión local conserva el texto y la estructura principal; diseños complejos o formularios dinámicos requieren una suite de escritorio.',
+    limitationsPt: 'A conversão local preserva o texto e a estrutura principal; esquemas complexos ou formulários dinâmicos exigem uma suite de escritório.',
+    evaluate: (ctx) => {
+      if (ctx?.lang === 'fr') {
+        return {
+          assessment: 'Conversion locale réussie',
+          justification: 'Le document ou texte a été traité 100 % dans le navigateur avec une confidentialité totale et sans aucun envoi vers un serveur.'
+        };
+      }
+      if (ctx?.lang === 'es') {
+        return {
+          assessment: 'Conversión local válida',
+          justification: 'El documento o texto se procesó al 100 % en tu navegador con privacidad total y sin subidas a ningún servidor.'
+        };
+      }
+      if (ctx?.lang === 'pt') {
+        return {
+          assessment: 'Conversão local válida',
+          justification: 'O documento ou texto foi processado 100% no seu navegador com total privacidade e sem envio para servidores.'
+        };
+      }
+      return {
+        assessment: 'Valid local conversion',
+        justification: "The document or text was processed 100% in-browser with complete privacy and zero server transmission."
+      };
+    }
   },
   'unit-converter': {
     name: 'Unit Converter',
@@ -805,22 +968,39 @@ export function normalizeToolContext(body, headers = {}) {
 
   const resolvedSlug = ALIASES[rawSlug] || rawSlug;
   const benchmarkInfo = BENCHMARKS[resolvedSlug] || null;
+  const bodyLang = String(body?.lang || '').toLowerCase().split('-')[0];
+  let lang = 'en';
+  if (['de', 'fr', 'es', 'pt', 'sw'].includes(bodyLang)) {
+    lang = bodyLang;
+  } else if (referer.includes('/de/')) {
+    lang = 'de';
+  } else if (referer.includes('/fr/')) {
+    lang = 'fr';
+  } else if (referer.includes('/es/')) {
+    lang = 'es';
+  } else if (referer.includes('/pt/')) {
+    lang = 'pt';
+  } else if (referer.includes('/sw/')) {
+    lang = 'sw';
+  }
 
   // Extract clean inputs and results
   const inputs = {};
   const result = {};
 
   const resultKeys = [
-    'aggregate', 'gpa', 'cgpa', 'meanGrade', 'meanGpa', 'points', 'aps', 'verdict',
+    'aggregate', 'gpa', 'cgpa', 'german', 'grade', 'block1', 'block2', 'total', 'band',
+    'meanGrade', 'meanGpa', 'aggregatePoints', 'points', 'aps', 'verdict',
     'monthlyPayment', 'totalRepayment', 'totalInterest', 'futureValue', 'netProfit',
     'grossMargin', 'markup', 'breakEvenUnits', 'breakEvenRevenue', 'bmi', 'bmr',
     'tdee', 'liters', 'readingMinutes', 'speakingMinutes', 'result', 'status', 'tier',
     'riskScore', 'totalScore', 'riskLevel', 'flagCount',
-    'cleanedCount', 'totalMetadataFields', 'gpsFound', 'authorOrProducerFound', 'fileCount', 'pdfCount', 'imageCount'
+    'cleanedCount', 'totalMetadataFields', 'gpsFound', 'authorOrProducerFound', 'fileCount', 'pdfCount', 'imageCount',
+    'outputSize'
   ];
 
   for (const [key, value] of Object.entries(body || {})) {
-    if (['tool', 'slug', 'toolSlug', 'prompt', 'message'].includes(key)) continue;
+    if (['tool', 'slug', 'toolSlug', 'prompt', 'message', 'lang'].includes(key)) continue;
     if (resultKeys.includes(key)) {
       result[key] = value;
     } else {
@@ -830,10 +1010,34 @@ export function normalizeToolContext(body, headers = {}) {
 
   // Determine category and country
   const category = benchmarkInfo?.category || body?.category || guessCategory(resolvedSlug, body);
-  const country = benchmarkInfo?.country || body?.country || guessCountry(resolvedSlug);
-  const toolName = benchmarkInfo?.name || formatToolName(resolvedSlug || 'Calculator');
+  const baseCountry = benchmarkInfo?.country || body?.country || guessCountry(resolvedSlug);
+  const langSuffix = lang === 'en' ? '' : lang.charAt(0).toUpperCase() + lang.slice(1);
+  const country = lang === 'de'
+    ? (benchmarkInfo?.countryDe || (baseCountry === 'Germany' ? 'Deutschland' : baseCountry))
+    : ((langSuffix && benchmarkInfo?.[`country${langSuffix}`]) || baseCountry);
+  const toolName = (langSuffix && benchmarkInfo?.[`name${langSuffix}`])
+    || benchmarkInfo?.name
+    || formatToolName(resolvedSlug || 'Calculator');
+
+  const defaultSource = {
+    de: 'Zuständige Prüfungs- bzw. Hochschulstelle',
+    fr: 'Norme technique reconnue / organisme de référence',
+    es: 'Norma técnica reconocida / organismo oficial',
+    pt: 'Norma técnica reconhecida / entidade oficial',
+    sw: 'Baraza la Kitaifa la Mitihani la Kenya (KNEC) na KUCCPS',
+    en: 'Relevant governing authority / recognized standard'
+  };
+  const defaultLimitations = {
+    de: 'Es gelten die jeweiligen hochschulinternen Vorgaben.',
+    fr: 'Les limites techniques du format et les spécificités du fichier source s’appliquent.',
+    es: 'Se aplican las limitaciones técnicas del formato y del archivo de origen.',
+    pt: 'Aplicam-se os limites técnicos do formato e do ficheiro de origem.',
+    sw: 'Masharti rasmi ya udahili, pointi za klasta, na vigezo vya masomo ya shahada vinatumika.',
+    en: 'General limitations and contextual variables apply.'
+  };
 
   return {
+    lang,
     toolSlug: resolvedSlug,
     toolName,
     category,
@@ -842,10 +1046,10 @@ export function normalizeToolContext(body, headers = {}) {
     result,
     benchmarkInfo,
     formula: benchmarkInfo?.formula || 'Standard calculation formula for this tool.',
-    source: benchmarkInfo?.source || 'Relevant governing authority / recognized standard',
+    source: (langSuffix && benchmarkInfo?.[`source${langSuffix}`]) || benchmarkInfo?.source || defaultSource[lang] || defaultSource.en,
     sourceUrl: benchmarkInfo?.sourceUrl || '',
-    sourceDate: benchmarkInfo?.sourceDate || 'Current Official Guidelines',
-    limitations: benchmarkInfo?.limitations || 'General limitations and contextual variables apply.'
+    sourceDate: benchmarkInfo?.sourceDate || (lang === 'de' ? 'Aktuelle offizielle Richtlinien' : 'Current Official Guidelines'),
+    limitations: (langSuffix && benchmarkInfo?.[`limitations${langSuffix}`]) || benchmarkInfo?.limitations || defaultLimitations[lang] || defaultLimitations.en
   };
 }
 
@@ -877,6 +1081,7 @@ function guessCountry(slug = '') {
   if (s.includes('zimbabwe') || s.includes('zimsec')) return 'Zimbabwe';
   if (s.includes('zambia') || s.includes('ecz')) return 'Zambia';
   if (s.includes('uk') || s.includes('ucas') || s.includes('gcse') || s.includes('a-level')) return 'United Kingdom';
+  if (s.includes('germany') || s.includes('abitur') || s.includes('bayerische')) return 'Germany';
   if (s.includes('canada')) return 'Canada';
   if (s.includes('australia') || s.includes('atar') || s.includes('hecs')) return 'Australia';
   return 'Global';
@@ -893,6 +1098,94 @@ function formatToolName(slug) {
  * Builds LLM System Prompt with rigorous grounding instructions
  */
 export function buildSystemPrompt(ctx) {
+  if (ctx?.lang === 'de') {
+    return `Sie sind das KI-Einordnungssystem von AfriWidget – eine sachliche, präzise Engine zur Einordnung von Berechnungsergebnissen auf Deutsch.
+
+HAUPTAUFGABE:
+Der Rechner liefert die Zahl. Ihre Aufgabe ist es, Bedeutung, Einordnung, Tragweite, Grenzen und sinnvolle nächste Schritte verständlich auf Deutsch zu erklären.
+
+VERBINDLICHE REGELN:
+1. ERFINDEN SIE KEINE BENCHMARKS. Bewerten Sie nur anhand belegter amtlicher bzw. institutioneller Standards.
+2. Unterscheiden Sie klar zwischen formalem Bestehen/Erfüllen einer Mindestvoraussetzung und tatsächlicher Wettbewerbsfähigkeit bzw. Zulassungschancen (z. B. NC-Werte).
+3. TONFALL: Sachlich, klar, präzise, professionell – KEINE Floskeln, KEIN übertriebenes Lob, KEINE Emojis.
+4. LÄNGENVORGABE (STRIKT): Die Antwort MUSS zwischen 300 und maximal 500 Zeichen (inklusive Leerzeichen) umfassen. Niemals über 500 Zeichen.
+
+PFLICHTSTRUKTUR (genau 3 kompakte Punkte auf Deutsch):
+
+1. Ergebnis & Einordnung: [Ergebnis mit offizieller Noten-/Leistungsstufe und Bezugsrahmen]
+2. Bedeutung: [Kurze fachliche Einordnung inkl. wesentlicher Grenzen wie NC, Länderspezifika oder VPD]
+3. Nächster Schritt & Quelle: [1–2 konkrete nächste Schritte sowie offizielle Quelle / URL]`;
+  }
+
+  if (ctx?.lang === 'fr') {
+    return `Vous êtes le système d'analyse d'AfriWidget, un moteur factuel et précis d'interprétation des résultats en français.
+
+OBJECTIF :
+Expliquer la signification technique du résultat, ses limites pratiques et les prochaines étapes utiles en français.
+
+RÈGLES :
+1. N'INVENTEZ AUCUNE NORME. Appuyez-vous uniquement sur les standards fournis.
+2. TON : Clair, sobre, professionnel, sans formules creuses ni emojis.
+3. LONGUEUR STRICTE : Entre 300 et 500 caractères maximum (espaces inclus).
+
+STRUCTURE OBLIGATOIRE (3 points numérotés en français) :
+1. Résultat et évaluation : [Statut et référence technique]
+2. Signification : [Impact concret sur la qualité, la confidentialité ou la compatibilité]
+3. Prochaine étape et source : [1 à 2 conseils pratiques + source officielle]`;
+  }
+
+  if (ctx?.lang === 'es') {
+    return `Eres el sistema de análisis de AfriWidget, un motor preciso y objetivo para interpretar resultados en español.
+
+OBJETIVO:
+Explicar el significado técnico del resultado, sus limitaciones reales y los siguientes pasos prácticos en español.
+
+REGLAS:
+1. NO INVENTES ESTÁNDARES. Usa únicamente las referencias técnicas proporcionadas.
+2. TONO: Claro, directo, profesional, sin relleno ni emojis.
+3. LONGITUD ESTRICTA: Entre 300 y 500 caracteres como máximo (espacios incluidos).
+
+ESTRUCTURA OBLIGATORIA (3 puntos numerados en español):
+1. Resultado y evaluación: [Estado y estándar técnico de referencia]
+2. Qué significa: [Efecto práctico en calidad, privacidad o compatibilidad]
+3. Siguiente paso y fuente: [1 o 2 acciones recomendadas + fuente oficial]`;
+  }
+
+  if (ctx?.lang === 'pt') {
+    return `É o sistema de análise do AfriWidget, um motor objetivo e rigoroso para interpretar resultados em português.
+
+OBJETIVO:
+Explicar o significado técnico do resultado, as suas limitações práticas e os próximos passos em português.
+
+REGRAS:
+1. NÃO INVENTE PADRÕES. Utilize apenas as normas técnicas fornecidas.
+2. TOM: Claro, direto, profissional, sem exageros nem emojis.
+3. EXTENSÃO RIGOROSA: Entre 300 e 500 caracteres no máximo (com espaços).
+
+ESTRUTURA OBRIGATÓRIA (3 pontos numerados em português):
+1. Resultado e avaliação: [Estado e referência técnica]
+2. O que significa: [Impacto prático na qualidade, privacidade ou compatibilidade]
+3. Próximo passo e fonte: [1 a 2 passos práticos + fonte oficial]`;
+  }
+
+  if (ctx?.lang === 'sw') {
+    return `Wewe ni Mfumo wa Tathmini wa AfriWidget, injini makini ya kuchambua matokeo ya mitihani kwa Kiswahili fasaha.
+
+LENGO:
+Fafanua maana ya alama zilizopatikana, nafasi yake katika vigezo rasmi vya KNEC na KUCCPS, mipaka yake, na hatua za kuchukua kwa Kiswahili.
+
+KANUNI:
+1. USIBUNI VIWANGO. Tumia viwango rasmi vilivyotolewa pekee.
+2. TOFAUTISHA kufikia sharti la msingi la wastani na ushindani halisi wa pointi za klasta (WCP).
+3. SAUTI: Wazi, ya kitaalamu, fupi, bila emoji wala sifa zisizo za msingi.
+4. UREFU MKALI: Herufi 300 hadi 500 pekee (pamoja na nafasi).
+
+MUUNDO UNAOHITAJIKA (hoja 3 zenye namba kwa Kiswahili):
+1. Matokeo na Tathmini: [Wastani wa alama na ngazi rasmi ya KNEC/KUCCPS]
+2. Maana Yake: [Fursa halisi za udahili na masharti ya ziada kama pointi za klasta]
+3. Hatua Inayofuata na Chanzo: [Hatua 1-2 za vitendo + chanzo rasmi]`;
+  }
+
   return `You are AfriWidget's AI Insight System, a factual, knowledgeable result interpretation engine.
 
 MAIN OBJECTIVE:
@@ -930,6 +1223,50 @@ export function buildUserPrompt(ctx) {
     assessmentData = ctx.benchmarkInfo.evaluate(ctx);
   }
 
+  if (ctx?.lang === 'de') {
+    return `Bitte ordnen Sie dieses Berechnungsergebnis für „${ctx.toolName}“ fachlich auf Deutsch ein:
+
+Rechner: ${ctx.toolName} (${ctx.toolSlug})
+Kategorie: ${ctx.category} | Land: ${ctx.country}
+Maßgebliche Quelle: ${ctx.source}
+Quell-URL: ${ctx.sourceUrl || 'k. A.'}
+Wesentliche Hinweise: ${ctx.limitations}
+
+Ergebnis: ${JSON.stringify(ctx.result)}
+Eingaben: ${JSON.stringify(ctx.inputs)}
+${assessmentData ? `Einordnung laut Referenz: ${assessmentData.assessment}\nBegründung: ${assessmentData.justification}` : ''}
+
+STRIKTE VORGABE: Verfassen Sie die Einordnung ausschließlich auf Deutsch in genau 3 nummerierten Punkten zwischen 300 und 500 Zeichen (maximal 500 Zeichen).`;
+  }
+
+  if (ctx?.lang === 'fr' || ctx?.lang === 'es' || ctx?.lang === 'pt') {
+    const langLabel = ctx.lang === 'fr' ? 'français' : (ctx.lang === 'es' ? 'español' : 'português');
+    return `Interpret this result for "${ctx.toolName}" strictly in ${langLabel}:
+
+Tool: ${ctx.toolName} (${ctx.toolSlug})
+Category: ${ctx.category} | Source: ${ctx.source} (${ctx.sourceUrl || 'N/A'})
+Limitations: ${ctx.limitations}
+Result: ${JSON.stringify(ctx.result)}
+Inputs: ${JSON.stringify(ctx.inputs)}
+${assessmentData ? `Assessment: ${assessmentData.assessment}\nJustification: ${assessmentData.justification}` : ''}
+
+STRICT REQUIREMENT: Write exclusively in ${langLabel} in 3 numbered points between 300 and 500 characters.`;
+  }
+
+  if (ctx?.lang === 'sw') {
+    return `Tafadhali fafanua matokeo haya ya "${ctx.toolName}" kwa Kiswahili fasaha pekee:
+
+Kikokotoo: ${ctx.toolName} (${ctx.toolSlug})
+Kategoria: ${ctx.category} | Nchi: ${ctx.country}
+Chanzo Rasmi: ${ctx.source} (${ctx.sourceUrl || 'N/A'})
+Masharti Muhimu: ${ctx.limitations}
+Matokeo: ${JSON.stringify(ctx.result)}
+Ingizo: ${JSON.stringify(ctx.inputs)}
+${assessmentData ? `Tathmini ya Kiwango: ${assessmentData.assessment}\nUfafanuzi: ${assessmentData.justification}` : ''}
+
+SHARTI KALI: Andika kwa Kiswahili pekee katika hoja 3 zenye namba kati ya herufi 300 na 500.`;
+  }
+
   return `Please interpret this calculated result for "${ctx.toolName}":
 
 Tool: ${ctx.toolName} (${ctx.toolSlug})
@@ -962,13 +1299,42 @@ export function clampInsightLength(text, min = 300, max = 500, ctx = null) {
 
   // If text is shorter than min, enrich with authoritative benchmark guidance
   if (str.length < min) {
-    const sourceName = ctx?.source || 'official benchmark standards';
+    const lang = ctx?.lang || 'en';
+    const sourceName = ctx?.source || (lang === 'de' ? 'offiziellen Richtlinien' : 'official benchmark standards');
     const sourceUrl = ctx?.sourceUrl ? ` (${ctx.sourceUrl})` : '';
-    const supplements = [
-      ` Assessment is grounded in ${sourceName}${sourceUrl}.`,
-      ` Always verify institutional cut-off points, prerequisite criteria, and policies before making final decisions.`,
-      ` Review underlying calculation assumptions to align with current regulatory or academic guidelines.`
-    ];
+    const supMap = {
+      de: [
+        ` Grundlage bilden die Vorgaben von ${sourceName}${sourceUrl}.`,
+        ` Prüfen Sie stets die konkreten NC-Grenzwerte und Zulassungssatzungen der jeweiligen Hochschule.`,
+        ` Rechtsverbindlich sind ausschließlich offizielle Bescheide.`
+      ],
+      fr: [
+        ` Cette analyse s'appuie sur les spécifications de ${sourceName}${sourceUrl}.`,
+        ` Vérifiez toujours la mise en page finale du fichier exporté dans votre lecteur avant envoi.`,
+        ` Aucun fichier n'est conservé ni envoyé à un serveur tiers.`
+      ],
+      es: [
+        ` Este análisis se basa en los estándares de ${sourceName}${sourceUrl}.`,
+        ` Revisa el documento convertido antes de compartirlo si el archivo original incluye tablas o gráficos.`,
+        ` Todo el proceso permanece en tu navegador.`
+      ],
+      pt: [
+        ` Esta análise baseia-se nas normas de ${sourceName}${sourceUrl}.`,
+        ` Verifique o ficheiro convertido no seu leitor antes de o enviar caso inclua tabelas ou formatação complexa.`,
+        ` Todo o processamento ocorre apenas no seu navegador.`
+      ],
+      sw: [
+        ` Tathmini hii inategemea viwango rasmi vya ${sourceName}${sourceUrl}.`,
+        ` Hakikisha unathibitisha masharti ya klasta na masomo mahususi kwenye tovuti ya KUCCPS kabla ya kuwasilisha maombi.`,
+        ` Tumia nakala rasmi ya matokeo kutoka KNEC.`
+      ],
+      en: [
+        ` Assessment is grounded in ${sourceName}${sourceUrl}.`,
+        ` Always verify institutional cut-off points, prerequisite criteria, and policies before making final decisions.`,
+        ` Review underlying calculation assumptions to align with current regulatory or academic guidelines.`
+      ]
+    };
+    const supplements = supMap[lang] || supMap.en;
     for (const sup of supplements) {
       if (str.length >= min) break;
       if (str.length + sup.length <= max) {
@@ -1028,14 +1394,63 @@ export function clampInsightLength(text, min = 300, max = 500, ctx = null) {
  * Guarantees a pristine, 100% compliant interpretation strictly between 300 and 500 characters.
  */
 export function generateDeterministicInsight(ctx) {
-  const evalResult = ctx.benchmarkInfo?.evaluate ? ctx.benchmarkInfo.evaluate(ctx) : {
-    assessment: 'Within standard range',
-    justification: "Calculated based on standard benchmark parameters."
-  };
+  const lang = ctx?.lang || 'en';
+  const isDe = lang === 'de';
+  const evalResult = ctx.benchmarkInfo?.evaluate ? ctx.benchmarkInfo.evaluate(ctx) : (
+    isDe
+      ? { assessment: 'Im regulären Bereich', justification: 'Berechnung auf Basis der üblichen Richtwerte.' }
+      : { assessment: 'Within standard range', justification: 'Calculated based on standard benchmark parameters.' }
+  );
 
-  const primaryResultText = formatPrimaryResult(ctx.result, ctx.toolSlug);
-  const sourceName = ctx.source || 'Official Authority';
+  const primaryResultText = formatPrimaryResult(ctx.result, ctx.toolSlug, isDe);
+  const sourceName = ctx.source || (isDe ? 'Offizielle Stelle' : 'Official Authority');
   const sourceUrl = ctx.sourceUrl ? ` (${ctx.sourceUrl})` : '';
+
+  if (isDe) {
+    const p1 = `1. Ergebnis & Einordnung: ${primaryResultText} Bewertung: ${evalResult.assessment}. ${evalResult.justification}`;
+    const meaning = generateMeaningText(ctx, evalResult);
+    const limitation = ctx.limitations ? ` Hinweis: ${ctx.limitations}` : '';
+    const p2 = `2. Bedeutung: ${meaning}${limitation}`;
+    const nextStep = generateNextStep(ctx, evalResult);
+    const p3 = `3. Nächster Schritt & Quelle: ${nextStep} Quelle: ${sourceName}${sourceUrl}.`;
+    return clampInsightLength(`${p1}\n${p2}\n${p3}`, 300, 500, ctx);
+  }
+
+  if (lang === 'fr') {
+    const targetFmt = String(ctx.inputs?.targetFormat || 'cible').toUpperCase();
+    const outKb = ctx.result?.outputSize ?? 0;
+    const p1 = `1. Résultat et évaluation : Conversion vers ${targetFmt} (${outKb} Ko) validée (${evalResult.assessment}). ${evalResult.justification}`;
+    const p2 = `2. Signification : Vos données restent 100 % sur votre appareil. ${ctx.limitations}`;
+    const p3 = `3. Prochaine étape et source : Vérifiez l'aperçu du fichier téléchargé avant partage. Source : ${sourceName}${sourceUrl}.`;
+    return clampInsightLength(`${p1}\n${p2}\n${p3}`, 300, 500, ctx);
+  }
+
+  if (lang === 'es') {
+    const targetFmt = String(ctx.inputs?.targetFormat || 'destino').toUpperCase();
+    const outKb = ctx.result?.outputSize ?? 0;
+    const p1 = `1. Resultado y evaluación: Conversión a ${targetFmt} (${outKb} KB) completada (${evalResult.assessment}). ${evalResult.justification}`;
+    const p2 = `2. Qué significa: Tus datos nunca salen del navegador. ${ctx.limitations}`;
+    const p3 = `3. Siguiente paso y fuente: Revisa el archivo descargado en tu visor antes de enviarlo. Fuente: ${sourceName}${sourceUrl}.`;
+    return clampInsightLength(`${p1}\n${p2}\n${p3}`, 300, 500, ctx);
+  }
+
+  if (lang === 'pt') {
+    const targetFmt = String(ctx.inputs?.targetFormat || 'destino').toUpperCase();
+    const outKb = ctx.result?.outputSize ?? 0;
+    const p1 = `1. Resultado e avaliação: Conversão para ${targetFmt} (${outKb} KB) concluída (${evalResult.assessment}). ${evalResult.justification}`;
+    const p2 = `2. O que significa: Os seus ficheiros permanecem 100% no navegador. ${ctx.limitations}`;
+    const p3 = `3. Próximo passo e fonte: Abra o ficheiro transferido para confirmar o resultado antes de o partilhar. Fonte: ${sourceName}${sourceUrl}.`;
+    return clampInsightLength(`${p1}\n${p2}\n${p3}`, 300, 500, ctx);
+  }
+
+  if (lang === 'sw') {
+    const mg = ctx.result?.meanGrade || '—';
+    const pts = ctx.result?.aggregatePoints ?? ctx.result?.points ?? ctx.inputs?.aggregatePoints ?? '—';
+    const p1 = `1. Matokeo na Tathmini: Wastani wa ${mg} (pointi ${pts}/84) — ${evalResult.assessment}. ${evalResult.justification}`;
+    const p2 = `2. Maana Yake: ${ctx.limitations}`;
+    const p3 = `3. Hatua Inayofuata na Chanzo: Linganisha pointi za klasta (WCP) kwenye tovuti ya KUCCPS na uhakikishe sifa za masomo. Chanzo: ${sourceName}${sourceUrl}.`;
+    return clampInsightLength(`${p1}\n${p2}\n${p3}`, 300, 500, ctx);
+  }
 
   // 1. Result & Assessment
   const p1 = `1. Result & Assessment: ${primaryResultText} Rated ${evalResult.assessment}. ${evalResult.justification}`;
@@ -1053,9 +1468,17 @@ export function generateDeterministicInsight(ctx) {
   return clampInsightLength(raw, 300, 500, ctx);
 }
 
-function formatPrimaryResult(result, slug) {
+function formatPrimaryResult(result, slug, isDe = false) {
   if (!result || Object.keys(result).length === 0) {
-    return 'Your calculation has been completed based on your provided inputs.';
+    return isDe
+      ? 'Die Berechnung wurde anhand Ihrer Eingaben durchgeführt.'
+      : 'Your calculation has been completed based on your provided inputs.';
+  }
+  if (isDe && result.german !== undefined) {
+    return `Die umgerechnete deutsche Note beträgt ${Number(result.german).toFixed(1).replace('.', ',')}${result.band ? ` (${result.band})` : ''}.`;
+  }
+  if (isDe && result.grade !== undefined && result.total !== undefined) {
+    return `Die Abiturnote beträgt ${Number(result.grade).toFixed(1).replace('.', ',')} bei ${result.total} Punkten.`;
   }
   if (result.aggregate !== undefined) {
     return `Calculated aggregate is ${result.aggregate}${result.band ? ` (${result.band})` : ''}.`;
@@ -1087,10 +1510,21 @@ function formatPrimaryResult(result, slug) {
     return `Cleaned ${count} file${count === 1 ? '' : 's'} and purged ${fields} metadata field${fields === 1 ? '' : 's'}${result.gpsFound ? ' including GPS location tags' : ''}.`;
   }
   const firstKey = Object.keys(result)[0];
-  return `Calculated ${formatToolName(firstKey)} is ${result[firstKey]}.`;
+  return isDe
+    ? `Das berechnete Ergebnis (${formatToolName(firstKey)}) liegt bei ${result[firstKey]}.`
+    : `Calculated ${formatToolName(firstKey)} is ${result[firstKey]}.`;
 }
 
 function generateMeaningText(ctx, evalResult) {
+  if (ctx?.lang === 'de') {
+    if (ctx.toolSlug === 'germany-gpa-converter') {
+      return 'Der Wert überträgt Ihren ausländischen Abschluss anhand von Nmax und Nmin in das deutsche Notensystem (1,0 bis 5,0).';
+    }
+    if (ctx.toolSlug === 'germany-abitur-grade-calculator') {
+      return 'Die Gesamtpunktzahl aus Block I und Block II ordnet Ihre Leistung direkt in die KMK-Abiturtabelle ein.';
+    }
+    return `Dieser Wert bildet Ihren Leistungsstand gemäß den Richtwerten für ${ctx.country} ab.`;
+  }
   if (ctx.category === 'productivity' && (ctx.toolSlug === 'pdf-image-metadata-remover' || ctx.toolSlug === 'exif-remover')) {
     return 'Stripping hidden metadata directly complies with UK GDPR Article 5(1)(c) data minimisation obligations and ICO document disclosure guidance.';
   }
@@ -1110,6 +1544,15 @@ function generateMeaningText(ctx, evalResult) {
 }
 
 function generateNextStep(ctx, evalResult) {
+  if (ctx?.lang === 'de') {
+    if (ctx.toolSlug === 'germany-gpa-converter') {
+      return 'Prüfen Sie Anabin/uni-assist und vergleichen Sie die Note mit dem NC Ihres Zielstudiengangs.';
+    }
+    if (ctx.toolSlug === 'germany-abitur-grade-calculator') {
+      return 'Prüfen Sie landesspezifische Unterkursregeln sowie aktuelle NC-Grenzwerte auf Hochschulstart.de.';
+    }
+    return 'Gleichen Sie das Ergebnis mit den Zulassungs- und Prüfungsordnungen Ihrer Zielhochschule ab.';
+  }
   if (ctx.category === 'productivity' && (ctx.toolSlug === 'pdf-image-metadata-remover' || ctx.toolSlug === 'exif-remover')) {
     return 'Save the cleaned files and verify that visible text or attachments do not contain sensitive identifiers before public sharing.';
   }

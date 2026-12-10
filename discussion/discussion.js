@@ -18,6 +18,13 @@
   const P2P_RECONNECT_DELAYS_MS = [1200, 2500, 4000, 6000, 8000];
   const P2P_MAX_RECONNECT_ATTEMPTS = P2P_RECONNECT_DELAYS_MS.length;
   const MAX_DIAG_LOGS = 120;
+  const IS_AR = Boolean(
+    (typeof document !== 'undefined' && document.documentElement && String(document.documentElement.getAttribute('lang') || '').toLowerCase().split('-')[0] === 'ar') ||
+    (typeof window !== 'undefined' && window.location && /^\/ar\//.test(window.location.pathname))
+  );
+  function dt(enText, arText) {
+    return IS_AR ? arText : enText;
+  }
 
   const state = {
     ws: null,
@@ -215,10 +222,10 @@
     if (els.callChatSheetSub) {
       if (summary.active) {
         els.callChatSheetSub.textContent = summary.reconnecting
-          ? 'Connection interrupted · Reconnecting...'
-          : 'Connection interrupted · Unable to reconnect';
+          ? dt('Connection interrupted · Reconnecting...', 'انقطع الاتصال · جارٍ إعادة الاتصال...')
+          : dt('Connection interrupted · Unable to reconnect', 'انقطع الاتصال · تعذرت إعادة الاتصال');
       } else {
-        els.callChatSheetSub.textContent = 'Private to this call session';
+        els.callChatSheetSub.textContent = dt('Private to this call session', 'خاصة بجلسة المكالمة هذه');
       }
     }
     if (!els.p2pReconnectBanner) return;
@@ -235,8 +242,8 @@
 
     if (els.p2pReconnectText) {
       els.p2pReconnectText.textContent = summary.reconnecting
-        ? 'Connection interrupted. Reconnecting...'
-        : 'Connection interrupted. Unable to reconnect.';
+        ? dt('Connection interrupted. Reconnecting...', 'انقطع الاتصال. جارٍ إعادة الاتصال...')
+        : dt('Connection interrupted. Unable to reconnect.', 'انقطع الاتصال. تعذرت إعادة الاتصال.');
     }
     if (els.p2pRetryBtn) {
       els.p2pRetryBtn.style.display = summary.exhausted ? 'inline-flex' : 'none';
@@ -389,10 +396,12 @@
     document.body.classList.toggle('disc-theme-dark', isDark);
     document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
       btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
-      btn.setAttribute('aria-label', isDark ? 'Switch to white background' : 'Switch to dark background');
+      btn.setAttribute('aria-label', isDark
+        ? dt('Switch to white background', 'التبديل إلى الخلفية البيضاء')
+        : dt('Switch to dark background', 'التبديل إلى الخلفية الداكنة'));
       const labelEl = btn.querySelector('.theme-toggle-label');
       if (labelEl) {
-        labelEl.textContent = isDark ? 'White' : 'Dark';
+        labelEl.textContent = isDark ? dt('White', 'أبيض') : dt('Dark', 'داكن');
       }
     });
     try {
@@ -427,7 +436,7 @@
   function getPageBasePath() {
     const mode = getPageMode();
     if (mode === 'public') return '/discussion/public-room/';
-    if (mode === 'random') return '/discussion/random-connect/';
+    if (mode === 'random') return IS_AR ? '/ar/discussion/random-connect/' : '/discussion/random-connect/';
     if (mode === 'rooms') return '/discussion/rooms/';
     return '/discussion/';
   }
@@ -456,21 +465,27 @@
       els.connStatusDot.className = 'status-dot online';
       els.connStatusText.textContent = state.wsPrimaryFailed && state.wsTrySameOriginFallback
         ? (state.wsMode === 'multi-worker'
-          ? 'Connected to live server via automatic failover'
-          : 'Connected via local fallback server')
-        : 'Connected to live server';
+          ? dt('Connected to live server via automatic failover', 'متصل بالخادم المباشر عبر التحويل التلقائي')
+          : dt('Connected via local fallback server', 'متصل عبر الخادم المحلي الاحتياطي'))
+        : dt('Connected to live server', 'متصل بالخادم المباشر');
     } else if (state.wsLastError) {
       els.connStatusDot.className = 'status-dot offline';
       els.connStatusText.textContent = state.wsLastError;
     } else {
       els.connStatusDot.className = 'status-dot offline';
-      els.connStatusText.textContent = 'Connecting to live server...';
+      els.connStatusText.textContent = dt('Connecting to live server...', 'جارٍ الاتصال بالخادم المباشر...');
     }
     if (els.p2pStatusText) {
       if (state.iceConfigError) {
-        els.p2pStatusText.textContent = 'P2P transport: Fallback STUN-only (' + state.iceConfigError + ')';
+        els.p2pStatusText.textContent = dt(
+          'P2P transport: Fallback STUN-only (' + state.iceConfigError + ')',
+          'نقل P2P: خادم STUN احتياطي فقط (' + state.iceConfigError + ')'
+        );
       } else {
-        els.p2pStatusText.textContent = 'P2P transport: STUN-only WebRTC (voice & messaging)';
+        els.p2pStatusText.textContent = dt(
+          'P2P transport: STUN-only WebRTC (voice & messaging)',
+          'نقل P2P: اتصال WebRTC عبر STUN فقط (صوت ورسائل)'
+        );
       }
     }
   }
@@ -516,7 +531,7 @@
     const labelEl = els.usernameSaveBtn.querySelector('.name-btn-label');
     const current = String(els.usernameInput ? els.usernameInput.value : '').trim();
     const isUnchangedSaved = Boolean(state.username && current === state.username);
-    const nextLabel = isUnchangedSaved ? 'Edit' : 'Save';
+    const nextLabel = isUnchangedSaved ? dt('Edit', 'تعديل') : dt('Save', 'حفظ');
     if (labelEl) {
       labelEl.textContent = nextLabel;
     } else {
@@ -530,13 +545,16 @@
     if (mode === 'random') {
       els.activeUserBadge.textContent = '';
       if (state.username) {
-        els.activeUserBadge.appendChild(document.createTextNode('Saved name: '));
+        els.activeUserBadge.appendChild(document.createTextNode(dt('Saved name: ', 'الاسم المحفوظ: ')));
         const strong = document.createElement('strong');
         strong.textContent = state.username;
         els.activeUserBadge.appendChild(strong);
         els.activeUserBadge.classList.add('active');
       } else {
-        els.activeUserBadge.textContent = 'Optional — enter a name below or connect right away as Anonymous.';
+        els.activeUserBadge.textContent = dt(
+          'Optional — enter a name below or connect right away as Anonymous.',
+          'اختياري — أدخل اسماً أدناه أو اتصل مباشرة كـ «مجهول».'
+        );
         els.activeUserBadge.classList.remove('active');
       }
       syncRandomNameButtonLabel();
@@ -567,7 +585,7 @@
       return false;
     }
     state.pendingAction = actionFn || null;
-    showNotice('Please enter a display name (2 to 24 characters) first.', 'warn');
+    showNotice(dt('Please enter a display name (2 to 24 characters) first.', 'يُرجى إدخال اسم عرض (من 2 إلى 24 حرفاً) أولاً.'), 'warn');
     if (els.usernameInput) {
       els.usernameInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
       els.usernameInput.focus();
@@ -860,7 +878,7 @@
 
     if (state.room.partnerDisconnected || !partner) {
       if (els.callPartnerName && !partner) {
-        els.callPartnerName.textContent = 'Call Ended';
+        els.callPartnerName.textContent = dt('Call Ended', 'انتهت المكالمة');
       }
       if (els.callPartnerInitials && !partner) {
         els.callPartnerInitials.textContent = '--';
@@ -870,7 +888,10 @@
         if (els.callPartnerCountryText) els.callPartnerCountryText.textContent = '';
       }
       if (els.callPartnerStatus) {
-        els.callPartnerStatus.textContent = 'Partner disconnected · Tap Next Match or End Call';
+        els.callPartnerStatus.textContent = dt(
+          'Partner disconnected · Tap Next Match or End Call',
+          'غادر الطرف الآخر · اضغط مطابقة جديدة أو إنهاء المكالمة'
+        );
       }
       if (els.callAvatarRing) {
         els.callAvatarRing.classList.remove('is-speaking');
@@ -882,10 +903,10 @@
       return;
     }
 
-    const partnerName = partner.username || 'Anonymous';
+    const partnerName = partner.username || dt('Anonymous', 'مجهول');
     const partnerCountry = (typeof partner.country === 'string' && partner.country.trim())
       ? partner.country.trim()
-      : 'Unknown country';
+      : dt('Unknown country', 'دولة غير محددة');
 
     if (els.callAvatarRing) {
       els.callAvatarRing.classList.remove('is-ended');
@@ -895,7 +916,7 @@
     }
     if (els.callPartnerCountry && els.callPartnerCountryText) {
       els.callPartnerCountryText.textContent = partnerCountry;
-      els.callPartnerCountry.setAttribute('aria-label', 'Partner country: ' + partnerCountry);
+      els.callPartnerCountry.setAttribute('aria-label', dt('Partner country: ', 'دولة المتصل: ') + partnerCountry);
       els.callPartnerCountry.style.display = 'inline-flex';
     }
     if (els.callPartnerInitials) {
@@ -903,25 +924,25 @@
     }
 
     const voiceState = getAggregateVoiceStatus();
-    let statusLine = 'Connected · Listening';
+    let statusLine = dt('Connected · Listening', 'متصل · وضع الاستماع');
     if (voiceState.phase === 'reconnecting') {
-      statusLine = 'Connection interrupted · Reconnecting...';
+      statusLine = dt('Connection interrupted · Reconnecting...', 'انقطع الاتصال · جارٍ إعادة الاتصال...');
     } else if (voiceState.phase === 'error' || voiceState.phase === 'failed') {
-      statusLine = 'Connection interrupted';
+      statusLine = dt('Connection interrupted', 'انقطع الاتصال');
     } else if (partner.speaking) {
-      statusLine = partnerName + ' is speaking...';
+      statusLine = partnerName + dt(' is speaking...', ' يتحدث الآن...');
     } else if (voiceState.phase === 'connecting' && !partner.micActive && !state.micActive) {
-      statusLine = 'Establishing peer-to-peer connection...';
+      statusLine = dt('Establishing peer-to-peer connection...', 'جارٍ إنشاء اتصال مباشر بين الطرفين...');
     } else if (partner.micActive && !partner.muted) {
-      statusLine = 'Partner mic active';
+      statusLine = dt('Partner mic active', 'ميكروفون الطرف الآخر مفعّل');
     } else if (partner.muted && partner.micActive) {
-      statusLine = 'Partner muted mic';
+      statusLine = dt('Partner muted mic', 'الطرف الآخر كتم الميكروفون');
     } else if (self && self.speaking) {
-      statusLine = 'You are speaking...';
+      statusLine = dt('You are speaking...', 'أنت تتحدث الآن...');
     } else if (state.micActive && !state.muted) {
-      statusLine = 'Connected · Your mic is live';
+      statusLine = dt('Connected · Your mic is live', 'متصل · الميكروفون نشط الآن');
     } else {
-      statusLine = 'Connected · Tap Mic to speak';
+      statusLine = dt('Connected · Tap Mic to speak', 'متصل · اضغط على الميكروفون للتحدث');
     }
     if (els.callPartnerStatus) {
       els.callPartnerStatus.textContent = statusLine;
@@ -1164,7 +1185,7 @@
 
       const author = document.createElement('span');
       author.className = 'chat-author';
-      author.textContent = msg.username + (msg.senderId === state.clientId ? ' (You)' : '');
+      author.textContent = msg.username + (msg.senderId === state.clientId ? dt(' (You)', ' (أنت)') : '');
 
       const timeSpan = document.createElement('span');
       timeSpan.className = 'chat-time';
@@ -1263,21 +1284,21 @@
     const aggVoiceLegacy = getAggregateVoiceStatus();
     if (els.voiceStatusLabel) {
       if (aggVoiceLegacy.phase === 'reconnecting') {
-        els.voiceStatusLabel.textContent = 'Voice: Reconnecting...';
+        els.voiceStatusLabel.textContent = dt('Voice: Reconnecting...', 'الصوت: جارٍ إعادة الاتصال...');
       } else if (aggVoiceLegacy.phase === 'failed' || aggVoiceLegacy.phase === 'error') {
-        els.voiceStatusLabel.textContent = 'Voice: Connection paused';
+        els.voiceStatusLabel.textContent = dt('Voice: Connection paused', 'الصوت: الاتصال متوقف مؤقتاً');
       } else if (aggVoiceLegacy.phase === 'connecting') {
-        els.voiceStatusLabel.textContent = 'Connecting peer-to-peer...';
+        els.voiceStatusLabel.textContent = dt('Connecting peer-to-peer...', 'جارٍ الاتصال المباشر بين الطرفين...');
       } else if (state.hostMuted) {
-        els.voiceStatusLabel.textContent = 'Voice: Muted by room host';
+        els.voiceStatusLabel.textContent = dt('Voice: Muted by room host', 'الصوت: مكتوم من قِبل المضيف');
       } else if (!state.micActive) {
-        els.voiceStatusLabel.textContent = 'Voice: Listening (microphone off)';
+        els.voiceStatusLabel.textContent = dt('Voice: Listening (microphone off)', 'الصوت: استماع فقط (الميكروفون مغلق)');
       } else if (state.muted) {
-        els.voiceStatusLabel.textContent = 'Voice: Microphone muted';
+        els.voiceStatusLabel.textContent = dt('Voice: Microphone muted', 'الصوت: الميكروفون مكتوم');
       } else if (state.speaking) {
-        els.voiceStatusLabel.textContent = 'Voice: Speaking live';
+        els.voiceStatusLabel.textContent = dt('Voice: Speaking live', 'الصوت: تتحدث مباشرة');
       } else {
-        els.voiceStatusLabel.textContent = 'Voice: Microphone live';
+        els.voiceStatusLabel.textContent = dt('Voice: Microphone live', 'الصوت: الميكروفون نشط');
       }
     }
 
@@ -1302,10 +1323,10 @@
         els.toggleMuteBtn.classList.toggle('is-active', !state.muted && state.micActive);
         els.toggleMuteBtn.classList.toggle('is-muted', Boolean(state.muted));
         if (els.callMuteCaption) {
-          els.callMuteCaption.textContent = state.muted ? 'Unmute' : 'Mute';
+          els.callMuteCaption.textContent = state.muted ? dt('Unmute', 'إلغاء الكتم') : dt('Mute', 'كتم');
         }
       } else {
-        els.toggleMuteBtn.textContent = state.muted ? 'Unmute Mic' : 'Mute Mic';
+        els.toggleMuteBtn.textContent = state.muted ? dt('Unmute Mic', 'إلغاء كتم الميكروفون') : dt('Mute Mic', 'كتم الميكروفون');
         els.toggleMuteBtn.className = state.muted ? 'btn-room-yellow' : 'btn-room-black';
       }
     }
@@ -1338,7 +1359,7 @@
       if (r.mode === 'public') {
         els.roomModeLabel.textContent = 'LIVE PUBLIC ROOM · OPEN LOUNGE';
       } else if (r.mode === 'random') {
-        els.roomModeLabel.textContent = 'Private 1-on-1 Call';
+        els.roomModeLabel.textContent = dt('Private 1-on-1 Call', 'مكالمة خاصة 1 ضد 1');
       } else if (r.access === 'private') {
         els.roomModeLabel.textContent = 'LIVE PRIVATE ROOM · INVITE ONLY';
       } else {
@@ -1360,7 +1381,7 @@
     }
     if (els.leaveRoomBtn && !els.leaveRoomBtn.hasAttribute('data-call-btn')) {
       const labelEl = els.leaveRoomBtn.querySelector('.leave-btn-label');
-      const labelText = r.mode === 'random' ? 'Disconnect' : 'Leave Room';
+      const labelText = r.mode === 'random' ? dt('Disconnect', 'قطع الاتصال') : dt('Leave Room', 'مغادرة الغرفة');
       if (labelEl) {
         labelEl.textContent = labelText;
       } else {
@@ -1378,13 +1399,13 @@
     els.chatSendBtn.disabled = partnerDisconnected;
 
     if (partnerDisconnected) {
-      els.chatInput.placeholder = 'Partner disconnected. Tap Next Match or End Call.';
+      els.chatInput.placeholder = dt('Partner disconnected. Tap Next Match or End Call.', 'غادر الطرف الآخر. اضغط مطابقة جديدة أو إنهاء المكالمة.');
       return;
     }
 
     const otherCount = Array.from(state.participants.values()).filter((p) => p.id !== state.clientId).length;
     if (otherCount === 0) {
-      els.chatInput.placeholder = 'Waiting for someone to join for direct P2P chat...';
+      els.chatInput.placeholder = dt('Waiting for someone to join for direct P2P chat...', 'بانتظار انضمام شخص ما للدردشة المباشرة...');
       return;
     }
 
@@ -1397,13 +1418,15 @@
 
     const agg = getAggregateVoiceStatus();
     if (openCount > 0) {
-      els.chatInput.placeholder = r.mode === 'random' ? 'Send a 1-on-1 P2P message...' : 'Type a P2P message...';
+      els.chatInput.placeholder = r.mode === 'random'
+        ? dt('Send a 1-on-1 P2P message...', 'أرسل رسالة خاصة مباشرة...')
+        : 'Type a P2P message...';
     } else if (agg.phase === 'reconnecting') {
-      els.chatInput.placeholder = 'Connection interrupted. Reconnecting...';
+      els.chatInput.placeholder = dt('Connection interrupted. Reconnecting...', 'انقطع الاتصال. جارٍ إعادة الاتصال...');
     } else if (agg.phase === 'failed' || agg.phase === 'error') {
-      els.chatInput.placeholder = 'Connection interrupted. Tap Retry or Skip User.';
+      els.chatInput.placeholder = dt('Connection interrupted. Tap Retry or Skip User.', 'انقطع الاتصال. اضغط إعادة المحاولة أو تخطي المستخدم.');
     } else {
-      els.chatInput.placeholder = 'Connecting peer-to-peer chat...';
+      els.chatInput.placeholder = dt('Connecting peer-to-peer chat...', 'جارٍ تهيئة الدردشة المباشرة...');
     }
   }
 
@@ -1430,13 +1453,13 @@
   function sendP2PChatMessage(text) {
     if (!state.room) return false;
     if (state.room.mode === 'random' && state.room.partnerDisconnected) {
-      showNotice('Your partner disconnected. Tap Next Match or End Call.', 'warn');
+      showNotice(dt('Your partner disconnected. Tap Next Match or End Call.', 'غادر الطرف الآخر. اضغط مطابقة جديدة أو إنهاء المكالمة.'), 'warn');
       return false;
     }
 
     const otherParticipants = Array.from(state.participants.values()).filter((p) => p.id !== state.clientId && !state.skippedPeers.has(p.id));
     if (otherParticipants.length === 0) {
-      showNotice('Waiting for another participant to join.', 'info');
+      showNotice(dt('Waiting for another participant to join.', 'بانتظار انضمام مشارك آخر.'), 'info');
       return false;
     }
 
@@ -1474,7 +1497,7 @@
       id: msgId,
       system: false,
       senderId: state.clientId,
-      username: state.username || 'You',
+      username: state.username || dt('You', 'أنت'),
       text,
       timestamp: new Date().toISOString()
     };
@@ -1649,7 +1672,10 @@
     }).catch((err) => {
       rtcLog('media', { event: 'autoplay_blocked', error: err && err.message ? err.message : 'play blocked' }, 'warn');
       state.autoplayBlocked = true;
-      showNotice('Speaker audio was paused by browser autoplay rules. Tap "Enable Speaker Audio" to hear participants.', 'warn');
+      showNotice(dt(
+        'Speaker audio was paused by browser autoplay rules. Tap "Enable Speaker Audio" to hear participants.',
+        'تم إيقاف صوت السماعة مؤقتاً بسبب قواعد التشغيل التلقائي في المتصفح. اضغط زر «الصوت» لسماع الطرف الآخر.'
+      ), 'warn');
       renderVoiceControls();
     });
   }
@@ -2054,7 +2080,10 @@
 
     const initPromise = (async () => {
       if (typeof RTCPeerConnection === 'undefined') {
-        const msg = 'Your browser does not support WebRTC voice connections (RTCPeerConnection unavailable).';
+        const msg = dt(
+          'Your browser does not support WebRTC voice connections (RTCPeerConnection unavailable).',
+          'متصفحك لا يدعم المكالمات الصوتية عبر WebRTC (RTCPeerConnection غير متاح).'
+        );
         state.lastVoiceError = msg;
         showNotice(msg, 'error');
         return null;
@@ -2449,11 +2478,14 @@
   async function enableMic() {
     if (!state.room) return;
     if (state.hostMuted) {
-      showNotice('You are muted by the room host.', 'warn');
+      showNotice(dt('You are muted by the room host.', 'تم كتم صوتك من قِبل مضيف الغرفة.'), 'warn');
       return;
     }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      showNotice('Your browser does not support microphone capture (requires HTTPS and WebRTC audio support).', 'error');
+      showNotice(dt(
+        'Your browser does not support microphone capture (requires HTTPS and WebRTC audio support).',
+        'متصفحك لا يدعم التقاط الميكروفون (يتطلب HTTPS ودعم صوت WebRTC).'
+      ), 'error');
       return;
     }
     try {
@@ -2479,13 +2511,25 @@
       }
     } catch (err) {
       const errName = err && err.name ? err.name : 'Error';
-      let msg = 'Microphone could not be accessed (' + errName + '). You can still listen and chat.';
+      let msg = dt(
+        'Microphone could not be accessed (' + errName + '). You can still listen and chat.',
+        'تعذر الوصول إلى الميكروفون (' + errName + '). لا يزال بإمكانك الاستماع والدردشة نصياً.'
+      );
       if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
-        msg = 'Microphone permission was denied in your browser settings. Allow microphone access for this site to speak.';
+        msg = dt(
+          'Microphone permission was denied in your browser settings. Allow microphone access for this site to speak.',
+          'تم رفض إذن الميكروفون في إعدادات المتصفح. اسمح بالوصول إلى الميكروفون لهذا الموقع للتحدث.'
+        );
       } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
-        msg = 'No microphone device was detected on this device. Connect a mic to speak.';
+        msg = dt(
+          'No microphone device was detected on this device. Connect a mic to speak.',
+          'لم يتم العثور على ميكروفون متصل بهذا الجهاز. وصّل ميكروفوناً للتحدث.'
+        );
       } else if (errName === 'NotReadableError' || errName === 'TrackStartError') {
-        msg = 'Your microphone is busy or blocked by another app/OS setting.';
+        msg = dt(
+          'Your microphone is busy or blocked by another app/OS setting.',
+          'الميكروفون مشغول أو محظور بواسطة تطبيق آخر أو إعدادات النظام.'
+        );
       }
       rtcLog('media', { event: 'mic_error', errorName: errName, message: err && err.message ? err.message : '' }, 'warn');
       showNotice(msg, 'warn');
@@ -2510,7 +2554,7 @@
       return;
     }
     if (state.hostMuted) {
-      showNotice('You cannot unmute while muted by the room host.', 'warn');
+      showNotice(dt('You cannot unmute while muted by the room host.', 'لا يمكنك إلغاء الكتم أثناء كتمك من قِبل المضيف.'), 'warn');
       return;
     }
     state.muted = !state.muted;
@@ -2540,7 +2584,7 @@
     const updateElapsed = () => {
       if (!els.randomWaitElapsed) return;
       const secs = Math.max(0, Math.floor((Date.now() - state.queueStartedAt) / 1000));
-      els.randomWaitElapsed.textContent = 'Searching... ' + secs + 's';
+      els.randomWaitElapsed.textContent = dt('Searching... ' + secs + 's', 'جارٍ البحث... ' + secs + 'ث');
     };
     updateElapsed();
     state.queueTimer = setInterval(updateElapsed, 1000);
@@ -2569,8 +2613,11 @@
       els.chatMessages.textContent = '';
       if (roomSnapshot.mode === 'random') {
         const partner = (roomSnapshot.participants || []).find((p) => p.id !== state.clientId);
-        const partnerLabel = (partner && partner.username) ? partner.username : 'Anonymous';
-        appendLocalSystemMessage('Connected 1-on-1 with ' + partnerLabel + '. Voice and messages are sent directly peer-to-peer.');
+        const partnerLabel = (partner && partner.username) ? partner.username : dt('Anonymous', 'مجهول');
+        appendLocalSystemMessage(dt(
+          'Connected 1-on-1 with ' + partnerLabel + '. Voice and messages are sent directly peer-to-peer.',
+          'تم الاتصال 1 ضد 1 مع ' + partnerLabel + '. يتم إرسال الصوت والرسائل مباشرة بين الطرفين.'
+        ));
       } else {
         appendLocalSystemMessage('Joined "' + roomSnapshot.name + '". Voice and messages are sent directly peer-to-peer.');
       }
@@ -2845,8 +2892,14 @@
         cleanupAllPeers();
         renderRoomHeader();
         renderParticipants();
-        appendLocalSystemMessage((msg.username || 'Partner') + ' ended the session. Tap Next Match or End Call.');
-        showNotice('Your Random Connect partner ended the session. Tap Next Match or End Call.', 'warn');
+        appendLocalSystemMessage(dt(
+          (msg.username || 'Partner') + ' ended the session. Tap Next Match or End Call.',
+          'أنهى ' + (msg.username || 'الطرف الآخر') + ' الجلسة. اضغط مطابقة جديدة أو إنهاء المكالمة.'
+        ));
+        showNotice(dt(
+          'Your Random Connect partner ended the session. Tap Next Match or End Call.',
+          'أنهى الطرف الآخر جلسة المحادثة العشوائية. اضغط مطابقة جديدة أو إنهاء المكالمة.'
+        ), 'warn');
         return;
       }
 
@@ -2897,7 +2950,7 @@
           state.reconnectDelay = 30000;
           renderLobby();
         }
-        showNotice(msg.message || 'Action could not be completed.', 'error');
+        showNotice(msg.message || dt('Action could not be completed.', 'تعذر إتمام الإجراء.'), 'error');
         return;
       }
     }
@@ -2916,6 +2969,15 @@
       targetHost = new URL(targetUrl).host;
     } catch {
       // keep raw
+    }
+    if (IS_AR) {
+      if (code === 1013) {
+        return 'خادم الإشارة المباشرة مشغول مؤقتاً (رمز ' + code + '). جارٍ إعادة المحاولة...';
+      }
+      if (code === 1009) {
+        return 'تجاوزت رسالة الإشارة الحد الأقصى للحجم (رمز 1009). جارٍ إعادة الاتصال...';
+      }
+      return 'تعذر الوصول إلى الخادم المباشر على ' + targetHost + '. جارٍ إعادة المحاولة...';
     }
     if (state.wsDiagnostic && state.wsDiagnostic.status === 'auth-walled-preview' && (targetUrl === state.wsUrl || state.wsPrimaryFailed)) {
       let configuredHost = 'configured host';
@@ -3013,7 +3075,10 @@
         if (!openedThisAttempt && state.ws === ws && ws.readyState === WebSocket.CONNECTING) {
           const hasFallbackCandidate = targets.length > 1 && state.wsCandidateIndex + 1 < targets.length;
           const isPersistentFailure = !hasFallbackCandidate && state.wsConsecutiveFailures >= 1;
-          const timeoutMsg = 'Live server connection timed out after ' + (WS_HANDSHAKE_TIMEOUT_MS / 1000) + 's connecting to ' + targetUrl + '.';
+          const timeoutMsg = dt(
+            'Live server connection timed out after ' + (WS_HANDSHAKE_TIMEOUT_MS / 1000) + 's connecting to ' + targetUrl + '.',
+            'انتهت مهلة الاتصال بالخادم المباشر بعد ' + (WS_HANDSHAKE_TIMEOUT_MS / 1000) + ' ثوانٍ.'
+          );
           state.wsLastError = timeoutMsg;
           rtcLog('ws', { event: 'handshake_timeout', targetUrl }, isPersistentFailure ? 'error' : 'warn');
           updateConnectionUI();
@@ -3115,7 +3180,7 @@
         const shouldAlertUser = Boolean(state.room) || (!openedThisAttempt && !isGracefulRestart && state.wsConsecutiveFailures >= 2);
         if (shouldAlertUser) {
           const diagMsg = isGracefulRestart && state.room
-            ? 'Live server restarted during your session. Reconnecting...'
+            ? dt('Live server restarted during your session. Reconnecting...', 'أُعيد تشغيل الخادم المباشر أثناء جلستك. جارٍ إعادة الاتصال...')
             : formatWsFailureMessage(targetUrl, code, reason, wasClean);
           state.wsLastError = diagMsg;
           if (state.room) {
@@ -3148,7 +3213,10 @@
     } catch (err) {
       clearWsHandshakeTimer();
       state.wsConsecutiveFailures += 1;
-      const errMsg = 'WebSocket initialization failed: ' + (err && err.message ? err.message : String(err));
+      const errMsg = dt(
+        'WebSocket initialization failed: ' + (err && err.message ? err.message : String(err)),
+        'فشلت تهيئة اتصال WebSocket: ' + (err && err.message ? err.message : String(err))
+      );
       state.wsLastError = errMsg;
       rtcLog('ws', { event: 'constructor_error', targetUrl, error: errMsg }, 'error');
       updateConnectionUI();
@@ -3300,22 +3368,28 @@
           els.usernameInput.focus();
           els.usernameInput.select();
           const labelEl = els.usernameSaveBtn ? els.usernameSaveBtn.querySelector('.name-btn-label') : null;
-          if (labelEl) labelEl.textContent = 'Save';
+          if (labelEl) labelEl.textContent = dt('Save', 'حفظ');
           return;
         }
         if (getPageMode() === 'random' && !val) {
           if (!sendWs({ type: 'set-username', username: '' })) {
-            showNotice('Connecting to live server, please try again in a moment.', 'warn');
+            showNotice(dt(
+              'Connecting to live server, please try again in a moment.',
+              'جارٍ الاتصال بالخادم المباشر، يُرجى المحاولة مرة أخرى بعد لحظات.'
+            ), 'warn');
           }
           return;
         }
         if (val.length < 2) {
-          showNotice('Display name must be at least 2 characters.', 'warn');
+          showNotice(dt('Display name must be at least 2 characters.', 'يجب أن يكون اسم العرض حرفين على الأقل.'), 'warn');
           els.usernameInput.focus();
           return;
         }
         if (!sendWs({ type: 'set-username', username: val })) {
-          showNotice('Connecting to live server, please try again in a moment.', 'warn');
+          showNotice(dt(
+            'Connecting to live server, please try again in a moment.',
+            'جارٍ الاتصال بالخادم المباشر، يُرجى المحاولة مرة أخرى بعد لحظات.'
+          ), 'warn');
         }
       });
     }
@@ -3336,7 +3410,13 @@
       els.findSomeoneBtn.addEventListener('click', () => {
         hideNotice();
         if (!state.connected) {
-          showNotice(state.wsLastError || 'Connecting to live server, please try again in a moment.', state.wsLastError ? 'error' : 'warn');
+          showNotice(
+            state.wsLastError || dt(
+              'Connecting to live server, please try again in a moment.',
+              'جارٍ الاتصال بالخادم المباشر، يُرجى المحاولة مرة أخرى بعد لحظات.'
+            ),
+            state.wsLastError ? 'error' : 'warn'
+          );
           return;
         }
         const candidate = String(els.usernameInput ? els.usernameInput.value : '').trim();
