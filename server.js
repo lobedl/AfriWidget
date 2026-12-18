@@ -354,6 +354,51 @@ app.options('/api/indexnow', (req, res) => handleIndexNowRoute(indexNowOptions, 
 app.get('/api/indexnow', (req, res) => handleIndexNowRoute(indexNowGet, req, res));
 app.post('/api/indexnow', (req, res) => handleIndexNowRoute(indexNowPost, req, res));
 
+// Permanently removed URLs returning genuine HTTP 410 Gone
+const GONE_PATHS = new Set([
+  '/age-calculator',
+  '/ai-email-writer',
+  '/blood-donation-eligibility-calculator',
+  '/calorie-deficit-planner',
+  '/pediatric-dosage-calculator',
+  '/random-business-name-generator',
+  '/ai-bio-generator',
+  '/work-experience-resume-duration-calculator',
+  '/ai-resume-builder',
+  '/ai-youtube-description-generator',
+  '/ai-youtube-title-generator',
+  '/random-email-generator',
+  '/random-nickname-generator',
+  '/random-date-generator',
+  '/random-phone-number-generator',
+  '/random-address-generator',
+  '/ai-blog-title-generator',
+  '/ai-hashtag-generator',
+  '/random-username-generator',
+  '/macro-calculator',
+  '/ai-cover-letter-generator',
+  '/random-team-name-generator',
+  '/ai-linkedin-headline-generator',
+  '/random-color-generator'
+]);
+
+const GONE_HTML = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><title>410 Gone – AfriWidget</title></head><body><h1>410 Gone</h1><p>This page has been permanently removed.</p></body></html>';
+
+app.use((req, res, next) => {
+  const normalizedPath = req.path.replace(/\.html$/i, '').replace(/\/+$/, '');
+  if (GONE_PATHS.has(normalizedPath)) {
+    res.status(410);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    if (req.method === 'HEAD') {
+      return res.end();
+    }
+    return res.send(GONE_HTML);
+  }
+  next();
+});
+
 // 301 Redirects from _redirects
 try {
   const redirectsContent = fs.readFileSync(path.join(__dirname, '_redirects'), 'utf8');

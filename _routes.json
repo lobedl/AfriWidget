@@ -3,7 +3,31 @@
   "include": [
     "/api/*",
     "/ws/*",
-    "/.netlify/functions/*"
+    "/.netlify/functions/*",
+    "/age-calculator*",
+    "/ai-email-writer*",
+    "/blood-donation-eligibility-calculator*",
+    "/calorie-deficit-planner*",
+    "/pediatric-dosage-calculator*",
+    "/random-business-name-generator*",
+    "/ai-bio-generator*",
+    "/work-experience-resume-duration-calculator*",
+    "/ai-resume-builder*",
+    "/ai-youtube-description-generator*",
+    "/ai-youtube-title-generator*",
+    "/random-email-generator*",
+    "/random-nickname-generator*",
+    "/random-date-generator*",
+    "/random-phone-number-generator*",
+    "/random-address-generator*",
+    "/ai-blog-title-generator*",
+    "/ai-hashtag-generator*",
+    "/random-username-generator*",
+    "/macro-calculator*",
+    "/ai-cover-letter-generator*",
+    "/random-team-name-generator*",
+    "/ai-linkedin-headline-generator*",
+    "/random-color-generator*"
   ],
   "exclude": []
 }
