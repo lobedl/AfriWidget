@@ -22,7 +22,7 @@
       '.community-latest-card{display:flex;flex-direction:column;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:0.75rem;padding:1.125rem;min-width:0;height:100%;transition:border-color 0.18s ease,box-shadow 0.18s ease,transform 0.18s ease;}',
       '.community-latest-card:hover{border-color:#111111;box-shadow:0 4px 12px rgba(17,17,17,0.06);transform:translateY(-1px);}',
       '.community-latest-badges{display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.65rem;}',
-      '.community-latest-cat{display:inline-flex;align-items:center;padding:0.22rem 0.6rem;border-radius:0.375rem;background:#FFF7CC;border:1px solid #FDE047;color:#0B1F3A;font-size:0.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;}',
+      '.community-latest-cat{display:inline-flex;align-items:center;padding:0.22rem 0.6rem;border-radius:0.375rem;background:#FFF7CC;border:1px solid #FDE047;color:#111111;font-size:0.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;}',
       '.community-latest-diff{display:inline-flex;align-items:center;padding:0.22rem 0.55rem;border-radius:0.375rem;background:#F3F4F6;border:1px solid #E5E7EB;color:#374151;font-size:0.6875rem;font-weight:700;}',
       '.community-latest-title{font-size:1rem;font-weight:700;color:#111111;line-height:1.35;margin-bottom:0.3rem;overflow-wrap:break-word;}',
       '.community-latest-author{font-size:0.8125rem;color:#4B5563;margin-bottom:0.75rem;}',

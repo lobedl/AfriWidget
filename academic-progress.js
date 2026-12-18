@@ -340,7 +340,8 @@
         line-height: 1.45;
       }
       .afri-prog-save-status.error {
-        color: #b91c1c;
+        color: #111111;
+        font-weight: 700;
       }
       .afri-subject-trend {
         margin: 0 0 0.75rem;
@@ -708,8 +709,8 @@
         align-items: center;
         gap: 0.375rem;
         background: transparent;
-        color: #dc2626;
-        border: 1px solid #fecaca;
+        color: #111111;
+        border: 1px solid #cbd5e1;
         border-radius: 0.375rem;
         padding: 0.5rem 0.75rem;
         font-size: 0.75rem;
@@ -718,13 +719,14 @@
         transition: all 0.15s ease;
       }
       .afri-btn-danger-outline:hover {
-        background: #fef2f2;
+        background: #f3f4f6;
+        border-color: #111111;
       }
       .afri-btn-danger-outline.confirming {
-        background: #dc2626 !important;
+        background: #111111 !important;
         color: #ffffff !important;
-        border-color: #b91c1c !important;
-        box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.25) !important;
+        border-color: #111111 !important;
+        box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.35) !important;
         animation: afriPulseConfirm 1.2s infinite ease-in-out;
       }
       @keyframes afriPulseConfirm {
@@ -3717,8 +3719,8 @@
           var rawGrade = String(s.display || s.grade || '').trim();
           return '<div style="display:flex;flex-direction:column;gap:0.3rem;">' +
             '<div style="display:flex;justify-content:space-between;align-items:baseline;font-size:0.8125rem;">' +
-              '<span style="font-weight:700;color:#0B1220;">' + escapeHtml(rawName) + '</span>' +
-              '<span style="font-weight:800;color:#B45309;font-variant-numeric:tabular-nums;">' + escapeHtml(rawGrade) + '</span>' +
+              '<span style="font-weight:700;color:#111111;">' + escapeHtml(rawName) + '</span>' +
+              '<span style="font-weight:800;color:#CA8A04;font-variant-numeric:tabular-nums;">' + escapeHtml(rawGrade) + '</span>' +
             '</div>' +
             '<div style="height:8px;width:100%;background:#F1F5F9;border-radius:9999px;overflow:hidden;">' +
               '<div style="height:100%;width:' + pct + '%;background:#FFD500;border-radius:9999px;"></div>' +
@@ -3767,7 +3769,7 @@
       var px = cx + r * norm * Math.cos(angle);
       var py = cy + r * norm * Math.sin(angle);
       dataPts.push(px.toFixed(1) + ',' + py.toFixed(1));
-      pointCircles.push('<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="3.6" fill="#0B1220" />');
+      pointCircles.push('<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="3.6" fill="#111111" />');
     }
     var dataPolyHtml = '<polygon points="' + dataPts.join(' ') + '" fill="rgba(255, 213, 0, 0.34)" stroke="#EAB308" stroke-width="2.25" stroke-linejoin="round" />';
 
@@ -3798,9 +3800,9 @@
       var gradeTag = rawGrade ? '(' + rawGrade + ')' : '';
 
       labelsHtml +=
-        '<text x="' + lx.toFixed(1) + '" y="' + (ly + baseOffset).toFixed(1) + '" text-anchor="' + anchor + '" font-family="DM Sans, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="11" font-weight="700" fill="#0B1220">' +
+        '<text x="' + lx.toFixed(1) + '" y="' + (ly + baseOffset).toFixed(1) + '" text-anchor="' + anchor + '" font-family="DM Sans, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="11" font-weight="700" fill="#111111">' +
           '<tspan x="' + lx.toFixed(1) + '" dy="0">' + escapeHtml(cleanName) + '</tspan>' +
-          (gradeTag ? '<tspan x="' + lx.toFixed(1) + '" dy="13" fill="#B45309" font-weight="700" font-size="10.5">' + escapeHtml(gradeTag) + '</tspan>' : '') +
+          (gradeTag ? '<tspan x="' + lx.toFixed(1) + '" dy="13" fill="#CA8A04" font-weight="700" font-size="10.5">' + escapeHtml(gradeTag) + '</tspan>' : '') +
         '</text>';
     }
 
@@ -3983,14 +3985,14 @@
         escapeHtml('Show result ' + spokenLabel) + '">' +
         '<title>' + escapeHtml(spokenLabel) + '</title>' +
         '<circle class="afri-trend-point-hit" cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="17" />' +
-        '<circle class="afri-trend-point-mark" cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="5" fill="#FFD500" stroke="#0B1220" stroke-width="2" />' +
+        '<circle class="afri-trend-point-mark" cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="5" fill="#FFD500" stroke="#111111" stroke-width="2" />' +
         '</g>';
     }).join('');
 
     var calloutMarkup =
       '<g id="afriTrendPillCallout" pointer-events="none">' +
-        '<rect x="-22" y="0" width="44" height="24" rx="6" fill="#0B1220" />' +
-        '<polygon points="-4,24 4,24 0,29" fill="#0B1220" />' +
+        '<rect x="-22" y="0" width="44" height="24" rx="6" fill="#111111" />' +
+        '<polygon points="-4,24 4,24 0,29" fill="#111111" />' +
         '<text x="0" y="16" text-anchor="middle" font-size="12" font-weight="800" fill="#FFFFFF" font-family="Plus Jakarta Sans, sans-serif"></text>' +
       '</g>';
 
@@ -4376,7 +4378,7 @@
 
           var trendBadge = '';
           if (item.trend) {
-            var trendColor = item.trend.type === 'improved' ? '#16a34a' : item.trend.type === 'declined' ? '#d97706' : '#6b7280';
+            var trendColor = item.trend.type === 'improved' ? '#ca8a04' : item.trend.type === 'declined' ? '#111111' : '#6b7280';
             trendBadge = '<span style="font-size:0.75rem;font-weight:700;color:' + trendColor + ';">' + escapeHtml(item.trend.label) + '</span>';
           }
 
@@ -4426,9 +4428,9 @@
         if (!clearBtn.classList.contains('confirming')) {
           clearBtn.classList.add('confirming');
           clearBtn.innerHTML = icons.alert + ' <span>' + (de ? 'Zum Bestätigen erneut klicken' : 'Click again to confirm') + '</span>';
-          clearBtn.style.background = '#dc2626';
+          clearBtn.style.background = '#111111';
           clearBtn.style.color = '#ffffff';
-          clearBtn.style.borderColor = '#b91c1c';
+          clearBtn.style.borderColor = '#111111';
           if (clearConfirmTimer) clearTimeout(clearConfirmTimer);
           clearConfirmTimer = setTimeout(function () {
             resetAcademicClearBtn(clearBtn, getHistory(adapter.id).length > 0);
@@ -4447,9 +4449,9 @@
           );
 
           clearBtn.classList.remove('confirming');
-          clearBtn.style.background = didClear ? '#f0fdf4' : '#fef2f2';
-          clearBtn.style.color = didClear ? '#16a34a' : '#b91c1c';
-          clearBtn.style.borderColor = didClear ? '#86efac' : '#fecaca';
+          clearBtn.style.background = didClear ? '#fef9c3' : '#f3f4f6';
+          clearBtn.style.color = '#111111';
+          clearBtn.style.borderColor = didClear ? '#facc15' : '#111111';
           clearBtn.innerHTML = (didClear ? icons.check : icons.alert) +
             ' <span>' + (de ? (didClear ? 'Verlauf gelöscht' : 'Löschen fehlgeschlagen') : (didClear ? 'History Cleared' : 'Could Not Clear')) + '</span>';
 

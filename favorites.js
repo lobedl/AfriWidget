@@ -725,8 +725,8 @@
         transition: color 0.15s, background 0.15s;
       }
       .afri-fav-remove-btn:hover {
-        color: #dc2626;
-        background: #fee2e2;
+        color: #111111;
+        background: #fef9c3;
       }
       .afri-fav-remove-btn svg {
         width: 0.875rem;
@@ -812,9 +812,9 @@
         transition: all 0.15s ease;
       }
       .afri-fav-clear-btn:hover:not(:disabled) {
-        color: #dc2626;
-        border-color: #fca5a5;
-        background: #ffffff;
+        color: #111111;
+        border-color: #facc15;
+        background: #fef9c3;
       }
       .afri-fav-clear-btn:disabled {
         opacity: 0.4;
@@ -837,8 +837,8 @@
 
       /* In-Drawer Clear Confirmation Box */
       .afri-fav-footer-confirm {
-        background: #fef2f2;
-        border: 1px solid #fecaca;
+        background: #fffbeb;
+        border: 1px solid #fde047;
         border-radius: 0.5rem;
         padding: 0.75rem;
         display: flex;
@@ -848,7 +848,7 @@
       .afri-fav-confirm-title {
         font-size: 0.8125rem;
         font-weight: 800;
-        color: #991b1b;
+        color: #111111;
         display: flex;
         align-items: center;
         gap: 0.375rem;
@@ -857,11 +857,11 @@
         width: 0.875rem;
         height: 0.875rem;
         flex-shrink: 0;
-        color: #dc2626;
+        color: #ca8a04;
       }
       .afri-fav-confirm-desc {
         font-size: 0.75rem;
-        color: #7f1d1d;
+        color: #374151;
         line-height: 1.35;
         margin: 0;
       }
@@ -894,15 +894,15 @@
         font-size: 0.75rem;
         font-weight: 700;
         color: #ffffff;
-        background: #dc2626;
-        border: 1px solid #b91c1c;
+        background: #111111;
+        border: 1px solid #111111;
         border-radius: 0.375rem;
         padding: 0.35rem 0.75rem;
         cursor: pointer;
         transition: background 0.15s ease;
       }
       .afri-fav-confirm-delete-btn:hover {
-        background: #b91c1c;
+        background: #27272a;
       }
       .afri-fav-confirm-delete-btn svg {
         width: 0.875rem;

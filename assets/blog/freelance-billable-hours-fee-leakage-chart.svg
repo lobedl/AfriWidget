@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 500" width="880" height="500" role="img" aria-labelledby="chart1-title chart1-desc">
+  <title id="chart1-title">Why a $2,400/Month Net Goal Requires a Higher Billable Hourly Rate</title>
+  <desc id="chart1-desc">Diagram showing how non-billable administrative hours, PayPal and cross-border FX fees, operating overhead, and statutory tax buffers reduce a naive hourly quote compared to a sustainable gross-up freelance rate.</desc>
+  <rect width="880" height="500" rx="16" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <rect x="0" y="0" width="880" height="74" rx="16" fill="#111111"/>
+  <rect x="0" y="58" width="880" height="16" fill="#111111"/>
+  <rect x="28" y="20" width="8" height="34" rx="3" fill="#FFD500"/>
+  <text x="48" y="37" fill="#FFFFFF" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="19.5" font-weight="800">From Naive Hourly Guess to Sustainable Billable Rate</text>
+  <text x="48" y="57" fill="#CBD5E1" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12.5" font-weight="500">Target Net Pay: $2,400/mo ($28,800/yr) · Realistic Utilization: 1,248 Billable Hours/Year (24 hrs/wk)</text>
+
+  <!-- Left panel: Naive vs Real Hours -->
+  <g transform="translate(28, 96)">
+    <rect width="402" height="176" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect x="16" y="16" width="128" height="22" rx="4" fill="#FFD500"/>
+    <text x="80" y="31" text-anchor="middle" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11" font-weight="800">UTILIZATION REALITY</text>
+    <text x="156" y="32" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="15.5" font-weight="800">2,080 vs 1,248 Hours</text>
+    <text x="16" y="58" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12" font-weight="600">Salaried assumption (40 hrs × 52 wks) vs actual client-billable time</text>
+    <rect x="16" y="74" width="370" height="14" rx="7" fill="#E2E8F0"/>
+    <rect x="16" y="74" width="222" height="14" rx="7" fill="#111111"/>
+    <rect x="238" y="74" width="90" height="14" fill="#EAB308"/>
+    <rect x="328" y="74" width="58" height="14" rx="7" fill="#94A3B8"/>
+    <text x="16" y="106" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5" font-weight="700">60% Billable (1,248h)</text>
+    <text x="180" y="106" fill="#CA8A04" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5" font-weight="700">24% Admin / Sales</text>
+    <text x="305" y="106" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5" font-weight="600">16% Leave/Sick</text>
+    <line x1="16" y1="120" x2="386" y2="120" stroke="#E2E8F0"/>
+    <text x="16" y="140" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12" font-weight="700">Impact:</text>
+    <text x="68" y="140" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12">Dividing $28,800 by 2,080 gives $13.85/hr — underpriced by 40%.</text>
+    <text x="16" y="160" fill="#64748B" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5">True base pay alone starts at $23.08/hr before overhead &amp; tax.</text>
+  </g>
+
+  <!-- Right panel: Cost & Fee Waterfall -->
+  <g transform="translate(450, 96)">
+    <rect width="402" height="176" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect x="16" y="16" width="128" height="22" rx="4" fill="#111111"/>
+    <text x="80" y="31" text-anchor="middle" fill="#FFD500" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11" font-weight="800">GROSS REVENUE STACK</text>
+    <text x="156" y="32" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="15.5" font-weight="800">$40,320 Annual Target</text>
+    <text x="16" y="58" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12" font-weight="600">Annual revenue needed to keep $28,800 net after costs &amp; deductions</text>
+    <rect x="16" y="74" width="240" height="14" rx="7" fill="#111111"/>
+    <rect x="256" y="74" width="52" height="14" fill="#94A3B8"/>
+    <rect x="308" y="74" width="52" height="14" fill="#EAB308"/>
+    <rect x="360" y="74" width="26" height="14" rx="7" fill="#CBD5E1"/>
+    <text x="16" y="106" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5" font-weight="700">$28.8k Net Take-Home</text>
+    <text x="162" y="106" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5" font-weight="600">$4.2k Overhead</text>
+    <text x="260" y="106" fill="#CA8A04" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5" font-weight="700">$5.4k Tax</text>
+    <text x="330" y="106" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5" font-weight="600">$1.9k Fees</text>
+    <line x1="16" y1="120" x2="386" y2="120" stroke="#E2E8F0"/>
+    <text x="16" y="140" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12" font-weight="700">Result:</text>
+    <text x="64" y="140" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12">$40,320 ÷ 1,248 hrs = $32.31/hr minimum sustainable invoice rate</text>
+    <text x="16" y="160" fill="#64748B" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5">Includes laptop depreciation, fiber internet, pension &amp; FX fees.</text>
+  </g>
+
+  <!-- Bottom Full-Width Card: Fee Gross-Up Comparison -->
+  <g transform="translate(28, 290)">
+    <rect width="824" height="176" rx="12" fill="#FFFBEB" stroke="#EAB308" stroke-width="1.5"/>
+    <rect x="18" y="16" width="166" height="22" rx="4" fill="#111111"/>
+    <text x="101" y="31" text-anchor="middle" fill="#FFD500" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11" font-weight="800">INVOICE FEE GROSS-UP</text>
+    <text x="198" y="32" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="16" font-weight="800">Why Charging a Flat $1,000 Loses $44–$80 Before Payout</text>
+
+    <rect x="18" y="54" width="254" height="102" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <text x="32" y="76" fill="#64748B" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11" font-weight="800">DOMESTIC / STANDARD CARD (2.9% + $0.30)</text>
+    <text x="32" y="102" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="18" font-weight="800">$970.70 Net Received</text>
+    <text x="32" y="124" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12">To net $1,000: Invoice $1,030.18</text>
+    <text x="32" y="142" fill="#CA8A04" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5" font-weight="700">Formula: ($1,000 + $0.30) ÷ (1 - 0.029)</text>
+
+    <rect x="285" y="54" width="254" height="102" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <text x="299" y="76" fill="#64748B" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11" font-weight="800">CROSS-BORDER INTL INVOICE (4.4% + $0.30)</text>
+    <text x="299" y="102" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="18" font-weight="800">$955.70 Net Received</text>
+    <text x="299" y="124" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12">To net $1,000: Invoice $1,046.34</text>
+    <text x="299" y="142" fill="#CA8A04" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5" font-weight="700">Formula: ($1,000 + $0.30) ÷ (1 - 0.044)</text>
+
+    <rect x="552" y="54" width="254" height="102" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <text x="566" y="76" fill="#64748B" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11" font-weight="800">INTL + 3.0% FX CONVERSION SPREAD (7.4%)</text>
+    <text x="566" y="102" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="18" font-weight="800">$925.70 Net Received</text>
+    <text x="566" y="124" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12">To net $1,000: Invoice $1,080.24</text>
+    <text x="566" y="142" fill="#CA8A04" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5" font-weight="700">Annual leak on $30k: ~$2,400 lost</text>
+  </g>
+
+  <text x="440" y="486" text-anchor="middle" fill="#64748B" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11" font-weight="600">Source: AfriWidget Financial Pricing Model · Verified against PayPal &amp; Stripe Published Commercial Fee Formulas</text>
+</svg>

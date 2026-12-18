@@ -132,10 +132,10 @@
         color: #000000;
       }
       .afri-health-btn.confirming {
-        background: #dc2626 !important;
+        background: #111111 !important;
         color: #ffffff !important;
-        border-color: #b91c1c !important;
-        box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.25) !important;
+        border-color: #111111 !important;
+        box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.35) !important;
         animation: afriPulseConfirm 1.2s infinite ease-in-out;
       }
       @keyframes afriPulseConfirm {
@@ -525,7 +525,7 @@
         font-size: 0.75rem;
         font-weight: 700;
         background: #fef9c3;
-        color: #854d0e;
+        color: #111111;
         border: 1px solid #fde047;
         line-height: 1.2;
       }
@@ -1310,7 +1310,7 @@
               ${icons.download}
               <span>Export CSV</span>
             </button>
-            <button type="button" class="afri-health-btn" id="afriHealthClearBtn" style="color: #b91c1c;">
+            <button type="button" class="afri-health-btn" id="afriHealthClearBtn" style="color: #111111;">
               ${icons.trash}
               <span>Clear History</span>
             </button>
@@ -1362,9 +1362,9 @@
         if (!clearBtn.classList.contains('confirming')) {
           clearBtn.classList.add('confirming');
           clearBtn.innerHTML = icons.alert + ' <span>Click again to confirm</span>';
-          clearBtn.style.background = '#dc2626';
+          clearBtn.style.background = '#111111';
           clearBtn.style.color = '#ffffff';
-          clearBtn.style.borderColor = '#b91c1c';
+          clearBtn.style.borderColor = '#111111';
           if (healthClearConfirmTimer) clearTimeout(healthClearConfirmTimer);
           healthClearConfirmTimer = setTimeout(function () {
             var curr = getHistory(actAdapter.id);
@@ -1378,9 +1378,9 @@
           updateProgressUI(actAdapter);
 
           clearBtn.classList.remove('confirming');
-          clearBtn.style.background = '#f0fdf4';
-          clearBtn.style.color = '#16a34a';
-          clearBtn.style.borderColor = '#86efac';
+          clearBtn.style.background = '#fef9c3';
+          clearBtn.style.color = '#111111';
+          clearBtn.style.borderColor = '#facc15';
           clearBtn.innerHTML = icons.check + ' <span>History Cleared!</span>';
 
           setTimeout(function () {
@@ -1409,7 +1409,7 @@
     }
     if (!clearBtn) return;
     clearBtn.classList.remove('confirming');
-    clearBtn.style.color = '#b91c1c';
+    clearBtn.style.color = '#111111';
     clearBtn.style.borderColor = '';
     clearBtn.style.background = '';
     clearBtn.innerHTML = icons.trash + ' <span>Clear History</span>';

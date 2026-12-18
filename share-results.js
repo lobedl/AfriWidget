@@ -1187,7 +1187,7 @@
         padding: 1rem 1.25rem;
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-        color: #0a1128;
+        color: #111111;
         box-sizing: border-box;
       }
       .afri-next-card *, .afri-next-card *::before, .afri-next-card *::after {
@@ -1214,7 +1214,7 @@
       .afri-next-title {
         font-size: 1rem;
         font-weight: 800;
-        color: #0a1128;
+        color: #111111;
         letter-spacing: -0.01em;
         line-height: 1.25;
         margin: 0;
@@ -1240,7 +1240,7 @@
         background: #ffffff;
         border: 1px solid #e2e8f0;
         border-radius: 0.6875rem;
-        color: #0a1128;
+        color: #111111;
         text-decoration: none;
         transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
         min-width: 0;
@@ -1251,7 +1251,7 @@
         box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
       }
       .afri-disc-link:focus-visible {
-        outline: 2px solid #0a1128;
+        outline: 2px solid #111111;
         outline-offset: 2px;
       }
       .afri-disc-left {
@@ -1265,7 +1265,7 @@
         height: 30px;
         border-radius: 50%;
         background: #fef9c3;
-        color: #0a1128;
+        color: #111111;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -1278,7 +1278,7 @@
       .afri-disc-label {
         font-size: 0.84375rem;
         font-weight: 700;
-        color: #0a1128;
+        color: #111111;
         line-height: 1.25;
       }
       .afri-disc-chevron {
@@ -1293,7 +1293,7 @@
         height: 15px;
       }
       .afri-disc-link:hover .afri-disc-chevron {
-        color: #0a1128;
+        color: #111111;
         transform: translateX(2px);
       }
 `;

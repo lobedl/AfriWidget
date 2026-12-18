@@ -29,25 +29,25 @@
     back: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>',
     chevron: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>',
     info: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="7.5" r="1.55" fill="#FFFFFF"/><path d="M12 11.2v5.8" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/></svg>',
-    share: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A1128" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6" fill="#0A1128"/><circle cx="6" cy="12" r="2.6" fill="#0A1128"/><circle cx="18" cy="19" r="2.6" fill="#0A1128"/><line x1="8.3" y1="13.3" x2="15.7" y2="17.7"/><line x1="15.7" y1="6.3" x2="8.3" y2="10.7"/></svg>',
-    history: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A1128" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>',
-    ai: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10.5 3.5L12.3 8.2L17 10L12.3 11.8L10.5 16.5L8.7 11.8L4 10L8.7 8.2L10.5 3.5Z" fill="#FFD500" stroke="#0A1128" stroke-width="1.6" stroke-linejoin="round"/><path d="M18.2 14.2L19 16.4L21.2 17.2L19 18L18.2 20.2L17.4 18L15.2 17.2L17.4 16.4L18.2 14.2Z" fill="#FFD500" stroke="#0A1128" stroke-width="1.4" stroke-linejoin="round"/></svg>',
-    heart: '<svg width="34" height="34" viewBox="0 0 24 24" fill="#FFD500" stroke="#0A1128" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>',
+    share: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6" fill="#111111"/><circle cx="6" cy="12" r="2.6" fill="#111111"/><circle cx="18" cy="19" r="2.6" fill="#111111"/><line x1="8.3" y1="13.3" x2="15.7" y2="17.7"/><line x1="15.7" y1="6.3" x2="8.3" y2="10.7"/></svg>',
+    history: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>',
+    ai: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10.5 3.5L12.3 8.2L17 10L12.3 11.8L10.5 16.5L8.7 11.8L4 10L8.7 8.2L10.5 3.5Z" fill="#FFD500" stroke="#111111" stroke-width="1.6" stroke-linejoin="round"/><path d="M18.2 14.2L19 16.4L21.2 17.2L19 18L18.2 20.2L17.4 18L15.2 17.2L17.4 16.4L18.2 14.2Z" fill="#FFD500" stroke="#111111" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+    heart: '<svg width="34" height="34" viewBox="0 0 24 24" fill="#FFD500" stroke="#111111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>',
     close: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>',
     trash: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
-    randomConnect: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0A1128" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>',
-    publicRoom: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0A1128" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
-    createRoom: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0A1128" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>',
+    randomConnect: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>',
+    publicRoom: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    createRoom: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>',
     // Clean dark supporting icons (no circle wrapper, matching Finance & Business spec)
-    calendar: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A1128" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="16" rx="2.5"/><line x1="8" y1="2.5" x2="8" y2="6.5"/><line x1="16" y1="2.5" x2="16" y2="6.5"/><line x1="3.5" y1="9.5" x2="20.5" y2="9.5"/><path d="M8 13.5h2M14 13.5h2M8 17h2M14 17h2"/></svg>',
-    percent: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A1128" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18.5" y1="5.5" x2="5.5" y2="18.5"/><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="17" r="2.2"/></svg>',
-    chart: '<svg width="20" height="20" viewBox="0 0 24 24" fill="#0A1128" aria-hidden="true"><rect x="3.5" y="13.5" width="4" height="6.5" rx="1"/><rect x="10" y="9.5" width="4" height="10.5" rx="1"/><rect x="16.5" y="4.5" width="4" height="15.5" rx="1"/></svg>',
-    tag: '<svg width="20" height="20" viewBox="0 0 24 24" fill="#0A1128" aria-hidden="true"><path d="M3.5 11.2V4.8A1.3 1.3 0 0 1 4.8 3.5h6.4a1.5 1.5 0 0 1 1.06.44l7.8 7.8a1.5 1.5 0 0 1 0 2.12l-6.2 6.2a1.5 1.5 0 0 1-2.12 0l-7.8-7.8A1.5 1.5 0 0 1 3.5 11.2z"/><circle cx="8" cy="8" r="1.4" fill="#FFFFFF"/></svg>',
-    wallet: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A1128" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13.5" rx="2.5"/><path d="M16 12.25h5"/><circle cx="16.5" cy="12.25" r="1" fill="#0A1128"/></svg>',
-    clock: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A1128" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><polyline points="12 7.5 12 12 15.5 14"/></svg>',
-    units: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A1128" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5"/><path d="M12 12v9"/><path d="M12 12L4 7.5"/></svg>',
-    exchange: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A1128" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 3 21 7 17 11"/><line x1="3" y1="7" x2="21" y2="7"/><polyline points="7 21 3 17 7 13"/><line x1="21" y1="17" x2="3" y2="17"/></svg>',
-    shield: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A1128" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.8-3.2 8.9-7.5 10.5-4.3-1.6-7.5-5.7-7.5-10.5V6L12 3z"/></svg>',
+    calendar: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="16" rx="2.5"/><line x1="8" y1="2.5" x2="8" y2="6.5"/><line x1="16" y1="2.5" x2="16" y2="6.5"/><line x1="3.5" y1="9.5" x2="20.5" y2="9.5"/><path d="M8 13.5h2M14 13.5h2M8 17h2M14 17h2"/></svg>',
+    percent: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18.5" y1="5.5" x2="5.5" y2="18.5"/><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="17" r="2.2"/></svg>',
+    chart: '<svg width="20" height="20" viewBox="0 0 24 24" fill="#111111" aria-hidden="true"><rect x="3.5" y="13.5" width="4" height="6.5" rx="1"/><rect x="10" y="9.5" width="4" height="10.5" rx="1"/><rect x="16.5" y="4.5" width="4" height="15.5" rx="1"/></svg>',
+    tag: '<svg width="20" height="20" viewBox="0 0 24 24" fill="#111111" aria-hidden="true"><path d="M3.5 11.2V4.8A1.3 1.3 0 0 1 4.8 3.5h6.4a1.5 1.5 0 0 1 1.06.44l7.8 7.8a1.5 1.5 0 0 1 0 2.12l-6.2 6.2a1.5 1.5 0 0 1-2.12 0l-7.8-7.8A1.5 1.5 0 0 1 3.5 11.2z"/><circle cx="8" cy="8" r="1.4" fill="#FFFFFF"/></svg>',
+    wallet: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13.5" rx="2.5"/><path d="M16 12.25h5"/><circle cx="16.5" cy="12.25" r="1" fill="#111111"/></svg>',
+    clock: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><polyline points="12 7.5 12 12 15.5 14"/></svg>',
+    units: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5"/><path d="M12 12v9"/><path d="M12 12L4 7.5"/></svg>',
+    exchange: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 3 21 7 17 11"/><line x1="3" y1="7" x2="21" y2="7"/><polyline points="7 21 3 17 7 13"/><line x1="21" y1="17" x2="3" y2="17"/></svg>',
+    shield: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.8-3.2 8.9-7.5 10.5-4.3-1.6-7.5-5.7-7.5-10.5V6L12 3z"/></svg>',
     payMarks:
       '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 20H4.5a.6.6 0 0 1-.6-.7L6.3 4.6a.8.8 0 0 1 .8-.7h5.8c2.9 0 4.6 1.4 4.1 4-.5 3-2.6 4.5-5.6 4.5H9.1l-1 6.9a.7.7 0 0 1-.9.7z" fill="#003087"/><path d="M18.6 8.3c-.4 2.7-2.4 4.3-5.4 4.3h-2.1l-.9 5.9a.5.5 0 0 0 .5.6h2.4a.7.7 0 0 0 .7-.6l.6-4.1h1.7c2.4 0 4-1.2 4.4-3.4.3-1.4-.2-2.3-1.9-2.7z" fill="#0079C1"/></svg>' +
       '<svg width="32" height="16" viewBox="0 0 48 24" aria-hidden="true"><rect width="48" height="24" rx="4" fill="#1A1F71"/><text x="24" y="16.2" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Arial,sans-serif" font-size="11.5" font-weight="800" font-style="italic" letter-spacing="0.4">VISA</text></svg>' +
@@ -71,7 +71,7 @@
       }
       .afri-fr-section {
         font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-        color: #0A1128;
+        color: #111111;
         box-sizing: border-box;
       }
       .afri-fr-section *,
@@ -85,7 +85,7 @@
         gap: 0.5rem;
         font-size: 0.9375rem;
         font-weight: 600;
-        color: #0A1128;
+        color: #111111;
         text-decoration: none;
         padding: 0.375rem 0;
         min-height: 44px;
@@ -123,7 +123,7 @@
         display: inline-flex;
         align-items: center;
         background: #FFD500;
-        color: #0A1128;
+        color: #111111;
         font-size: 0.8125rem;
         font-weight: 700;
         line-height: 1.2;
@@ -134,7 +134,7 @@
       .afri-fr-title {
         font-size: 1.1875rem;
         font-weight: 700;
-        color: #0A1128;
+        color: #111111;
         line-height: 1.3;
         margin: 0;
         letter-spacing: -0.015em;
@@ -147,7 +147,7 @@
       .afri-fr-value {
         font-size: clamp(2.35rem, 6.5vw, 3.625rem);
         font-weight: 800;
-        color: #0A1128;
+        color: #111111;
         line-height: 1.08;
         letter-spacing: -0.03em;
         margin: 0.45rem 0 0;
@@ -202,7 +202,7 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        color: #0A1128;
+        color: #111111;
         flex-shrink: 0;
       }
       .afri-fr-support-label {
@@ -216,7 +216,7 @@
       .afri-fr-support-val {
         font-size: 1rem;
         font-weight: 700;
-        color: #0A1128;
+        color: #111111;
         line-height: 1.3;
         font-variant-numeric: tabular-nums;
         text-align: right;
@@ -247,7 +247,7 @@
         width: 36px;
         height: 36px;
         border-radius: 50%;
-        background: #0A1128;
+        background: #111111;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -261,7 +261,7 @@
       .afri-fr-means-title {
         font-size: 1.0625rem;
         font-weight: 700;
-        color: #0A1128;
+        color: #111111;
         line-height: 1.3;
         margin: 0 0 0.25rem;
       }
@@ -292,7 +292,7 @@
       .afri-fr-next-title {
         font-size: 1.3125rem;
         font-weight: 800;
-        color: #0A1128;
+        color: #111111;
         letter-spacing: -0.02em;
         margin: 0;
         line-height: 1.2;
@@ -325,7 +325,7 @@
         box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
       }
       .afri-fr-action-row:focus-visible {
-        outline: 2px solid #0A1128;
+        outline: 2px solid #111111;
         outline-offset: 2px;
       }
       .afri-fr-action-row:disabled {
@@ -344,7 +344,7 @@
         height: 44px;
         border-radius: 50%;
         background: #F1F5F9;
-        color: #0A1128;
+        color: #111111;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -368,7 +368,7 @@
         display: block;
         font-size: 1rem;
         font-weight: 700;
-        color: #0A1128;
+        color: #111111;
         line-height: 1.3;
       }
       .afri-fr-action-sub {
@@ -380,7 +380,7 @@
         margin-top: 0.125rem;
       }
       .afri-fr-action-chevron {
-        color: #0A1128;
+        color: #111111;
         flex-shrink: 0;
         display: flex;
         align-items: center;
@@ -408,7 +408,7 @@
         background: #FFFFFF;
         border: 1px solid #E2E8F0;
         border-radius: 12px;
-        color: #0A1128;
+        color: #111111;
         text-decoration: none;
         box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
         transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
@@ -420,7 +420,7 @@
         box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
       }
       .afri-fr-disc-link:focus-visible {
-        outline: 2px solid #0A1128;
+        outline: 2px solid #111111;
         outline-offset: 2px;
       }
       .afri-fr-disc-left {
@@ -434,7 +434,7 @@
         height: 30px;
         border-radius: 50%;
         background: #FEF9C3;
-        color: #0A1128;
+        color: #111111;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -443,7 +443,7 @@
       .afri-fr-disc-label {
         font-size: 0.84375rem;
         font-weight: 700;
-        color: #0A1128;
+        color: #111111;
         line-height: 1.25;
       }
       .afri-fr-disc-chevron {
@@ -454,7 +454,7 @@
         transition: transform 0.15s ease, color 0.15s ease;
       }
       .afri-fr-disc-link:hover .afri-fr-disc-chevron {
-        color: #0A1128;
+        color: #111111;
         transform: translateX(2px);
       }
       .afri-fr-ai-wrap {
@@ -522,7 +522,7 @@
       .afri-fr-donate-title {
         font-size: 1rem;
         font-weight: 700;
-        color: #0A1128;
+        color: #111111;
         line-height: 1.3;
         margin: 0 0 0.2rem;
       }
@@ -551,7 +551,7 @@
         align-items: center;
         justify-content: center;
         background: #FFD500;
-        color: #0A1128;
+        color: #111111;
         font-size: 0.9375rem;
         font-weight: 700;
         font-family: inherit;
@@ -591,7 +591,7 @@
         position: fixed;
         inset: 0;
         z-index: 10000;
-        background: rgba(10, 17, 40, 0.6);
+        background: rgba(17, 17, 17, 0.6);
         backdrop-filter: blur(2px);
         display: none;
         align-items: center;
@@ -611,9 +611,9 @@
         max-height: 85vh;
         display: flex;
         flex-direction: column;
-        box-shadow: 0 20px 50px rgba(10, 17, 40, 0.25);
+        box-shadow: 0 20px 50px rgba(17, 17, 17, 0.25);
         overflow: hidden;
-        color: #0A1128;
+        color: #111111;
       }
       .afri-fr-modal-head {
         display: flex;
@@ -627,7 +627,7 @@
         font-size: 1.125rem;
         font-weight: 800;
         margin: 0;
-        color: #0A1128;
+        color: #111111;
       }
       .afri-fr-modal-sub {
         font-size: 0.8125rem;
@@ -640,7 +640,7 @@
         border-radius: 50%;
         border: 1px solid #E2E8F0;
         background: #F8FAFC;
-        color: #0A1128;
+        color: #111111;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -681,7 +681,7 @@
       .afri-fr-history-val {
         font-size: 1.1875rem;
         font-weight: 800;
-        color: #0A1128;
+        color: #111111;
         font-variant-numeric: tabular-nums;
       }
       .afri-fr-history-label {
@@ -706,7 +706,7 @@
         color: #334155;
       }
       .afri-fr-history-meta strong {
-        color: #0A1128;
+        color: #111111;
       }
       .afri-fr-history-del {
         border: none;
@@ -719,8 +719,8 @@
         align-items: center;
       }
       .afri-fr-history-del:hover {
-        color: #DC2626;
-        background: #FEF2F2;
+        color: #111111;
+        background: #F3F4F6;
       }
       .afri-fr-modal-foot {
         display: flex;
@@ -734,7 +734,7 @@
       .afri-fr-clear-btn {
         border: 1px solid #E2E8F0;
         background: #FFFFFF;
-        color: #0A1128;
+        color: #111111;
         font-size: 0.8125rem;
         font-weight: 700;
         padding: 0.5rem 0.875rem;
@@ -743,14 +743,14 @@
         font-family: inherit;
       }
       .afri-fr-clear-btn.is-confirm {
-        background: #DC2626;
-        border-color: #B91C1C;
+        background: #111111;
+        border-color: #111111;
         color: #FFFFFF;
       }
       .afri-fr-done-btn {
         border: none;
         background: #FFD500;
-        color: #0A1128;
+        color: #111111;
         font-size: 0.875rem;
         font-weight: 700;
         padding: 0.55rem 1.25rem;

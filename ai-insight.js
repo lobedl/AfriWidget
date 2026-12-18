@@ -15,7 +15,7 @@
     .ai-output .ai-sec-title { display: inline !important; color: #111827 !important; font-weight: 700 !important; font-size: inherit !important; margin-right: 0.25rem !important; }
     .ai-output p { margin: 0 0 0.5rem 0 !important; font-size: inherit !important; color: inherit !important; line-height: inherit !important; }
     .ai-output p:last-child { margin-bottom: 0 !important; }
-    .ai-output a { color: #854d0e !important; text-decoration: underline !important; font-weight: 600 !important; word-break: break-all !important; }
+    .ai-output a { color: #ca8a04 !important; text-decoration: underline !important; font-weight: 600 !important; word-break: break-all !important; }
     .ai-output a:hover { color: #000000 !important; }
   `;
   if (document.head) {

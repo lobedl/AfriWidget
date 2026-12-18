@@ -15,27 +15,27 @@
   --aw-canvas:#F8FAFC;
   --aw-surface:#FFFFFF;
   --aw-surface-muted:#F1F5F9;
-  --aw-navy:#0B1F3A;
-  --aw-navy-hover:#152E52;
-  --aw-ink:#0F172A;
+  --aw-navy:#111111;
+  --aw-navy-hover:#27272A;
+  --aw-ink:#111111;
   --aw-muted:#64748B;
   --aw-subtle:#475569;
   --aw-border:#E2E8F0;
   --aw-border-strong:#CBD5E1;
   --aw-yellow:#FFD500;
   --aw-yellow-hover:#F5C400;
-  --aw-green:#16A34A;
-  --aw-green-bg:#DCFCE7;
-  --aw-green-ink:#166534;
-  --aw-amber:#D97706;
+  --aw-green:#EAB308;
+  --aw-green-bg:#FEF9C3;
+  --aw-green-ink:#111111;
+  --aw-amber:#CA8A04;
   --aw-amber-bg:#FEF3C7;
-  --aw-amber-ink:#92400E;
-  --aw-red:#DC2626;
-  --aw-red-bg:#FEE2E2;
-  --aw-red-ink:#991B1B;
-  --aw-info-bg:#EFF6FF;
-  --aw-info-border:#BFDBFE;
-  --aw-info-ink:#1E3A8A;
+  --aw-amber-ink:#111111;
+  --aw-red:#111111;
+  --aw-red-bg:#F3F4F6;
+  --aw-red-ink:#111111;
+  --aw-info-bg:#FFFBEB;
+  --aw-info-border:#FDE047;
+  --aw-info-ink:#111111;
   --aw-sidebar-w:256px;
   --aw-radius:12px;
   --aw-radius-sm:8px;
@@ -169,11 +169,11 @@ ul,ol{list-style:none}
 .btn-outline{background:var(--aw-surface);color:var(--aw-ink);border:1px solid var(--aw-border-strong)}
 .btn-outline:hover:not(:disabled){background:var(--aw-surface-muted);border-color:var(--aw-navy)}
 
-.btn-danger-outline{background:var(--aw-surface);color:var(--aw-red-ink);border:1px solid #FECACA}
-.btn-danger-outline:hover:not(:disabled){background:var(--aw-red-bg);border-color:#FCA5A5}
+.btn-danger-outline{background:var(--aw-surface);color:var(--aw-red-ink);border:1px solid #CBD5E1}
+.btn-danger-outline:hover:not(:disabled){background:var(--aw-red-bg);border-color:#111111}
 
 .btn-danger{background:var(--aw-red);color:#FFFFFF;border:1px solid var(--aw-red)}
-.btn-danger:hover:not(:disabled){background:#B91C1C}
+.btn-danger:hover:not(:disabled){background:#27272A}
 
 .btn-sm{min-height:34px;padding:0.35rem 0.75rem;font-size:0.75rem}
 
@@ -186,8 +186,8 @@ ul,ol{list-style:none}
   margin-top:0.875rem;
   border:1px solid transparent;
 }
-.feedback-banner.error{background:var(--aw-red-bg);color:var(--aw-red-ink);border-color:#FECACA}
-.feedback-banner.success{background:var(--aw-green-bg);color:var(--aw-green-ink);border-color:#BBF7D0}
+.feedback-banner.error{background:var(--aw-red-bg);color:var(--aw-red-ink);border-color:#111111}
+.feedback-banner.success{background:var(--aw-green-bg);color:var(--aw-green-ink);border-color:#FACC15}
 .feedback-banner.warning{background:var(--aw-amber-bg);color:var(--aw-amber-ink);border-color:#FDE68A}
 
 /* ==================== APP SHELL (SIDEBAR + WORKSPACE) ==================== */
@@ -426,9 +426,9 @@ ul,ol{list-style:none}
   white-space:nowrap;
 }
 .stream-dot{width:7px;height:7px;border-radius:50%;background:var(--aw-muted);flex-shrink:0}
-.stream-pill.live{background:var(--aw-green-bg);border-color:#BBF7D0;color:var(--aw-green-ink)}
+.stream-pill.live{background:var(--aw-green-bg);border-color:#FACC15;color:var(--aw-green-ink)}
 .stream-pill.live .stream-dot{background:var(--aw-green)}
-.stream-pill.connecting{background:#FEFCE8;border-color:#FDE047;color:#854D0E}
+.stream-pill.connecting{background:#FEFCE8;border-color:#FDE047;color:#111111}
 .stream-pill.connecting .stream-dot{background:#EAB308}
 .stream-pill.polling{background:var(--aw-amber-bg);border-color:#FDE68A;color:var(--aw-amber-ink)}
 .stream-pill.polling .stream-dot{background:var(--aw-amber)}
@@ -481,7 +481,7 @@ ul,ol{list-style:none}
   gap:0.35rem;
   font-size:0.8125rem;
   font-weight:700;
-  color:#1D4ED8;
+  color:#111111;
   padding:0.25rem 0.5rem;
   border-radius:6px;
 }
@@ -602,8 +602,8 @@ ul,ol{list-style:none}
   width:28px;
   height:28px;
   border-radius:50%;
-  background:#EFF6FF;
-  color:#1D4ED8;
+  background:#FEF9C3;
+  color:#111111;
   font-weight:800;
   font-size:0.75rem;
   display:inline-flex;
@@ -773,7 +773,7 @@ ul,ol{list-style:none}
   margin:0 1rem 0.75rem;
   padding:0.625rem 0.75rem;
   background:var(--aw-red-bg);
-  border:1px solid #FECACA;
+  border:1px solid #111111;
   border-radius:6px;
   color:var(--aw-red-ink);
   font-size:0.78rem;

@@ -104,7 +104,7 @@ export const handler = async (event) => {
       subject: headerSubject,
       html: `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 24px; color: #0f172a; max-width: 600px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
-          <h2 style="color: #0f766e; margin-top: 0; font-size: 20px; font-weight: 800;">New Message from AfriWidget Contact Form</h2>
+          <h2 style="color: #111111; margin-top: 0; font-size: 20px; font-weight: 800;">New Message from AfriWidget Contact Form</h2>
           <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
             <tr>
               <td style="padding: 6px 0; font-weight: 600; color: #475569; width: 100px;">Name:</td>
@@ -112,7 +112,7 @@ export const handler = async (event) => {
             </tr>
             <tr>
               <td style="padding: 6px 0; font-weight: 600; color: #475569;">Email:</td>
-              <td style="padding: 6px 0;"><a href="${safeMailtoHref}" style="color: #0f766e; text-decoration: underline;">${safeEmail}</a></td>
+              <td style="padding: 6px 0;"><a href="${safeMailtoHref}" style="color: #ca8a04; text-decoration: underline;">${safeEmail}</a></td>
             </tr>
             <tr>
               <td style="padding: 6px 0; font-weight: 600; color: #475569;">Country:</td>

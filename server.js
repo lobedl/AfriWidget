@@ -177,7 +177,9 @@ const discussionPageRoutes = [
   { base: '/community/admin', dir: 'community/admin' },
   { base: '/blog', dir: 'blog' },
   { base: '/blog/wassce-jamb-kcse-university-admission-guide', dir: 'blog/wassce-jamb-kcse-university-admission-guide' },
-  { base: '/blog/how-to-calculate-gpa-cgpa-first-class-honours', dir: 'blog/how-to-calculate-gpa-cgpa-first-class-honours' }
+  { base: '/blog/how-to-calculate-gpa-cgpa-first-class-honours', dir: 'blog/how-to-calculate-gpa-cgpa-first-class-honours' },
+  { base: '/blog/freelance-hourly-rate-payment-fees-net-income-guide', dir: 'blog/freelance-hourly-rate-payment-fees-net-income-guide' },
+  { base: '/blog/bmi-bmr-tdee-body-fat-science-guide', dir: 'blog/bmi-bmr-tdee-body-fat-science-guide' }
 ];
 
 app.get([

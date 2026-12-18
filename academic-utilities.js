@@ -128,7 +128,7 @@ function onReady(fn) { if (document.readyState === 'loading') { document.addEven
         range: [6, 10],
         title: 'High Placement Chance',
         statusKey: 'high-chance',
-        badgeClass: 'text-emerald-800 bg-emerald-100 border-emerald-300',
+        badgeClass: 'text-slate-900 bg-yellow-100 border-yellow-400',
         reason: 'In BECE, lower aggregates mean better grades (Aggregate 6 is the best). Category A national schools are Ghana\'s top-tier institutions. They typically admit students with aggregates between 6 and 10. Your aggregate puts you in the top candidate pool.',
         strategy: '<strong>Recommended Form Strategy:</strong> You can confidently place Category A schools as your top choices on your CSSPS form. Always list strong Category B schools as your 2nd or 3rd choices as safe backups.'
       },
@@ -144,7 +144,7 @@ function onReady(fn) { if (document.readyState === 'loading') { document.addEven
         range: [15, 54],
         title: 'Low Placement Chance',
         statusKey: 'low-chance',
-        badgeClass: 'text-rose-800 bg-rose-100 border-rose-300',
+        badgeClass: 'text-white bg-slate-900 border-slate-900',
         reason: 'Category A schools (top national schools like Wesley Girls, Prempeh, Achimota, etc.) fill virtually all available places with students who scored aggregates 6 to 12. Because lower aggregates get selected first, an aggregate of {AGG} has a low probability of securing a Category A spot.',
         strategy: '<strong>Recommended Form Strategy:</strong> Avoid using multiple choices on Category A schools. Focus your choices on Category B and Category C schools where your aggregate has a much higher placement chance.'
       }
@@ -154,7 +154,7 @@ function onReady(fn) { if (document.readyState === 'loading') { document.addEven
         range: [6, 18],
         title: 'High Placement Chance',
         statusKey: 'high-chance',
-        badgeClass: 'text-emerald-800 bg-emerald-100 border-emerald-300',
+        badgeClass: 'text-slate-900 bg-yellow-100 border-yellow-400',
         reason: 'Strong result for Category B regional schools! Aggregates from 6 to 18 give you a solid qualification for premier Category B institutions across Ghana.',
         strategy: '<strong>Recommended Form Strategy:</strong> Select your preferred Category B schools confidently, while adding Category C schools as safe backups.'
       },
@@ -170,7 +170,7 @@ function onReady(fn) { if (document.readyState === 'loading') { document.addEven
         range: [25, 54],
         title: 'Low Placement Chance',
         statusKey: 'low-chance',
-        badgeClass: 'text-rose-800 bg-rose-100 border-rose-300',
+        badgeClass: 'text-white bg-slate-900 border-slate-900',
         reason: 'Category B regional schools fill most of their available seats with students scoring aggregates between 6 and 18 (and up to 24 for less crowded programmes). With an aggregate of {AGG}, applicants with lower (better) grades take available places first.',
         strategy: '<strong>Recommended Form Strategy:</strong> Select Category C schools, local district day schools, or Technical/Vocational (TVET) institutes as your primary CSSPS choices to guarantee a spot.'
       }
@@ -180,7 +180,7 @@ function onReady(fn) { if (document.readyState === 'loading') { document.addEven
         range: [6, 30],
         title: 'High Placement Chance',
         statusKey: 'high-chance',
-        badgeClass: 'text-emerald-800 bg-emerald-100 border-emerald-300',
+        badgeClass: 'text-slate-900 bg-yellow-100 border-yellow-400',
         reason: 'Very strong qualification for Category C schools! Your aggregate is well within the typical placement threshold for Category C institutions and district high schools.',
         strategy: '<strong>Recommended Form Strategy:</strong> You have a very high chance of placement in Category C. Choose preferred district or regional schools on your form.'
       },
@@ -196,7 +196,7 @@ function onReady(fn) { if (document.readyState === 'loading') { document.addEven
         range: [43, 54],
         title: 'Low Placement Chance',
         statusKey: 'low-chance',
-        badgeClass: 'text-rose-800 bg-rose-100 border-rose-300',
+        badgeClass: 'text-white bg-slate-900 border-slate-900',
         reason: 'An aggregate of {AGG} is higher than the standard cutoff for general Category C academic Senior High Schools. Places in Category C are typically taken by students scoring aggregates 30 to 40.',
         strategy: '<strong>Recommended Form Strategy:</strong> Select local community day schools, district TVET institutes, or private high school options to ensure continued schooling without delay.'
       }
@@ -280,7 +280,7 @@ function onReady(fn) { if (document.readyState === 'loading') { document.addEven
       rowNumber += 1;
       const row = document.createElement('div');
       row.className = 'igcse-row grid grid-cols-12 gap-2 items-center';
-      row.innerHTML = `<label class="sr-only" for="igcseSubject${rowNumber}">Subject name</label><input id="igcseSubject${rowNumber}" class="igcse-subject col-span-5 bg-slate-50 border-2 border-slate-200 px-3 py-2 rounded-lg" placeholder="Subject name" /><label class="sr-only" for="igcseLevel${rowNumber}">Level</label><select id="igcseLevel${rowNumber}" class="igcse-level col-span-3 bg-slate-50 border-2 border-slate-200 px-2 py-2 rounded-lg">${options(levels, 'Level')}</select><label class="sr-only" for="igcseGrade${rowNumber}">Grade</label><select id="igcseGrade${rowNumber}" class="igcse-grade col-span-3 bg-slate-50 border-2 border-slate-200 px-2 py-2 rounded-lg">${options(grades, 'Grade')}</select><button type="button" class="igcse-remove col-span-1 text-slate-400 hover:text-rose-600 text-xl" aria-label="Remove subject">×</button>`;
+      row.innerHTML = `<label class="sr-only" for="igcseSubject${rowNumber}">Subject name</label><input id="igcseSubject${rowNumber}" class="igcse-subject col-span-5 bg-slate-50 border-2 border-slate-200 px-3 py-2 rounded-lg" placeholder="Subject name" /><label class="sr-only" for="igcseLevel${rowNumber}">Level</label><select id="igcseLevel${rowNumber}" class="igcse-level col-span-3 bg-slate-50 border-2 border-slate-200 px-2 py-2 rounded-lg">${options(levels, 'Level')}</select><label class="sr-only" for="igcseGrade${rowNumber}">Grade</label><select id="igcseGrade${rowNumber}" class="igcse-grade col-span-3 bg-slate-50 border-2 border-slate-200 px-2 py-2 rounded-lg">${options(grades, 'Grade')}</select><button type="button" class="igcse-remove col-span-1 text-slate-500 hover:text-slate-900 text-xl" aria-label="Remove subject">×</button>`;
       $('.igcse-remove', row).addEventListener('click', () => { row.remove(); });
       rows.appendChild(row);
     };

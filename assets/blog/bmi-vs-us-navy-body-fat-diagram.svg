@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 460" width="880" height="460" role="img" aria-labelledby="chart4-title chart4-desc">
+  <title id="chart4-title">WHO BMI Classification Thresholds vs US Navy Circumference Body Fat Method</title>
+  <desc id="chart4-desc">Side-by-side guide showing World Health Organization BMI cutoffs and why circumference-based US Navy body fat estimation corrects muscle-mass distortion.</desc>
+  <rect width="880" height="460" rx="16" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <rect x="0" y="0" width="880" height="72" rx="16" fill="#111111"/>
+  <rect x="0" y="56" width="880" height="16" fill="#111111"/>
+  <rect x="28" y="19" width="8" height="34" rx="3" fill="#FFD500"/>
+  <text x="48" y="36" fill="#FFFFFF" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="19.5" font-weight="800">WHO Body Mass Index (BMI) vs US Navy Circumference Body Fat</text>
+  <text x="48" y="56" fill="#CBD5E1" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12.5" font-weight="500">Screening height-to-weight density alongside true lean-mass vs adipose estimation</text>
+
+  <!-- Left: WHO BMI -->
+  <g transform="translate(28, 94)">
+    <rect width="402" height="328" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect x="16" y="16" width="128" height="22" rx="4" fill="#111111"/>
+    <text x="80" y="31" text-anchor="middle" fill="#FFD500" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11" font-weight="800">WHO SCREENING</text>
+    <text x="16" y="62" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="16" font-weight="800">BMI = Weight (kg) ÷ Height (m)²</text>
+
+    <rect x="16" y="82" width="370" height="46" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <text x="30" y="102" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="800">Below 18.5 · Underweight</text>
+    <text x="30" y="120" fill="#64748B" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5">Elevated risk of nutrient deficiency &amp; low bone density</text>
+
+    <rect x="16" y="138" width="370" height="46" rx="8" fill="#FFFBEB" stroke="#EAB308" stroke-width="1.5"/>
+    <text x="30" y="158" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="800">18.5 to 24.9 · Normal / Healthy Range</text>
+    <text x="30" y="176" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5">Lowest population baseline risk (23.0 upper cutoff in some Asian guidelines)</text>
+
+    <rect x="16" y="194" width="370" height="46" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <text x="30" y="214" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="800">25.0 to 29.9 · Overweight</text>
+    <text x="30" y="232" fill="#64748B" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5">Check waist circumference &amp; body fat % before diagnosing excess fat</text>
+
+    <rect x="16" y="250" width="370" height="58" rx="8" fill="#111111"/>
+    <text x="30" y="272" fill="#FFD500" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="800">30.0 and Above · Obesity (Class I–III)</text>
+    <text x="30" y="292" fill="#CBD5E1" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5">Clinical threshold for cardiometabolic evaluation with a physician</text>
+  </g>
+
+  <!-- Right: US Navy Body Fat -->
+  <g transform="translate(450, 94)">
+    <rect width="402" height="328" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect x="16" y="16" width="136" height="22" rx="4" fill="#FFD500"/>
+    <text x="84" y="31" text-anchor="middle" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11" font-weight="800">TAPE CIRCUMFERENCE</text>
+    <text x="16" y="62" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="16" font-weight="800">US Navy Method (Hodgdon &amp; Beckett)</text>
+
+    <rect x="16" y="82" width="370" height="92" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <text x="30" y="104" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12.5" font-weight="800">Why Waist-to-Neck Resolves BMI's Blind Spot</text>
+    <text x="30" y="125" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12">Two 1.78 m adults weighing 86 kg share BMI 27.1 ("Overweight"):</text>
+    <text x="30" y="145" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12" font-weight="700">• Strength athlete (81 cm waist, 41 cm neck) → ~13.8% Body Fat</text>
+    <text x="30" y="164" fill="#CA8A04" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12" font-weight="700">• Sedentary desk worker (99 cm waist, 37 cm neck) → ~27.4% Body Fat</text>
+
+    <rect x="16" y="186" width="370" height="122" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <text x="30" y="208" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12.5" font-weight="800">ACE Healthy Body Fat Brackets &amp; Hydration Anchor</text>
+    <text x="30" y="230" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12">• Athletic: Men 6–13% · Women 14–20%</text>
+    <text x="30" y="250" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12">• Fitness: Men 14–17% · Women 21–24%</text>
+    <text x="30" y="270" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12">• Acceptable: Men 18–24% · Women 25–31%</text>
+    <text x="30" y="292" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12" font-weight="700">• Baseline Water Rule: ~30–35 mL/kg body weight + sweat loss</text>
+  </g>
+
+  <text x="440" y="444" text-anchor="middle" fill="#64748B" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11" font-weight="600">Source: AfriWidget Health Reference · WHO BMI Standards, ACE Body Fat Norms &amp; US Navy Anthropometric Equations</text>
+</svg>

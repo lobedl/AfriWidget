@@ -159,8 +159,10 @@ AfriWidget Community provides free, no-login interactive quizzes, a multi-questi
 - [Post a Quiz Challenge](https://afriwidget.com/community/?view=post): Free browser quiz maker for creating multi-question quizzes with configurable difficulty levels, categories, and point values without creating an account.
 - [Community Leaderboard](https://afriwidget.com/community/?view=leaderboard): Live rankings of quiz takers and creators earning points across AfriWidget Community.
 
-## AfriWidget Educational Blog & Study Guides
-- [AfriWidget Blog](https://afriwidget.com/blog/): Research-backed editorial briefings explaining regional university admissions formulas, honours GPA scales, and study planning alongside AfriWidget calculators.
+## AfriWidget Editorial Blog & Practical Guides
+- [AfriWidget Blog](https://afriwidget.com/blog/): Research-backed editorial briefings explaining regional university admissions formulas, honours GPA scales, freelance pricing & payment fee gross-up math, and clinical health metrics alongside AfriWidget calculators.
+- [How to Price Freelance Work Across Africa & Abroad: Hourly Rates, Payment Fees, PAYE & Profit Margins](https://afriwidget.com/blog/freelance-hourly-rate-payment-fees-net-income-guide/): Complete freelance rate-setting framework covering billable utilization (60% vs. 2,080 annual hours), PayPal/Stripe invoice gross-ups, FX spread leakage, PAYE income tax buffers, profit margin vs. markup, and monthly break-even math.
+- [BMI, BMR, TDEE & US Navy Body Fat: How Clinical Health Formulas Actually Measure Your Body](https://afriwidget.com/blog/bmi-bmr-tdee-body-fat-science-guide/): Evidence-based breakdown of WHO BMI brackets, Mifflin-St Jeor BMR vs. Katch-McArdle resting metabolism, TDEE activity multipliers, US Navy tape-measure body fat math, and body-mass hydration rules.
 - [WASSCE, JAMB UTME, KCSE & APS Admission Cut-Off Guide](https://afriwidget.com/blog/wassce-jamb-kcse-university-admission-guide/): Step-by-step comparison of WASSCE 6-subject aggregates, JAMB UTME 50/30/20 screening math, KUCCPS weighted cluster square-root formula, and South African NSC APS points.
 - [How to Calculate University GPA & CGPA for First-Class Honours](https://afriwidget.com/blog/how-to-calculate-gpa-cgpa-first-class-honours/): Credit-hour weighting, honours cut-offs across 4.0, 5.0 (NUC/NCHE), and CWA (%) systems, CGPA recovery projections, and Modified Bavarian international conversions.
 

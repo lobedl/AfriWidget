@@ -67,10 +67,10 @@ function onReady(fn) { if (document.readyState === 'loading') { document.addEven
     if (!element) return;
     element.textContent = text;
     element.className = 'rounded-2xl border-2 p-5 text-center font-bold ' + (tone === 'good'
-      ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+      ? 'border-yellow-400 bg-yellow-50 text-slate-900'
       : tone === 'warn'
-        ? 'border-amber-300 bg-amber-50 text-amber-800'
-        : 'border-rose-300 bg-rose-50 text-rose-800');
+        ? 'border-amber-300 bg-amber-50 text-amber-900'
+        : 'border-slate-900 bg-slate-900 text-white');
   }
 
   function initDosage() {

@@ -5,7 +5,7 @@
   --edu-canvas: #F8FAFC;
   --edu-surface: #FFFFFF;
   --edu-surface-subtle: #F8FAFC;
-  --edu-ink: #0B1220;
+  --edu-ink: #111111;
   --edu-ink-muted: #475569;
   --edu-ink-subtle: #64748B;
   --edu-border: #E5E7EB;
@@ -15,11 +15,11 @@
   --edu-yellow-soft: #FEF9E2;
   --edu-yellow-pill: #FEF3C7;
   --edu-yellow-border: #FDE047;
-  --edu-yellow-ink: #854D0E;
+  --edu-yellow-ink: #111111;
   --edu-radius-lg: 1rem;
   --edu-radius-md: 0.75rem;
   --edu-radius-sm: 0.5rem;
-  --edu-shadow: 0 1px 2px rgba(11, 18, 32, 0.04), 0 4px 16px rgba(11, 18, 32, 0.04);
+  --edu-shadow: 0 1px 2px rgba(17, 17, 17, 0.04), 0 4px 16px rgba(17, 17, 17, 0.04);
 }
 
 body.edu-ds {
@@ -61,7 +61,7 @@ body.edu-ds .seo-header {
   }
 }
 body.edu-ds .seo-eyebrow {
-  color: #B45309;
+  color: #CA8A04;
   font-weight: 800;
   letter-spacing: 0.12em;
   font-size: 0.6875rem;
@@ -77,7 +77,7 @@ body.edu-ds .seo-title {
   margin-bottom: 0.625rem;
 }
 body.edu-ds .seo-title-accent {
-  color: #B45309;
+  color: #CA8A04;
   margin-top: 0.25rem;
   font-size: 0.86em;
   font-weight: 700;
@@ -236,7 +236,7 @@ body.edu-ds .tab-btn.active,
 body.edu-ds .scale-tab.active {
   background: var(--edu-surface);
   color: var(--edu-ink);
-  box-shadow: 0 1px 2px rgba(11, 18, 32, 0.08);
+  box-shadow: 0 1px 2px rgba(17, 17, 17, 0.08);
 }
 
 /* Form Action Buttons */
@@ -262,7 +262,7 @@ body.edu-ds button[type="submit"].btn-primary {
   justify-content: center;
   gap: 0.5rem;
   transition: background 0.15s ease, transform 0.1s ease;
-  box-shadow: 0 1px 2px rgba(11, 18, 32, 0.06);
+  box-shadow: 0 1px 2px rgba(17, 17, 17, 0.06);
 }
 body.edu-ds .btn-primary:hover,
 body.edu-ds button[type="submit"].btn-primary:hover {
@@ -341,7 +341,7 @@ body.edu-ds .edu-back-btn {
   transition: color 0.15s ease, transform 0.15s ease;
 }
 body.edu-ds .edu-back-btn:hover {
-  color: #B45309;
+  color: #CA8A04;
   transform: translateX(-2px);
 }
 body.edu-ds .edu-back-btn svg {
@@ -487,14 +487,14 @@ body.edu-ds .edu-status-pill {
   overflow-wrap: break-word;
 }
 body.edu-ds .edu-status-pill.is-strong {
-  background: #ECFDF5;
-  border-color: #A7F3D0;
-  color: #065F46;
+  background: #FEF9C3;
+  border-color: #FACC15;
+  color: #111111;
 }
 body.edu-ds .edu-status-pill.is-caution {
-  background: #FEF2F2;
-  border-color: #FECACA;
-  color: #991B1B;
+  background: #111111;
+  border-color: #111111;
+  color: #FFFFFF;
 }
 body.edu-ds .edu-status-pill svg {
   width: 1rem;
@@ -810,7 +810,7 @@ body.edu-ds .edu-section-heading {
 body.edu-ds .edu-heading-icon {
   width: 1.25rem;
   height: 1.25rem;
-  color: #D97706;
+  color: #CA8A04;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -1078,7 +1078,7 @@ body.edu-ds .edu-step-btn {
 body.edu-ds .edu-step-btn:hover {
   border-color: #EAB308;
   background: #FFFEF5;
-  box-shadow: 0 2px 6px rgba(11, 18, 32, 0.05);
+  box-shadow: 0 2px 6px rgba(17, 17, 17, 0.05);
 }
 body.edu-ds .edu-step-btn:focus-visible {
   outline: 2px solid var(--edu-ink);
@@ -1173,7 +1173,7 @@ body.edu-ds .edu-disc-link {
 body.edu-ds .edu-disc-link:hover {
   border-color: #EAB308;
   background: #FFFEF5;
-  box-shadow: 0 2px 6px rgba(11, 18, 32, 0.05);
+  box-shadow: 0 2px 6px rgba(17, 17, 17, 0.05);
 }
 body.edu-ds .edu-disc-link:focus-visible {
   outline: 2px solid var(--edu-ink);

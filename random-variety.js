@@ -49,7 +49,7 @@ function onReady(fn) { if (document.readyState === 'loading') { document.addEven
 
   function renderCards(output, status, values, label) {
     output.innerHTML = values.map(function (value) {
-      return '<button type="button" data-variety-value="' + escapeHtml(value) + '" class="rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-left font-semibold text-emerald-300 transition hover:border-yellow-400 hover:text-yellow-300">' + escapeHtml(value) + '</button>';
+      return '<button type="button" data-variety-value="' + escapeHtml(value) + '" class="rounded-xl border border-slate-700 bg-black px-4 py-3 text-left font-semibold text-yellow-300 transition hover:border-yellow-400 hover:text-white">' + escapeHtml(value) + '</button>';
     }).join('');
     output.querySelectorAll('[data-variety-value]').forEach(function (button) {
       button.addEventListener('click', function () {

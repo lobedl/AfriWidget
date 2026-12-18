@@ -1,5 +1,5 @@
 .new-tool-page{background:#f8fafc;color:#0f172a}
-.new-tool-page .tool-hero{background:linear-gradient(135deg,#0f172a,#1e293b 58%,#334155);color:#ffffff}
+.new-tool-page .tool-hero{background:#111111;color:#ffffff}
 .new-tool-page .tool-shell{max-width:1120px;margin:0 auto;padding:2rem 1rem 4rem}
 .new-tool-page .tool-card{background:#ffffff;border:1px solid #e2e8f0;border-radius:1.25rem;box-shadow:0 12px 35px rgba(15,23,42,.08)}
 .new-tool-page .tool-card h2{color:#0f172a;font-weight:800}
@@ -26,8 +26,8 @@
 .new-tool-page .guide summary,.guide-content summary{cursor:pointer;font-weight:700;font-size:1rem;color:#0f172a;background:#f8fafc;padding:1.1rem 1.35rem;display:flex;align-items:center;justify-content:space-between;list-style:none;user-select:none;transition:background 0.15s ease}
 .new-tool-page .guide summary::-webkit-details-marker,.guide-content summary::-webkit-details-marker{display:none}
 .new-tool-page .guide summary::after,.guide-content summary::after{content:"";display:inline-block;width:0.55rem;height:0.55rem;border-right:2.5px solid #64748b;border-bottom:2.5px solid #64748b;transform:rotate(45deg);transition:transform 0.25s ease,border-color 0.2s ease;margin-left:1rem;flex-shrink:0}
-.new-tool-page .guide details[open] summary,.guide-content details[open] summary{background:#fffbeb;color:#78350f;border-bottom:1px solid #fef3c7}
-.new-tool-page .guide details[open] summary::after,.guide-content details[open] summary::after{transform:rotate(-135deg);border-color:#b45309}
+.new-tool-page .guide details[open] summary,.guide-content details[open] summary{background:#fffbeb;color:#111111;border-bottom:1px solid #fef3c7}
+.new-tool-page .guide details[open] summary::after,.guide-content details[open] summary::after{transform:rotate(-135deg);border-color:#ca8a04}
 .new-tool-page .guide details div,.guide-content details div{padding:1.2rem 1.35rem 1.35rem;color:#334155;font-size:0.95rem;line-height:1.7;background:#ffffff}
 .new-tool-page table{width:100%;border-collapse:collapse;font-size:.85rem}
 .new-tool-page th,.new-tool-page td{border-bottom:1px solid #e2e8f0;padding:.6rem;text-align:right;color:#334155}

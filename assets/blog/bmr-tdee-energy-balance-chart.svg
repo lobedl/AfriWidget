@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 480" width="880" height="480" role="img" aria-labelledby="chart3-title chart3-desc">
+  <title id="chart3-title">How BMR, Activity Multipliers, and Safe Calorie Deficits Compose Daily TDEE</title>
+  <desc id="chart3-desc">Diagram comparing Basal Metabolic Rate calculated via Mifflin-St Jeor against activity multipliers (1.2 to 1.725) and safe 300 to 500 kcal sustainable daily deficits.</desc>
+  <rect width="880" height="480" rx="16" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <rect x="0" y="0" width="880" height="72" rx="16" fill="#111111"/>
+  <rect x="0" y="56" width="880" height="16" fill="#111111"/>
+  <rect x="28" y="19" width="8" height="34" rx="3" fill="#FFD500"/>
+  <text x="48" y="36" fill="#FFFFFF" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="19.5" font-weight="800">Mifflin-St Jeor BMR to Total Daily Energy Expenditure (TDEE)</text>
+  <text x="48" y="56" fill="#CBD5E1" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12.5" font-weight="500">Clinical energy balance benchmark: Worked example for a 30-year-old adult (72 kg, 174 cm)</text>
+
+  <!-- Equation Box -->
+  <g transform="translate(28, 92)">
+    <rect width="824" height="82" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="20" y="25" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12" font-weight="800">MIFFLIN-ST JEOR RESTING BMR EQUATIONS (NIH / ACADEMY OF NUTRITION &amp; DIETETICS BENCHMARK)</text>
+    <text x="20" y="50" fill="#111111" font-family="ui-monospace, Consolas, monospace" font-size="13.5" font-weight="700">Men: BMR = (10 × kg) + (6.25 × cm) − (5 × age) + 5</text>
+    <text x="455" y="50" fill="#111111" font-family="ui-monospace, Consolas, monospace" font-size="13.5" font-weight="700">Women: BMR = (10 × kg) + (6.25 × cm) − (5 × age) − 161</text>
+    <text x="20" y="70" fill="#475569" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5">Example (Male, 72 kg, 174 cm, Age 30): (720) + (1,087.5) − (150) + 5 = 1,662.5 kcal/day resting burn before movement</text>
+  </g>
+
+  <!-- Activity Multiplier Bars -->
+  <g transform="translate(28, 192)">
+    <rect width="824" height="248" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="20" y="28" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="15" font-weight="800">TDEE = BMR (1,663 kcal) × Physical Activity Level (PAL) Multiplier</text>
+
+    <!-- Sedentary 1.2 -->
+    <text x="20" y="64" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12.5" font-weight="700">Sedentary (× 1.20)</text>
+    <rect x="210" y="50" width="380" height="20" rx="6" fill="#E2E8F0"/>
+    <rect x="210" y="50" width="320" height="20" rx="6" fill="#475569"/>
+    <text x="605" y="64" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12.5" font-weight="800">1,995 kcal/day</text>
+    <text x="705" y="64" fill="#64748B" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5">Desk work, minimal walk</text>
+
+    <!-- Light 1.375 -->
+    <text x="20" y="102" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12.5" font-weight="700">Lightly Active (× 1.375)</text>
+    <rect x="210" y="88" width="380" height="20" rx="6" fill="#E2E8F0"/>
+    <rect x="210" y="88" width="350" height="20" rx="6" fill="#111111"/>
+    <text x="605" y="102" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12.5" font-weight="800">2,286 kcal/day</text>
+    <text x="705" y="102" fill="#64748B" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5">1–3 sessions/week</text>
+
+    <!-- Moderate 1.55 -->
+    <text x="20" y="140" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12.5" font-weight="700">Moderately Active (× 1.55)</text>
+    <rect x="210" y="126" width="380" height="20" rx="6" fill="#E2E8F0"/>
+    <rect x="210" y="126" width="368" height="20" rx="6" fill="#EAB308"/>
+    <text x="605" y="140" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12.5" font-weight="800">2,577 kcal/day</text>
+    <text x="705" y="140" fill="#CA8A04" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5" font-weight="700">3–5 workouts + walks</text>
+
+    <!-- Very Active 1.725 -->
+    <text x="20" y="178" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12.5" font-weight="700">Very Active (× 1.725)</text>
+    <rect x="210" y="164" width="380" height="20" rx="6" fill="#E2E8F0"/>
+    <rect x="210" y="164" width="380" height="20" rx="6" fill="#FFD500"/>
+    <text x="605" y="178" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12.5" font-weight="800">2,868 kcal/day</text>
+    <text x="705" y="178" fill="#64748B" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5">Hard training / physical job</text>
+
+    <!-- Safe Deficit Band -->
+    <rect x="20" y="198" width="784" height="36" rx="8" fill="#FFFBEB" stroke="#EAB308"/>
+    <text x="34" y="220" fill="#111111" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12.5" font-weight="700">Evidence-Based Fat Loss Target (CDC / NIH):</text>
+    <text x="322" y="220" fill="#374151" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="12.5">Subtract 300–500 kcal/day from TDEE (e.g. 2,077–2,277 kcal) for ~0.4–0.5 kg/week sustainable loss.</text>
+  </g>
+
+  <text x="440" y="462" text-anchor="middle" fill="#64748B" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11" font-weight="600">Source: AfriWidget Clinical Reference · Mifflin et al. (1990) Am J Clin Nutr &amp; CDC Energy Balance Guidelines</text>
+</svg>

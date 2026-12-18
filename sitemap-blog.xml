@@ -1,21 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- AfriWidget Educational Guides & Blog (3 URLs) -->
+<!-- AfriWidget Educational Guides & Blog (5 URLs) -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://afriwidget.com/blog/</loc>
-    <lastmod>2026-12-06T12:00:00Z</lastmod>
+    <lastmod>2026-12-18T00:39:25Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <image:image>
-      <image:loc>https://afriwidget.com/assets/blog/african-university-admissions-checklist-students.jpg</image:loc>
-      <image:title>African University Admission Cut-Off Guide — WASSCE, JAMB, KCSE &amp; APS</image:title>
-      <image:caption>Three African university applicants reviewing printed WASSCE, JAMB, and KCSE admission checklists on campus</image:caption>
+      <image:loc>https://afriwidget.com/assets/blog/freelance-pricing-workspace.jpg</image:loc>
+      <image:title>How to Price Freelance Work Across Africa &amp; Abroad</image:title>
+      <image:caption>Freelancer and small business founder reviewing invoice sheets, pricing calculations, and cash-flow figures in a bright workspace</image:caption>
     </image:image>
     <image:image>
       <image:loc>https://afriwidget.com/assets/obed-avorlenu-founder.jpg</image:loc>
       <image:title>Obed Avorlenu, Founder of AfriWidget</image:title>
       <image:caption>Obed Avorlenu, Founder of AfriWidget</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/blog/health-metrics-nutrition-desk.jpg</image:loc>
+      <image:title>BMI, BMR, TDEE &amp; US Navy Body Fat Science Guide</image:title>
+      <image:caption>Athlete and wellness coach reviewing tape measurements, hydration glass, digital scale, and nutrition planner</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/blog/african-university-admissions-checklist-students.jpg</image:loc>
+      <image:title>African University Admission Cut-Off Guide — WASSCE, JAMB, KCSE &amp; APS</image:title>
+      <image:caption>Three African university applicants reviewing printed WASSCE, JAMB, and KCSE admission checklists on campus</image:caption>
     </image:image>
     <image:image>
       <image:loc>https://afriwidget.com/assets/blog/university-student-calculating-gpa-library.jpg</image:loc>
@@ -25,7 +35,7 @@
   </url>
   <url>
     <loc>https://afriwidget.com/blog/how-to-calculate-gpa-cgpa-first-class-honours/</loc>
-    <lastmod>2026-12-06T12:00:00Z</lastmod>
+    <lastmod>2026-12-18T00:39:25Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
     <image:image>
@@ -61,7 +71,7 @@
   </url>
   <url>
     <loc>https://afriwidget.com/blog/wassce-jamb-kcse-university-admission-guide/</loc>
-    <lastmod>2026-12-06T12:00:00Z</lastmod>
+    <lastmod>2026-12-18T00:39:25Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
     <image:image>
@@ -93,6 +103,58 @@
       <image:loc>https://afriwidget.com/assets/blog/campus-orientation-admitted-freshmen.jpg</image:loc>
       <image:title>University Orientation Week for Newly Admitted Freshmen</image:title>
       <image:caption>Admitted African university freshmen holding folders walking past red-brick university faculty buildings during orientation week</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://afriwidget.com/blog/bmi-bmr-tdee-body-fat-science-guide/</loc>
+    <lastmod>2026-12-17T12:00:00Z</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/obed-avorlenu-founder.jpg</image:loc>
+      <image:title>Obed Avorlenu, Founder of AfriWidget</image:title>
+      <image:caption>Obed Avorlenu, Founder of AfriWidget</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/blog/health-metrics-nutrition-desk.jpg</image:loc>
+      <image:title>Clinical Body Composition, Hydration &amp; Calorie Planning</image:title>
+      <image:caption>Athlete and wellness coach reviewing tape measurements, hydration glass, digital scale, and nutrition planner</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/blog/bmr-tdee-energy-balance-chart.svg</image:loc>
+      <image:title>Mifflin-St Jeor BMR to Daily TDEE &amp; Safe Deficit Chart</image:title>
+      <image:caption>Chart showing Mifflin-St Jeor resting BMR converted across activity multipliers into daily TDEE and safe calorie deficits</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/blog/bmi-vs-us-navy-body-fat-diagram.svg</image:loc>
+      <image:title>WHO BMI Brackets vs US Navy Body Fat Circumference Formula</image:title>
+      <image:caption>Diagram comparing World Health Organization BMI classification brackets against the US Navy waist-and-neck circumference body fat method</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://afriwidget.com/blog/freelance-hourly-rate-payment-fees-net-income-guide/</loc>
+    <lastmod>2026-12-17T12:00:00Z</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/obed-avorlenu-founder.jpg</image:loc>
+      <image:title>Obed Avorlenu, Founder of AfriWidget</image:title>
+      <image:caption>Obed Avorlenu, Founder of AfriWidget</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/blog/freelance-pricing-workspace.jpg</image:loc>
+      <image:title>Freelance Pricing, Invoice Fee &amp; Cash-Flow Workspace</image:title>
+      <image:caption>Freelancer and small business founder reviewing invoice sheets, pricing calculations, and cash-flow figures in a bright workspace</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/blog/freelance-billable-hours-fee-leakage-chart.svg</image:loc>
+      <image:title>Why Naive Freelance Hourly Rates Underprice Work by 40%</image:title>
+      <image:caption>Visual breakdown comparing naive salaried hourly division against real 1,248-hour freelance utilization and PayPal/FX fee gross-up math</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://afriwidget.com/assets/blog/margin-vs-markup-break-even-diagram.svg</image:loc>
+      <image:title>Profit Margin vs Markup and Monthly Break-Even Analysis</image:title>
+      <image:caption>Diagram illustrating the difference between 30 percent markup and 30 percent gross margin alongside the monthly break-even equation</image:caption>
     </image:image>
   </url>
 </urlset>

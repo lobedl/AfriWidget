@@ -1,7 +1,7 @@
 {
   "version": 1,
   "endpoint": "https://api.indexnow.org/IndexNow",
-  "updatedAt": "2026-12-10T12:49:14Z",
+  "updatedAt": "2026-12-10T13:00:59Z",
   "urls": {
     "https://afriwidget.com/about": {
       "relPath": "about.html",
@@ -62,9 +62,9 @@
     "https://afriwidget.com/ar/discussion/random-connect/": {
       "relPath": "ar/discussion/random-connect/index.html",
       "hash": "48f5ee312113d7fcd65b",
-      "lastSubmittedAt": null,
+      "lastSubmittedAt": "2026-12-10T13:00:59Z",
       "lastSubmittedHash": "48f5ee312113d7fcd65b",
-      "lastStatus": null
+      "lastStatus": 202
     },
     "https://afriwidget.com/atar-calculator": {
       "relPath": "atar-calculator.html",
@@ -832,9 +832,9 @@
     "https://afriwidget.com/sw/kcse-grade-calculator": {
       "relPath": "sw/kcse-grade-calculator.html",
       "hash": "524e8b4766c2e2ec38e5",
-      "lastSubmittedAt": null,
+      "lastSubmittedAt": "2026-12-10T13:00:59Z",
       "lastSubmittedHash": "524e8b4766c2e2ec38e5",
-      "lastStatus": null
+      "lastStatus": 202
     },
     "https://afriwidget.com/switzerland-grade-calculator": {
       "relPath": "switzerland-grade-calculator.html",
