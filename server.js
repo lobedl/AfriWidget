@@ -10,7 +10,9 @@ import { onRequestPost as aiInsightPost, onRequestOptions as aiInsightOptions } 
 import { onRequestGet as indexNowGet, onRequestPost as indexNowPost, onRequestOptions as indexNowOptions } from './functions/api/indexnow.js';
 import { attachDiscussionServer } from './lib/discussion-server.js';
 import { isAllowedIceConfigOrigin } from './functions/api/discussion/ice-config.js';
-import { handleCommunityRequest } from './lib/community-service.js';
+import { handleCommunityRequest, settleDueLeaderboardCycle } from './lib/community-service.js';
+import { getCommunityClusterManager } from './lib/turso-cluster.js';
+import { settleDueAuctions } from './lib/rewards-service.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -50,6 +52,7 @@ const PORT = 3000;
 const discussionCluster = attachDiscussionServer(server);
 
 app.use(compression({ threshold: 512 }));
+app.use('/api/community/admin/rewards/upload', express.json({ limit: '1mb' }));
 app.use(express.json());
 
 // Set X-Robots-Tag on non-indexable system directories, APIs, and private/temporary discussion sessions
@@ -156,6 +159,12 @@ app.all('/api/community/*', async (req, res) => {
       res.end();
       return;
     }
+    const contentType = String(response.headers.get('content-type') || '').toLowerCase();
+    if (contentType.startsWith('image/') || contentType.startsWith('application/octet-stream')) {
+      const buf = Buffer.from(await response.arrayBuffer());
+      res.send(buf);
+      return;
+    }
     const text = await response.text();
     res.send(text);
   } catch (err) {
@@ -174,6 +183,8 @@ const discussionPageRoutes = [
   { base: '/discussion/admin', dir: 'discussion/admin' },
   { base: '/community', dir: 'community' },
   { base: '/community/quizzes', dir: 'community/quizzes' },
+  { base: '/community/auctions', dir: 'community/auctions' },
+  { base: '/community/rewards', dir: 'community/rewards' },
   { base: '/community/admin', dir: 'community/admin' },
   { base: '/blog', dir: 'blog' },
   { base: '/blog/wassce-jamb-kcse-university-admission-guide', dir: 'blog/wassce-jamb-kcse-university-admission-guide' },
@@ -480,7 +491,32 @@ server.on('clientError', (err, socket) => {
   }
 });
 
+let auctionSweepInFlight = false;
+const auctionSweepTimer = setInterval(async () => {
+  if (auctionSweepInFlight) return;
+  auctionSweepInFlight = true;
+  try {
+    const cluster = getCommunityClusterManager(process.env);
+    await cluster.init();
+    const now = Date.now();
+    await settleDueAuctions(cluster, now);
+    await settleDueLeaderboardCycle(cluster, now);
+  } catch {
+    // ignore transient background sweep errors
+  } finally {
+    auctionSweepInFlight = false;
+  }
+}, 15000);
+if (typeof auctionSweepTimer.unref === 'function') {
+  auctionSweepTimer.unref();
+}
+
 function handleShutdownSignal() {
+  try {
+    clearInterval(auctionSweepTimer);
+  } catch {
+    // ignore
+  }
   try {
     discussionCluster.shutdown();
   } catch {

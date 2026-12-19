@@ -39,6 +39,7 @@
     questionBuilderList: document.getElementById('questionBuilderList'),
     addQuestionBtn: document.getElementById('addQuestionBtn'),
     quizTotalPointsDisplay: document.getElementById('quizTotalPointsDisplay'),
+    quizCreatorBonusBadge: document.getElementById('quizCreatorBonusBadge'),
     quizExpirySelect: document.getElementById('quizExpirySelect'),
     previewQuizBtn: document.getElementById('previewQuizBtn'),
     publishQuizBtn: document.getElementById('publishQuizBtn'),
@@ -54,6 +55,12 @@
     myRankText: document.getElementById('myRankText'),
     myRankPoints: document.getElementById('myRankPoints'),
     myRankQuizzes: document.getElementById('myRankQuizzes'),
+    lbCycleLabel: document.getElementById('lbCycleLabel'),
+    lbCountdownValue: document.getElementById('lbCountdownValue'),
+    lbLastWinnersCard: document.getElementById('lbLastWinnersCard'),
+    lbLastWinnersTitle: document.getElementById('lbLastWinnersTitle'),
+    lbLastWinnersSub: document.getElementById('lbLastWinnersSub'),
+    lbLastWinnersList: document.getElementById('lbLastWinnersList'),
     leaderboardBody: document.getElementById('leaderboardBody'),
     leaderboardPagination: document.getElementById('leaderboardPagination'),
     leaderboardCountText: document.getElementById('leaderboardCountText'),
@@ -73,8 +80,28 @@
     activityPublishedList: document.getElementById('activityPublishedList'),
 
     // Profile
+    profileHeroHeading: document.getElementById('profileHeroHeading'),
+    profileMemberLabel: document.getElementById('profileMemberLabel'),
+    profilePointsReservedNote: document.getElementById('profilePointsReservedNote'),
+    profStatCompleted: document.getElementById('profStatCompleted'),
+    profStatCorrect: document.getElementById('profStatCorrect'),
+    profStatContributions: document.getElementById('profStatContributions'),
+    profStatRank: document.getElementById('profStatRank'),
     profilePlayerId: document.getElementById('profilePlayerId'),
     profilePoints: document.getElementById('profilePoints'),
+    copyPlayerIdBtn: document.getElementById('copyPlayerIdBtn'),
+    copyPlayerIdBtnText: document.getElementById('copyPlayerIdBtnText'),
+    toggleEditProfileBtn: document.getElementById('toggleEditProfileBtn'),
+    avatarEditProfileBtn: document.getElementById('avatarEditProfileBtn'),
+    cancelEditProfileBtn: document.getElementById('cancelEditProfileBtn'),
+    profileEditDrawer: document.getElementById('profileEditDrawer'),
+    profAnonNotice: document.getElementById('profAnonNotice'),
+    dismissProfNoticeBtn: document.getElementById('dismissProfNoticeBtn'),
+    toggleSecurityBtn: document.getElementById('toggleSecurityBtn'),
+    profSecurityBody: document.getElementById('profSecurityBody'),
+    profileRecentActivityList: document.getElementById('profileRecentActivityList'),
+    communityBreadcrumbList: document.getElementById('communityBreadcrumbList'),
+    breadcrumbCommunityCrumb: document.getElementById('breadcrumbCommunityCrumb'),
     profileNameForm: document.getElementById('profileNameForm'),
     profileNameInput: document.getElementById('profileNameInput'),
     generateRecoveryBtn: document.getElementById('generateRecoveryBtn'),
@@ -108,6 +135,7 @@
     Hard: { min: 6, max: 10, defaultPoints: 8 }
   };
   const WRONG_ANSWER_PENALTY = 1;
+  const POINTS_PER_QUESTION_ADDED = 2;
 
   function getDifficultyPointRange(difficulty) {
     return DIFFICULTY_POINT_RANGES[difficulty] || DIFFICULTY_POINT_RANGES.Easy;
@@ -116,6 +144,7 @@
   let state = {
     view: 'home',
     identity: null, // { playerId, playerKey, displayName, totalPoints, ... }
+    myRank: null,
     lastIdentityError: '',
     categories: [],
     answeredQuizzes: {},
@@ -142,7 +171,11 @@
       totalPlayers: 0,
       hasMore: false,
       loading: false,
-      reqSeq: 0
+      reqSeq: 0,
+      cycle: null,
+      clockOffsetMs: 0,
+      timerId: null,
+      autoRefreshTriggeredForCycle: null
     }
   };
 
@@ -315,6 +348,7 @@
 
   function formatExpiryText(expiresAt) {
     if (!expiresAt) return 'Expires in 7 days';
+    if (Number(expiresAt) >= 4102444800000) return 'No expiry';
     const diffMs = Number(expiresAt) - Date.now();
     if (diffMs <= 0) return 'Expired';
     const days = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
@@ -439,13 +473,108 @@
   function updatePlayerDisplays() {
     const p = state.identity;
     if (!p) return;
+    const totalPts = Number(p.totalPoints || 0);
+    const reservedPts = Math.max(0, Number(p.reservedPoints || 0));
+    const availPts = p.availablePoints !== undefined ? Number(p.availablePoints) : Math.max(0, totalPts - reservedPts);
     if (els.barDisplayName) els.barDisplayName.textContent = p.displayName || 'Learner';
-    if (els.barTotalPoints) els.barTotalPoints.textContent = formatNumber(p.totalPoints || 0);
-    if (els.headerPointsVal) els.headerPointsVal.textContent = formatNumber(p.totalPoints || 0) + ' pts';
+    if (els.barTotalPoints) els.barTotalPoints.textContent = formatNumber(totalPts);
+    if (els.headerPointsVal) {
+      els.headerPointsVal.textContent = reservedPts > 0
+        ? `${formatNumber(availPts)} avail · ${formatNumber(reservedPts)} held`
+        : `${formatNumber(totalPts)} pts`;
+    }
     if (els.profilePlayerId) els.profilePlayerId.textContent = p.playerId || '—';
-    if (els.profilePoints) els.profilePoints.textContent = formatNumber(p.totalPoints || 0);
+    if (els.profilePoints) {
+      els.profilePoints.textContent = formatNumber(totalPts);
+    }
+    if (els.profilePointsReservedNote) {
+      if (reservedPts > 0) {
+        els.profilePointsReservedNote.textContent =
+          formatNumber(availPts) + ' available · ' + formatNumber(reservedPts) + ' held in auctions';
+        els.profilePointsReservedNote.hidden = false;
+      } else {
+        els.profilePointsReservedNote.textContent = '';
+        els.profilePointsReservedNote.hidden = true;
+      }
+    }
+    if (els.profileMemberLabel) {
+      const dName = String(p.displayName || '').trim();
+      const hasCustomName = dName && !/^Learner_/i.test(dName);
+      els.profileMemberLabel.textContent = hasCustomName ? (dName + ' · Anonymous Member') : 'Anonymous Member';
+    }
+    if (els.profStatCompleted) {
+      els.profStatCompleted.textContent = formatNumber(p.quizzesAnswered || 0);
+    }
+    if (els.profStatCorrect) {
+      els.profStatCorrect.textContent = formatNumber(p.correctAnswers || 0);
+    }
+    if (els.profStatContributions) {
+      els.profStatContributions.textContent = formatNumber(p.quizzesPublished || 0);
+    }
+    if (els.profStatRank) {
+      els.profStatRank.textContent = state.myRank ? ('#' + formatNumber(state.myRank)) : '#-';
+    }
     if (els.profileNameInput && !els.profileNameInput.matches(':focus')) {
       els.profileNameInput.value = p.displayName || '';
+    }
+  }
+
+  function updateCommunityBreadcrumb(viewName) {
+    const list = els.communityBreadcrumbList;
+    const communityCrumb = els.breadcrumbCommunityCrumb;
+    if (!list || !communityCrumb) return;
+
+    const existingSep = list.querySelector('[data-dynamic-crumb="sep"]');
+    const existingLeaf = list.querySelector('[data-dynamic-crumb="leaf"]');
+    if (existingSep) existingSep.remove();
+    if (existingLeaf) existingLeaf.remove();
+
+    const subLabelMap = {
+      profile: 'Profile',
+      leaderboard: 'Leaderboard',
+      activity: 'My Activity',
+      post: 'Post a Quiz'
+    };
+    const subLabel = subLabelMap[viewName] || '';
+
+    if (subLabel) {
+      communityCrumb.className = '';
+      const link = createEl('a', 'breadcrumb-link', 'Community');
+      link.href = '/community/';
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        navigateTo('home');
+      });
+      communityCrumb.replaceChildren(link);
+
+      const sep = createEl('li', 'breadcrumb-sep');
+      sep.setAttribute('aria-hidden', 'true');
+      sep.setAttribute('data-dynamic-crumb', 'sep');
+      const chev = svgEl('svg', { width: '12', height: '12', fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' });
+      chev.appendChild(svgEl('path', { 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-width': '2', d: 'M9 5l7 7-7 7' }));
+      sep.appendChild(chev);
+
+      const leaf = createEl('li', 'breadcrumb-current', subLabel);
+      leaf.setAttribute('data-dynamic-crumb', 'leaf');
+      list.appendChild(sep);
+      list.appendChild(leaf);
+    } else {
+      communityCrumb.className = 'breadcrumb-current';
+      communityCrumb.textContent = 'Community';
+    }
+  }
+
+  function setEditProfileDrawerOpen(open) {
+    if (!els.profileEditDrawer) return;
+    els.profileEditDrawer.hidden = !open;
+    if (els.toggleEditProfileBtn) {
+      els.toggleEditProfileBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    if (open && els.profileNameInput) {
+      setTimeout(() => {
+        els.profileNameInput.focus();
+        els.profileNameInput.select();
+      }, 30);
     }
   }
 
@@ -519,6 +648,7 @@
       sec.classList.toggle('active', sec.id === 'view-' + viewName);
     });
     setActiveNavHighlight(viewName);
+    updateCommunityBreadcrumb(viewName);
     syncUrlState(viewName, options.quizId || null);
 
     if (!options.preserveScroll) {
@@ -538,7 +668,7 @@
     } else if (viewName === 'activity') {
       await loadActivity();
     } else if (viewName === 'profile') {
-      updatePlayerDisplays();
+      await loadProfileDetails();
     }
   }
 
@@ -772,10 +902,9 @@
     if (d.player) {
       state.identity = Object.assign({}, state.identity || {}, d.player);
       saveStoredIdentity(state.identity);
-    } else {
-      // Stored identity didn't match active DB (e.g. switched to fresh Turso DB) or visitor is brand new
+    } else if (stored) {
+      // Stored identity didn't match active DB (e.g. switched to fresh DB); clear stale local credentials without creating a bot/guest row on read-only page load
       clearStoredIdentity();
-      await ensurePlayerIdentity(true);
     }
 
     updatePlayerDisplays();
@@ -787,6 +916,10 @@
     if (els.statTotalPoints) els.statTotalPoints.textContent = formatNumber(stats.totalPoints || 0);
     if (els.statActiveMembers) els.statActiveMembers.textContent = formatNumber(stats.activeMembers || 0);
     if (els.statPublishedQuizzes) els.statPublishedQuizzes.textContent = formatNumber(stats.publishedQuizzes || 0);
+
+    if (d.leaderboardCycle) {
+      startLeaderboardCountdown(d.leaderboardCycle);
+    }
 
     renderQuizList(
       els.homeQuizzesList,
@@ -811,6 +944,8 @@
     const res = await apiFetch('/quizzes?' + params.toString());
     if (reqSeq !== browseReqSeq) return;
     if (!res.ok) {
+      const errMsg = (res.data && res.data.error) || 'Failed to load quizzes from the database. Please refresh and try again.';
+      safeReplaceChildren(els.allQuizzesList, createEl('div', 'empty-state', errMsg));
       showToast('Failed to load quizzes list.', 'error');
       return;
     }
@@ -839,9 +974,15 @@
   }
 
   function updateTotalQuizPointsDisplay() {
-    if (!els.quizTotalPointsDisplay) return;
     const total = computeDraftTotalPoints();
-    els.quizTotalPointsDisplay.textContent = formatNumber(total) + (total === 1 ? ' point' : ' points');
+    if (els.quizTotalPointsDisplay) {
+      els.quizTotalPointsDisplay.textContent = formatNumber(total) + (total === 1 ? ' point' : ' points');
+    }
+    if (els.quizCreatorBonusBadge) {
+      const qCount = state.postForm.questions.length;
+      const earnPts = qCount * POINTS_PER_QUESTION_ADDED;
+      els.quizCreatorBonusBadge.textContent = 'You earn +' + formatNumber(earnPts) + ' pts';
+    }
   }
 
   function syncQuestionPointRangesForDifficulty(difficulty) {
@@ -1187,7 +1328,6 @@
     if (!els.publishedQuizContainer) return;
     safeReplaceChildren(els.publishedQuizContainer, createEl('div', 'empty-state', 'Loading quiz...'));
 
-    await ensurePlayerIdentity();
     if (navSeq !== undefined && navSeq !== activeNavSeq) return;
     const res = await apiFetch('/quizzes/' + encodeURIComponent(quizId));
     if (navSeq !== undefined && navSeq !== activeNavSeq) return;
@@ -1631,6 +1771,74 @@
   }
 
   // ==================== LEADERBOARD & ACTIVITY ====================
+  function formatCountdownParts(msRemaining) {
+    const safe = Math.max(0, Math.floor(msRemaining / 1000));
+    const days = Math.floor(safe / 86400);
+    const hours = Math.floor((safe % 86400) / 3600);
+    const mins = Math.floor((safe % 3600) / 60);
+    const secs = safe % 60;
+    const pad = (n) => (n < 10 ? '0' + n : String(n));
+    return pad(days) + 'd ' + pad(hours) + 'h ' + pad(mins) + 'm ' + pad(secs) + 's';
+  }
+
+  function tickLeaderboardCountdown() {
+    const lb = state.leaderboard;
+    if (!lb.cycle || !els.lbCountdownValue) return;
+    const serverNowEstimate = Date.now() + lb.clockOffsetMs;
+    const remaining = Number(lb.cycle.endsAt || 0) - serverNowEstimate;
+    els.lbCountdownValue.textContent = formatCountdownParts(remaining);
+    if (remaining <= 0 && lb.autoRefreshTriggeredForCycle !== lb.cycle.cycleNumber && !lb.loading) {
+      lb.autoRefreshTriggeredForCycle = lb.cycle.cycleNumber;
+      loadLeaderboard(false);
+    }
+  }
+
+  function startLeaderboardCountdown(cycle) {
+    const lb = state.leaderboard;
+    if (cycle && Number.isFinite(Number(cycle.endsAt))) {
+      lb.cycle = cycle;
+      if (Number.isFinite(Number(cycle.serverNow))) {
+        lb.clockOffsetMs = Number(cycle.serverNow) - Date.now();
+      }
+      if (els.lbCycleLabel) {
+        els.lbCycleLabel.textContent = 'Season ' + formatNumber(cycle.cycleNumber || 1) + ' · Resets Every 4 Days';
+      }
+    }
+    tickLeaderboardCountdown();
+    if (!lb.timerId) {
+      lb.timerId = setInterval(tickLeaderboardCountdown, 1000);
+    }
+  }
+
+  function renderLastCycleWinners(lastCycle) {
+    if (!els.lbLastWinnersCard || !els.lbLastWinnersList) return;
+    if (!lastCycle || !Array.isArray(lastCycle.winners) || lastCycle.winners.length === 0) {
+      els.lbLastWinnersCard.hidden = true;
+      return;
+    }
+    els.lbLastWinnersCard.hidden = false;
+    if (els.lbLastWinnersTitle) {
+      els.lbLastWinnersTitle.textContent = 'Season ' + formatNumber(lastCycle.cycleNumber) + ' Winners';
+    }
+    if (els.lbLastWinnersSub) {
+      els.lbLastWinnersSub.textContent = formatNumber(lastCycle.totalPrizePoints || 0) + ' pts awarded';
+    }
+    const frag = document.createDocumentFragment();
+    for (const w of lastCycle.winners) {
+      const chip = createEl('div', 'lb-winner-chip');
+      const left = createEl('div', 'lb-winner-left');
+      const rClass = w.rank >= 1 && w.rank <= 3 ? ' rank-' + w.rank : '';
+      left.appendChild(createEl('span', 'lb-rank-badge' + rClass, formatNumber(w.rank)));
+      const nm = createEl('span', 'lb-winner-name', w.playerName);
+      nm.title = w.playerName;
+      left.appendChild(nm);
+      chip.appendChild(left);
+      chip.appendChild(createEl('span', 'lb-winner-prize', '+' + formatNumber(w.prizePoints) + ' pts'));
+      frag.appendChild(chip);
+    }
+    safeReplaceChildren(els.lbLastWinnersList, frag);
+  }
+
   function buildLeaderboardRow(row) {
     const tr = createEl('tr', row.isMe ? 'is-me' : '');
 
@@ -1647,10 +1855,16 @@
     if (row.isMe) {
       playerWrap.appendChild(createEl('span', 'lb-you-tag', '(You)'));
     }
+    if (row.prizePreview && row.prizePreview > 0) {
+      const prizeBadge = createEl('span', 'lb-row-prize tnum', '+' + formatNumber(row.prizePreview));
+      prizeBadge.title = 'Projected prize at season reset: +' + formatNumber(row.prizePreview) + ' pts';
+      playerWrap.appendChild(prizeBadge);
+    }
     nameTd.appendChild(playerWrap);
     tr.appendChild(nameTd);
 
-    tr.appendChild(createEl('td', 'lb-col-points', formatNumber(row.totalPoints)));
+    const scoreVal = typeof row.cyclePoints === 'number' ? row.cyclePoints : row.totalPoints;
+    tr.appendChild(createEl('td', 'lb-col-points', formatNumber(scoreVal)));
     tr.appendChild(createEl('td', 'lb-col-quizzes', formatNumber(row.quizzesAnswered)));
     return tr;
   }
@@ -1706,9 +1920,18 @@
       return;
     }
 
-    const { leaders = [], myRank, totalPlayers, hasMore, player } = res.data || {};
+    const { leaders = [], myRank, totalPlayers, hasMore, player, cycle, lastCycle } = res.data || {};
+    if (cycle) {
+      startLeaderboardCountdown(cycle);
+    }
+    if (!isAppend) {
+      renderLastCycleWinners(lastCycle || null);
+    }
     if (player && state.identity) {
       state.identity.totalPoints = player.totalPoints;
+      if (typeof player.cyclePoints === 'number') {
+        state.identity.cyclePoints = player.cyclePoints;
+      }
       if (typeof player.quizzesAnswered === 'number') {
         state.identity.quizzesAnswered = player.quizzesAnswered;
       }
@@ -1719,7 +1942,10 @@
       els.myRankText.textContent = myRank ? '#' + formatNumber(myRank) : '—';
     }
     if (els.myRankPoints) {
-      els.myRankPoints.textContent = formatNumber((player && player.totalPoints) || 0) + ' pts';
+      const seasonPts = player
+        ? (typeof player.cyclePoints === 'number' ? player.cyclePoints : (player.totalPoints || 0))
+        : 0;
+      els.myRankPoints.textContent = formatNumber(seasonPts) + ' season pts';
     }
     if (els.myRankQuizzes) {
       const answeredCount = Number((player && player.quizzesAnswered) || 0);
@@ -1849,7 +2075,7 @@
     main.appendChild(createEl('div', 'act-row-title', q.title));
     const qCount = Number(q.questionCount || 0);
     const ptsReward = Number(q.pointsReward || 0);
-    const expiryText = q.isExpired ? 'Expired' : formatExpiry(q.expiresAt);
+    const expiryText = q.isExpired ? 'Expired' : formatExpiryText(q.expiresAt);
     main.appendChild(
       createEl(
         'div',
@@ -1891,6 +2117,148 @@
     return row;
   }
 
+  function createProfileActivityIcon(kind) {
+    const svg = svgEl('svg', { width: '18', height: '18', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' });
+    if (kind === 'published') {
+      svg.appendChild(svgEl('line', { x1: '12', y1: '5', x2: '12', y2: '19' }));
+      svg.appendChild(svgEl('line', { x1: '5', y1: '12', x2: '19', y2: '12' }));
+    } else if (kind === 'reward') {
+      svg.appendChild(svgEl('polygon', { points: '12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2', fill: 'currentColor', stroke: 'none' }));
+    } else {
+      svg.appendChild(svgEl('circle', { cx: '12', cy: '12', r: '9', fill: 'currentColor', stroke: 'none' }));
+      svg.appendChild(svgEl('polyline', { points: '9 12 11 14 15 10', stroke: '#FFD500', 'stroke-width': '2.4' }));
+    }
+    return svg;
+  }
+
+  function renderProfileRecentActivity(data) {
+    const container = els.profileRecentActivityList;
+    if (!container) return;
+
+    const answered = Array.isArray(data && data.answered) ? data.answered : [];
+    const published = Array.isArray(data && data.published) ? data.published : [];
+    const transactions = Array.isArray(data && data.transactions) ? data.transactions : [];
+
+    const items = [];
+    for (const a of answered) {
+      const pts = Number(a.pointsEarned || 0);
+      items.push({
+        kind: 'answered',
+        quizId: a.quizId,
+        title: 'Quiz Completed',
+        meta: [
+          formatRelativeTime(a.submittedAt),
+          (pts > 0 ? '+' : '') + formatNumber(pts) + (Math.abs(pts) === 1 ? ' point' : ' points'),
+          a.quizTitle
+        ].filter(Boolean).join(' · '),
+        timestamp: Number(a.submittedAt || 0)
+      });
+    }
+
+    for (const q of published) {
+      const qCount = Number(q.questionCount || 0);
+      const pts = qCount * POINTS_PER_QUESTION_ADDED;
+      items.push({
+        kind: 'published',
+        quizId: q.quizId,
+        title: 'Published Quiz',
+        meta: [
+          formatRelativeTime(q.createdAt),
+          '+' + formatNumber(pts) + ' points',
+          q.title
+        ].filter(Boolean).join(' · '),
+        timestamp: Number(q.createdAt || 0)
+      });
+    }
+
+    for (const tx of transactions) {
+      const type = String(tx.txType || '');
+      if (type === 'quiz_answer' || type === 'quiz_publish') continue;
+      const amt = Number(tx.amount || 0);
+      let label = 'Points Activity';
+      if (type === 'daily_calculator_reward') label = 'Daily Calculator Reward';
+      else if (type === 'leaderboard_prize') label = 'Season Prize';
+      else if (type === 'outbid_penalty') label = 'Outbid Penalty (55%)';
+      else if (type.includes('auction')) label = 'Auction Activity';
+      else if (type.includes('store') || type.includes('redeem')) label = 'Reward Redeemed';
+      else if (tx.note) label = tx.note;
+      items.push({
+        kind: 'reward',
+        href: (type.includes('auction') || type === 'outbid_penalty' || type.includes('bid_')) ? '/community/auctions/' : (type.includes('store') || type.includes('redeem') ? '/community/rewards/' : null),
+        title: label,
+        meta: [
+          formatRelativeTime(tx.createdAt),
+          (amt > 0 ? '+' : '') + formatNumber(amt) + (Math.abs(amt) === 1 ? ' point' : ' points')
+        ].join(' · '),
+        timestamp: Number(tx.createdAt || 0)
+      });
+    }
+
+    items.sort((a, b) => b.timestamp - a.timestamp);
+    const recent = items.slice(0, 5);
+
+    if (recent.length === 0) {
+      const empty = createEl('div', 'prof-recent-empty');
+      empty.appendChild(createEl('p', null, 'No recent quiz or points activity yet. Complete a quiz to earn points!'));
+      const cta = createEl('button', 'act-empty-btn', 'Browse Quizzes');
+      cta.type = 'button';
+      cta.addEventListener('click', () => navigateTo('quizzes'));
+      empty.appendChild(cta);
+      safeReplaceChildren(container, empty);
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    for (const item of recent) {
+      const row = item.href ? createEl('a', 'prof-recent-item') : createEl('button', 'prof-recent-item');
+      if (item.href) {
+        row.href = item.href;
+      } else {
+        row.type = 'button';
+        row.addEventListener('click', () => {
+          if (item.quizId) navigateTo('quiz', { quizId: item.quizId });
+          else navigateTo('activity');
+        });
+      }
+
+      const badge = createEl('span', 'prof-recent-badge');
+      badge.appendChild(createProfileActivityIcon(item.kind));
+      row.appendChild(badge);
+
+      const copy = createEl('div', 'prof-recent-copy');
+      copy.appendChild(createEl('div', 'prof-recent-item-title', item.title));
+      copy.appendChild(createEl('div', 'prof-recent-item-meta tnum', item.meta));
+      row.appendChild(copy);
+
+      frag.appendChild(row);
+    }
+    safeReplaceChildren(container, frag);
+  }
+
+  async function loadProfileDetails() {
+    updatePlayerDisplays();
+    await ensurePlayerIdentity();
+    updatePlayerDisplays();
+    const res = await apiFetch('/activity');
+    if (!res.ok) {
+      if (els.profileRecentActivityList) {
+        const empty = createEl('div', 'prof-recent-empty');
+        empty.appendChild(createEl('p', null, 'Could not load recent activity right now.'));
+        safeReplaceChildren(els.profileRecentActivityList, empty);
+      }
+      return;
+    }
+    const data = res.data || {};
+    if (data.player && state.identity) {
+      state.identity = Object.assign(state.identity, data.player);
+    }
+    if (data.myRank !== undefined) {
+      state.myRank = data.myRank ? Number(data.myRank) : null;
+    }
+    updatePlayerDisplays();
+    renderProfileRecentActivity(data);
+  }
+
   async function loadActivity() {
     await ensurePlayerIdentity();
     const res = await apiFetch('/activity');
@@ -1898,11 +2266,15 @@
       showToast('Could not load your activity history.', 'error');
       return;
     }
-    const { player, answered = [], published = [] } = res.data || {};
+    const { player, myRank, answered = [], published = [] } = res.data || {};
     if (player && state.identity) {
       state.identity = Object.assign(state.identity, player);
-      updatePlayerDisplays();
     }
+    if (myRank !== undefined) {
+      state.myRank = myRank ? Number(myRank) : null;
+    }
+    updatePlayerDisplays();
+    renderProfileRecentActivity(res.data || {});
 
     const totalPoints = Number((player && player.totalPoints) || 0);
     if (els.actTotalPoints) {
@@ -2107,7 +2479,20 @@
         syncQuestionPointRangesForDifficulty('Easy');
         renderQuestionBuilder();
 
-        showToast('Quiz published successfully!', 'success');
+        const earnedPts = Number(res.data.creationPointsAwarded || 0);
+        if (state.identity && res.data.player) {
+          state.identity.totalPoints = Number(res.data.player.totalPoints || state.identity.totalPoints || 0);
+          state.identity.cyclePoints = Number(res.data.player.cyclePoints || state.identity.cyclePoints || 0);
+          state.identity.quizzesPublished = Number(res.data.player.quizzesPublished || state.identity.quizzesPublished || 0);
+          saveStoredIdentity(state.identity);
+          updatePlayerDisplays();
+        }
+        showToast(
+          earnedPts > 0
+            ? 'Quiz published! You earned +' + formatNumber(earnedPts) + ' points (+2 per question).'
+            : 'Quiz published successfully!',
+          'success'
+        );
         navigateTo('quiz', { quizId: res.data.quiz.quizId });
       });
     }
@@ -2123,6 +2508,76 @@
       els.loadMoreLeaderboardBtn.addEventListener('click', (e) => {
         e.preventDefault();
         loadLeaderboard(true);
+      });
+    }
+
+    // Profile Edit Drawer toggle & cancel
+    if (els.toggleEditProfileBtn) {
+      els.toggleEditProfileBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const isOpen = els.profileEditDrawer ? !els.profileEditDrawer.hidden : false;
+        setEditProfileDrawerOpen(!isOpen);
+      });
+    }
+    if (els.avatarEditProfileBtn) {
+      els.avatarEditProfileBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        setEditProfileDrawerOpen(true);
+      });
+    }
+    if (els.cancelEditProfileBtn) {
+      els.cancelEditProfileBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        setEditProfileDrawerOpen(false);
+      });
+    }
+
+    // Copy Player ID button
+    if (els.copyPlayerIdBtn) {
+      els.copyPlayerIdBtn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        const pid = (state.identity && state.identity.playerId) || (els.profilePlayerId && els.profilePlayerId.textContent) || '';
+        if (!pid || pid === '—') return;
+        try {
+          await navigator.clipboard.writeText(pid);
+          if (els.copyPlayerIdBtnText) {
+            els.copyPlayerIdBtnText.textContent = 'Copied';
+            setTimeout(() => {
+              if (els.copyPlayerIdBtnText) els.copyPlayerIdBtnText.textContent = 'Copy';
+            }, 1800);
+          }
+          showToast('Player ID copied to clipboard.', 'success');
+        } catch {
+          showToast('Could not access clipboard. Select and copy your Player ID manually.', 'warn');
+        }
+      });
+    }
+
+    // Dismiss Anonymous Player Notice
+    if (els.profAnonNotice) {
+      try {
+        if (localStorage.getItem('aw_prof_notice_dismissed_v1') === '1') {
+          els.profAnonNotice.hidden = true;
+        }
+      } catch {}
+    }
+    if (els.dismissProfNoticeBtn && els.profAnonNotice) {
+      els.dismissProfNoticeBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        els.profAnonNotice.hidden = true;
+        try {
+          localStorage.setItem('aw_prof_notice_dismissed_v1', '1');
+        } catch {}
+      });
+    }
+
+    // Account Security Accordion toggle
+    if (els.toggleSecurityBtn && els.profSecurityBody) {
+      els.toggleSecurityBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const currentlyHidden = els.profSecurityBody.hidden;
+        els.profSecurityBody.hidden = !currentlyHidden;
+        els.toggleSecurityBtn.setAttribute('aria-expanded', currentlyHidden ? 'true' : 'false');
       });
     }
 
@@ -2142,6 +2597,7 @@
         state.identity = Object.assign(state.identity, res.data.player);
         saveStoredIdentity(state.identity);
         updatePlayerDisplays();
+        setEditProfileDrawerOpen(false);
         showToast('Display name updated to ' + state.identity.displayName + '.', 'success');
       });
     }
@@ -2199,6 +2655,9 @@
         updatePlayerDisplays();
         showToast('Identity restored! Welcome back, ' + state.identity.displayName + '.', 'success');
         await loadBootstrap();
+        if (state.view === 'profile') {
+          await loadProfileDetails();
+        }
       });
     }
   }
@@ -2209,8 +2668,6 @@
     bindEvents();
     renderQuestionBuilder();
 
-    await loadBootstrap();
-
     // Respect initial URL ?view=...&quiz=... or dedicated subpage
     try {
       const pageType = document.body ? document.body.getAttribute('data-community-page') : '';
@@ -2218,14 +2675,17 @@
       const view = params.get('view');
       const quizId = params.get('quiz');
       if (quizId) {
-        await navigateTo('quiz', { quizId });
+        await Promise.all([loadBootstrap(), navigateTo('quiz', { quizId })]);
       } else if (view && ['home', 'quizzes', 'post', 'leaderboard', 'activity', 'profile'].includes(view)) {
+        await loadBootstrap();
         await navigateTo(view);
       } else if (pageType === 'quizzes') {
-        await navigateTo('quizzes', { preserveScroll: true });
+        await Promise.all([loadBootstrap(), navigateTo('quizzes', { preserveScroll: true })]);
+      } else {
+        await loadBootstrap();
       }
     } catch {
-      // ignore query parsing errors
+      await loadBootstrap();
     }
 
     // Live presence heartbeat every 60s

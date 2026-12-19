@@ -41,7 +41,7 @@
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-6V491CW7H0"></script>
   <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-6V491CW7H0");</script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2239061398283474" crossorigin="anonymous"></script>
-  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"AfriWidget Community","description":"Free online quiz platform and quiz maker where students and lifelong learners publish quizzes, answer questions, earn points, and compete on a live leaderboard with zero login.","url":"https://afriwidget.com/community/","inLanguage":"en","isAccessibleForFree":true,"dateModified":"2026-12-18","applicationCategory":"EducationalApplication","applicationSubCategory":"Online Quiz Platform & Quiz Maker","operatingSystem":"All","featureList":["Free online multiple-choice quizzes across academic and general topics","Multi-question browser quiz maker with custom categories and point rewards","Live anonymous leaderboard backed by automatic Player IDs","Portable recovery codes to transfer points across devices","Zero registration, email, or login required"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"AfriWidget","url":"https://afriwidget.com","logo":"https://afriwidget.com/favicon-180.png"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://afriwidget.com/"},{"@type":"ListItem","position":2,"name":"Community","item":"https://afriwidget.com/community/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Do I need an account or email to play or create quizzes on AfriWidget Community?","acceptedAnswer":{"@type":"Answer","text":"No. AfriWidget Community requires zero registration, login, email address, or password. An anonymous Player ID is generated automatically in your browser so you can take quizzes, publish challenges, and earn leaderboard points right away."}},{"@type":"Question","name":"How do I earn points and climb the leaderboard?","acceptedAnswer":{"@type":"Answer","text":"You earn points by answering community quiz questions accurately and by publishing quizzes for other learners to solve. Your score updates automatically on the live leaderboard under your display name or default player handle."}},{"@type":"Question","name":"How does the anonymous Recovery Code work?","acceptedAnswer":{"@type":"Answer","text":"Inside the Profile tab, you can generate and copy an optional recovery code tied to your saved points and quiz activity. Clearing your browser site data without saving a recovery code may prevent restoring that anonymous profile."}},{"@type":"Question","name":"What topics can I practice or create quizzes for?","acceptedAnswer":{"@type":"Answer","text":"Learners use AfriWidget Community for Mathematics, Science, General Knowledge, Geography, History, Technology, Business, and exam revision topics linked to WASSCE, JAMB, KCSE, APS, and university courses."}}],"dateModified":"2026-12-18"}]</script>
+  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"AfriWidget Community","description":"Free online quiz platform and quiz maker where students and lifelong learners publish quizzes, answer questions, earn points, and compete on a live leaderboard with zero login.","url":"https://afriwidget.com/community/","inLanguage":"en","isAccessibleForFree":true,"dateModified":"2026-12-19","applicationCategory":"EducationalApplication","applicationSubCategory":"Online Quiz Platform & Quiz Maker","operatingSystem":"All","featureList":["Free online multiple-choice quizzes across academic and general topics","Multi-question browser quiz maker with custom categories and point rewards","Live anonymous leaderboard backed by automatic Player IDs","Portable recovery codes to transfer points across devices","Zero registration, email, or login required"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"AfriWidget","url":"https://afriwidget.com","logo":"https://afriwidget.com/favicon-180.png"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://afriwidget.com/"},{"@type":"ListItem","position":2,"name":"Community","item":"https://afriwidget.com/community/"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Do I need an account or email to play or create quizzes on AfriWidget Community?","acceptedAnswer":{"@type":"Answer","text":"No. AfriWidget Community requires zero registration, login, email address, or password. An anonymous Player ID is generated automatically in your browser so you can take quizzes, publish challenges, and earn leaderboard points right away."}},{"@type":"Question","name":"How do I earn points and climb the leaderboard?","acceptedAnswer":{"@type":"Answer","text":"You earn points by answering community quiz questions accurately and by publishing quizzes for other learners to solve. Your score updates automatically on the live leaderboard under your display name or default player handle."}},{"@type":"Question","name":"How does the anonymous Recovery Code work?","acceptedAnswer":{"@type":"Answer","text":"Inside the Profile tab, you can generate and copy an optional recovery code tied to your saved points and quiz activity. Clearing your browser site data without saving a recovery code may prevent restoring that anonymous profile."}},{"@type":"Question","name":"What topics can I practice or create quizzes for?","acceptedAnswer":{"@type":"Answer","text":"Learners use AfriWidget Community for Mathematics, Science, General Knowledge, Geography, History, Technology, Business, and exam revision topics linked to WASSCE, JAMB, KCSE, APS, and university courses."}}],"dateModified":"2026-12-19"}]</script>
   <style>
     :root {
       --aw-yellow: #FFD500;
@@ -302,18 +302,79 @@
       border-bottom: 1px solid var(--aw-border);
     }
 
+    .comm-subnav-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
     .comm-subnav-inner {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
       padding: 8px 0;
+      width: 100%;
       overflow-x: auto;
       scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      scroll-behavior: smooth;
     }
 
     .comm-subnav-inner::-webkit-scrollbar {
       display: none;
+    }
+
+    .subnav-scroll-cue {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      z-index: 3;
+      width: 46px;
+      display: flex;
+      align-items: center;
+      padding: 0;
+      border: 0;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+      background: transparent;
+    }
+
+    .subnav-scroll-cue.is-right {
+      right: 0;
+      justify-content: flex-end;
+      background: linear-gradient(to left, #FFFFFF 58%, rgba(255, 255, 255, 0));
+    }
+
+    .subnav-scroll-cue.is-left {
+      left: 0;
+      justify-content: flex-start;
+      background: linear-gradient(to right, #FFFFFF 58%, rgba(255, 255, 255, 0));
+    }
+
+    .subnav-scroll-cue.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .subnav-scroll-cue-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background: var(--aw-white);
+      border: 1px solid var(--aw-black);
+      color: var(--aw-black);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(17, 17, 17, 0.14);
+    }
+
+    .subnav-scroll-cue-badge svg {
+      width: 16px;
+      height: 16px;
     }
 
     .subnav-tab {
@@ -2484,6 +2545,224 @@
       font-size: 14px;
     }
 
+    .lb-cycle-card {
+      background: var(--aw-white);
+      border: 1.5px solid #111111;
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .lb-cycle-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .lb-cycle-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .lb-cycle-eyebrow {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #111111;
+    }
+
+    .lb-cycle-note {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--aw-muted);
+      line-height: 1.4;
+    }
+
+    .lb-countdown-box {
+      background: #111111;
+      color: #FFD500;
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .lb-countdown-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #E5E7EB;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .lb-countdown-value {
+      font-size: 16px;
+      font-weight: 800;
+      color: #FFD500;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .lb-prize-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--aw-border);
+    }
+
+    @media (min-width: 520px) {
+      .lb-prize-strip {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .lb-prize-item {
+      background: #F8FAFC;
+      border: 1px solid var(--aw-border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .lb-prize-item.is-first {
+      background: #FFF9DB;
+      border-color: #EAB308;
+    }
+
+    .lb-prize-place {
+      font-weight: 700;
+      color: #111111;
+      white-space: nowrap;
+    }
+
+    .lb-prize-amt {
+      font-weight: 800;
+      color: #111111;
+      white-space: nowrap;
+    }
+
+    .lb-row-prize {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #FFF9DB;
+      border: 1px solid #EAB308;
+      color: #111111;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.25;
+      flex-shrink: 0;
+    }
+
+    .lb-last-winners-card {
+      background: var(--aw-white);
+      border: 1px solid var(--aw-border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .lb-last-winners-card[hidden] {
+      display: none;
+    }
+
+    .lb-last-winners-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .lb-last-winners-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #111111;
+    }
+
+    .lb-last-winners-sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--aw-muted);
+    }
+
+    .lb-winners-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    @media (min-width: 520px) {
+      .lb-winners-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .lb-winner-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border: 1px solid var(--aw-border);
+      border-radius: 8px;
+      background: #FAFAFA;
+      font-size: 12px;
+    }
+
+    .lb-winner-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .lb-winner-name {
+      font-weight: 700;
+      color: #111111;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .lb-winner-prize {
+      font-weight: 800;
+      color: #111111;
+      background: #FFD500;
+      border-radius: 6px;
+      padding: 2px 7px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .quiz-creator-bonus-note {
+      font-size: 12px;
+      font-weight: 700;
+      color: #111111;
+      background: #FFF9DB;
+      border: 1px solid #EAB308;
+      border-radius: 6px;
+      padding: 4px 8px;
+      white-space: nowrap;
+    }
+
     .lb-invite-card {
       background: var(--aw-white);
       border: 1px solid var(--aw-border);
@@ -2611,150 +2890,634 @@
     }
 
     /* ==================== PROFILE REDESIGN ==================== */
-    .prof-shell {
+    .prof-page {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .prof-card {
       background: var(--aw-white);
       border: 1px solid var(--aw-border);
-      border-radius: 10px;
-      padding: 20px 16px;
+      border-radius: 16px;
+      padding: 16px;
     }
 
-    .prof-header {
+    .prof-hero-row {
       display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      margin-bottom: 16px;
+      align-items: center;
+      gap: 14px;
     }
 
-    .prof-header-icon {
-      width: 32px;
-      height: 32px;
+    .prof-avatar-wrap {
+      position: relative;
+      width: 74px;
+      height: 74px;
+      flex-shrink: 0;
+    }
+
+    .prof-avatar-circle {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 3px solid var(--aw-yellow);
+      background: #F8FAFC;
+      color: var(--aw-navy);
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+
+    .prof-avatar-edit-btn {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--aw-yellow);
       color: var(--aw-navy);
-      flex-shrink: 0;
-      margin-top: 2px;
+      border: 2px solid var(--aw-white);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(17, 17, 17, 0.14);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .prof-avatar-edit-btn::after {
+      content: "";
+      position: absolute;
+      inset: -9px;
+    }
+
+    .prof-avatar-edit-btn:hover {
+      background: var(--aw-yellow-hover);
+      transform: scale(1.06);
+    }
+
+    .prof-hero-body {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .prof-hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .prof-title {
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 800;
       color: var(--aw-navy);
       line-height: 1.2;
       letter-spacing: -0.02em;
     }
 
+    .prof-edit-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--aw-border);
+      background: #F8FAFC;
+      color: var(--aw-navy);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .prof-edit-btn:hover {
+      background: var(--aw-surface-muted);
+      border-color: var(--aw-border-strong);
+    }
+
+    .prof-member-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: var(--aw-surface-muted);
+      color: #334155;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      max-width: 100%;
+    }
+
+    .prof-member-tag span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     .prof-subtitle {
       font-size: 13.5px;
-      color: var(--aw-subtle);
-      margin-top: 3px;
-      line-height: 1.4;
+      color: var(--aw-muted);
+      margin-top: 6px;
+      line-height: 1.45;
     }
 
-    .prof-accent-bar {
-      width: 36px;
-      height: 3px;
+    .prof-edit-drawer {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--aw-border);
+    }
+
+    .prof-edit-drawer[hidden] {
+      display: none;
+    }
+
+    /* Points Hero Banner */
+    .prof-points-hero {
       background: var(--aw-yellow);
-      border-radius: 2px;
-      margin-top: 8px;
-    }
-
-    .prof-notice {
-      background: #FEF9E3;
-      border: 1px solid #FDE047;
-      border-radius: 8px;
-      padding: 13px 14px;
+      border-radius: 16px;
+      padding: 14px 16px;
       display: flex;
-      align-items: flex-start;
+      align-items: center;
+      justify-content: space-between;
       gap: 12px;
-      margin-bottom: 16px;
+      flex-wrap: wrap;
     }
 
-    .prof-notice-icon {
-      width: 24px;
-      height: 24px;
-      color: #855806;
-      flex-shrink: 0;
-      margin-top: 1px;
-    }
-
-    .prof-notice-title {
-      font-size: 14px;
-      font-weight: 800;
-      color: var(--aw-navy);
-      margin-bottom: 3px;
-    }
-
-    .prof-notice-body {
-      font-size: 13px;
-      line-height: 1.5;
-      color: #334155;
-    }
-
-    .prof-stats-bar {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      border: 1px solid var(--aw-border);
-      border-radius: 8px;
-      background: var(--aw-white);
-      margin-bottom: 20px;
-    }
-
-    .prof-stat-cell {
+    .prof-points-left {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 12px;
       min-width: 0;
     }
 
-    .prof-stat-cell + .prof-stat-cell {
+    .prof-points-trophy {
+      color: var(--aw-navy);
+      flex-shrink: 0;
+    }
+
+    .prof-points-value-wrap {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .prof-points-main {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .prof-points-num {
+      font-size: 30px;
+      font-weight: 900;
+      color: var(--aw-navy);
+      line-height: 1;
+      letter-spacing: -0.025em;
+    }
+
+    .prof-points-unit {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--aw-navy);
+      line-height: 1.1;
+    }
+
+    .prof-points-reserved {
+      margin-top: 3px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .prof-points-reserved[hidden] {
+      display: none;
+    }
+
+    .prof-points-divider {
+      width: 1px;
+      height: 36px;
+      background: rgba(17, 17, 17, 0.16);
+      flex-shrink: 0;
+      display: none;
+    }
+
+    .prof-redeem-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: 9999px;
+      background: var(--aw-navy);
+      color: var(--aw-white);
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .prof-redeem-btn:hover {
+      background: #27272A;
+    }
+
+    .prof-redeem-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* 4-Stat KPI Strip */
+    .prof-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .prof-kpi-cell {
+      padding: 14px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      text-align: center;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .prof-kpi-cell + .prof-kpi-cell {
       border-left: 1px solid var(--aw-border);
     }
 
-    .prof-stat-icon {
+    .prof-kpi-icon {
       width: 22px;
       height: 22px;
+      color: var(--aw-navy);
       display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 2px;
+    }
+
+    .prof-kpi-val {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--aw-navy);
+      line-height: 1.15;
+    }
+
+    .prof-kpi-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--aw-muted);
+      line-height: 1.25;
+      overflow-wrap: break-word;
+    }
+
+    @media (max-width: 349px) {
+      .prof-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .prof-kpi-cell:nth-child(3) {
+        border-left: none;
+      }
+      .prof-kpi-cell:nth-child(n + 3) {
+        border-top: 1px solid var(--aw-border);
+      }
+    }
+
+    /* Desktop 2-column content area */
+    .prof-columns {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .prof-col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    /* Player ID Card */
+    .prof-id-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .prof-id-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .prof-id-icon {
+      width: 28px;
+      height: 28px;
+      color: var(--aw-navy);
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
 
-    .prof-stat-icon.is-navy {
-      color: var(--aw-navy);
-    }
-
-    .prof-stat-icon.is-yellow {
-      color: #EAB308;
-    }
-
-    .prof-stat-meta {
+    .prof-id-meta {
       min-width: 0;
     }
 
-    .prof-stat-label {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--aw-subtle);
-      line-height: 1.3;
-    }
-
-    .prof-stat-val {
-      font-size: 14.5px;
-      font-weight: 800;
+    .prof-id-label {
+      font-size: 14px;
+      font-weight: 700;
       color: var(--aw-navy);
-      line-height: 1.3;
-      margin-top: 1px;
+      line-height: 1.25;
     }
 
     .prof-id-val {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 12.5px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--aw-muted);
+      line-height: 1.35;
       overflow-wrap: anywhere;
       word-break: break-word;
+      margin-top: 2px;
     }
 
+    .prof-copy-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 6px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--aw-border);
+      background: #F8FAFC;
+      color: var(--aw-navy);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .prof-copy-btn:hover {
+      background: var(--aw-surface-muted);
+      border-color: var(--aw-border-strong);
+    }
+
+    /* Anonymous Account Banner */
+    .prof-anon-notice {
+      background: var(--aw-yellow-soft);
+      border: 1px solid #FDE68A;
+      border-radius: 14px;
+      padding: 13px 14px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .prof-anon-notice[hidden] {
+      display: none;
+    }
+
+    .prof-anon-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .prof-anon-icon {
+      color: var(--aw-navy);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .prof-anon-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--aw-navy);
+      line-height: 1.3;
+    }
+
+    .prof-anon-body {
+      font-size: 13px;
+      color: #334155;
+      line-height: 1.45;
+      margin-top: 2px;
+    }
+
+    .prof-notice-close {
+      width: 36px;
+      height: 36px;
+      margin: -4px -6px -4px 0;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--aw-navy);
+      flex-shrink: 0;
+      transition: background 0.15s ease;
+    }
+
+    .prof-notice-close:hover {
+      background: rgba(17, 17, 17, 0.07);
+    }
+
+    /* Account Security Accordion */
+    .prof-security-card {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .prof-security-trigger {
+      width: 100%;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      background: var(--aw-white);
+      transition: background 0.15s ease;
+    }
+
+    .prof-security-trigger:hover {
+      background: #FAFAFA;
+    }
+
+    .prof-security-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .prof-security-icon {
+      color: var(--aw-navy);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .prof-security-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--aw-navy);
+      line-height: 1.25;
+    }
+
+    .prof-security-sub {
+      font-size: 13px;
+      color: var(--aw-muted);
+      line-height: 1.45;
+      margin-top: 3px;
+    }
+
+    .prof-security-chevron {
+      color: var(--aw-navy);
+      flex-shrink: 0;
+      transition: transform 0.2s ease;
+    }
+
+    .prof-security-trigger[aria-expanded="true"] .prof-security-chevron {
+      transform: rotate(180deg);
+    }
+
+    .prof-security-body {
+      padding: 16px;
+      border-top: 1px solid var(--aw-border);
+      background: var(--aw-white);
+    }
+
+    .prof-security-body[hidden] {
+      display: none;
+    }
+
+    /* Recent Activity Card */
+    .prof-recent-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .prof-recent-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .prof-recent-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--aw-navy);
+      line-height: 1.25;
+    }
+
+    .prof-view-all-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 36px;
+      padding: 4px 6px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--aw-navy);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .prof-view-all-btn:hover {
+      text-decoration: underline;
+    }
+
+    .prof-recent-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .prof-recent-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 4px;
+      border-radius: 10px;
+      text-align: left;
+      width: 100%;
+      transition: background 0.14s ease;
+    }
+
+    .prof-recent-item + .prof-recent-item {
+      border-top: 1px solid var(--aw-surface-muted);
+    }
+
+    button.prof-recent-item:hover,
+    a.prof-recent-item:hover {
+      background: #F8FAFC;
+    }
+
+    .prof-recent-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--aw-yellow);
+      color: var(--aw-navy);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .prof-recent-copy {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .prof-recent-item-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--aw-navy);
+      line-height: 1.3;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .prof-recent-item-meta {
+      font-size: 12.5px;
+      color: var(--aw-muted);
+      line-height: 1.35;
+      margin-top: 2px;
+    }
+
+    .prof-recent-empty {
+      padding: 18px 8px 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      color: var(--aw-muted);
+      font-size: 13.5px;
+    }
+
+    /* Inner Profile Form Elements */
     .prof-section {
       padding: 2px 0;
     }
@@ -2774,14 +3537,14 @@
     }
 
     .prof-section-title {
-      font-size: 15.5px;
+      font-size: 15px;
       font-weight: 800;
       color: var(--aw-navy);
       line-height: 1.3;
     }
 
     .prof-section-desc {
-      font-size: 13.5px;
+      font-size: 13px;
       color: var(--aw-muted);
       line-height: 1.5;
       margin-bottom: 12px;
@@ -2790,7 +3553,7 @@
     .prof-divider {
       border: none;
       border-top: 1px solid var(--aw-border);
-      margin: 20px 0;
+      margin: 18px 0;
     }
 
     .prof-form-stack {
@@ -2804,7 +3567,7 @@
       min-height: 44px;
       padding: 10px 13px;
       border: 1px solid var(--aw-border-strong);
-      border-radius: 8px;
+      border-radius: 10px;
       background: #F8FAFC;
       font-size: 15px;
       color: var(--aw-navy);
@@ -2830,7 +3593,7 @@
       width: 100%;
       min-height: 44px;
       padding: 10px 18px;
-      border-radius: 8px;
+      border-radius: 10px;
       background: var(--aw-yellow);
       color: var(--aw-navy);
       font-size: 14px;
@@ -2851,7 +3614,7 @@
       width: 100%;
       min-height: 44px;
       padding: 10px 18px;
-      border-radius: 8px;
+      border-radius: 10px;
       border: 1px solid var(--aw-border-strong);
       background: var(--aw-white);
       color: var(--aw-navy);
@@ -2875,17 +3638,57 @@
       margin-bottom: 12px;
     }
 
+    @media (min-width: 420px) {
+      .prof-points-divider {
+        display: block;
+      }
+    }
+
     @media (min-width: 600px) {
-      .prof-shell {
-        padding: 26px 28px;
+      .prof-card {
+        padding: 20px 22px;
+      }
+
+      .prof-security-card {
+        padding: 0;
+      }
+
+      .prof-security-trigger,
+      .prof-security-body {
+        padding: 18px 22px;
+      }
+
+      .prof-avatar-wrap {
+        width: 82px;
+        height: 82px;
       }
 
       .prof-title {
         font-size: 24px;
       }
 
-      .prof-stat-cell {
-        padding: 14px 18px;
+      .prof-points-hero {
+        padding: 18px 24px;
+      }
+
+      .prof-points-num {
+        font-size: 36px;
+      }
+
+      .prof-points-unit {
+        font-size: 19px;
+      }
+
+      .prof-kpi-cell {
+        padding: 18px 14px;
+      }
+
+      .prof-kpi-val {
+        font-size: 22px;
+      }
+
+      .prof-kpi-label {
+        font-size: 12.5px;
       }
 
       .prof-id-val {
@@ -2906,6 +3709,22 @@
       .prof-btn-outline {
         width: auto;
         flex-shrink: 0;
+      }
+    }
+
+    @media (min-width: 860px) {
+      .prof-page {
+        gap: 14px;
+      }
+
+      .prof-columns {
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+        gap: 14px;
+        align-items: start;
+      }
+
+      .prof-col-stack {
+        gap: 14px;
       }
     }
 
@@ -3319,9 +4138,9 @@
       background: var(--aw-white);
       border-top: 1px solid var(--aw-border);
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
-      gap: 4px;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+      gap: 2px;
       min-height: 64px;
       height: calc(64px + env(safe-area-inset-bottom, 0px));
     }
@@ -3339,10 +4158,12 @@
       justify-content: center;
       gap: 2px;
       border-radius: 10px;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
       color: var(--aw-black);
       min-height: 44px;
+      padding: 4px 2px;
+      white-space: nowrap;
     }
 
     .mobile-tab-btn svg {
@@ -3807,7 +4628,7 @@
     <div class="container">
       <div class="breadcrumb-bar-inner">
         <nav aria-label="Breadcrumb">
-          <ol class="breadcrumb">
+          <ol class="breadcrumb" id="communityBreadcrumbList">
             <li>
               <a href="/" class="breadcrumb-link">
                 <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -3821,7 +4642,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
               </svg>
             </li>
-            <li class="breadcrumb-current">Community</li>
+            <li id="breadcrumbCommunityCrumb" class="breadcrumb-current">Community</li>
           </ol>
         </nav>
       </div>
@@ -3864,7 +4685,13 @@
   <!-- SECONDARY NAVIGATION TABS -->
   <nav class="comm-subnav" aria-label="Community sections">
     <div class="comm-container">
-      <div class="comm-subnav-inner">
+      <div class="comm-subnav-wrap">
+        <button type="button" class="subnav-scroll-cue is-left" data-subnav-dir="-1" aria-label="Scroll menu left" tabindex="-1">
+          <span class="subnav-scroll-cue-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </span>
+        </button>
+        <div class="comm-subnav-inner" id="commSubnavTrack">
         <button type="button" class="subnav-tab active" data-nav="home">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
           <span>Home</span>
@@ -3885,9 +4712,25 @@
           <span>My Activity</span>
         </button>
         <span class="subnav-divider" aria-hidden="true"></span>
+        <a href="/community/auctions/" class="subnav-tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 12.5-8 8a2.12 2.12 0 1 1-3-3l8-8"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/></svg>
+          <span>Auctions</span>
+        </a>
+        <span class="subnav-divider" aria-hidden="true"></span>
+        <a href="/community/rewards/" class="subnav-tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/></svg>
+          <span>Rewards</span>
+        </a>
+        <span class="subnav-divider" aria-hidden="true"></span>
         <button type="button" class="subnav-tab" data-nav="profile">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
           <span>Profile</span>
+        </button>
+        </div>
+        <button type="button" class="subnav-scroll-cue is-right" data-subnav-dir="1" aria-label="Scroll menu right for more options">
+          <span class="subnav-scroll-cue-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </span>
         </button>
       </div>
     </div>
@@ -4179,7 +5022,7 @@
             </div>
             <div>
               <div class="create-callout-title">Create a Quiz Challenge</div>
-              <div class="create-callout-sub">Test others and earn points for your quiz.</div>
+              <div class="create-callout-sub">Earn <strong>+2 points for every question</strong> you add, plus bonus points as learners solve it.</div>
             </div>
           </div>
 
@@ -4220,9 +5063,10 @@
           </div>
 
           <div class="points-expiry-row">
-            <div class="inline-config-field">
+            <div class="inline-config-field" style="flex-wrap:wrap;gap:8px;">
               <span class="form-label" style="margin:0">Total Quiz Points</span>
               <span id="quizTotalPointsDisplay" class="quiz-total-points-badge tnum">2 points</span>
+              <span id="quizCreatorBonusBadge" class="quiz-creator-bonus-note tnum">You earn +2 pts</span>
             </div>
 
             <div class="inline-config-field">
@@ -4297,6 +5141,37 @@
             </button>
           </div>
 
+          <div id="lbCycleCard" class="lb-cycle-card" aria-label="4-day leaderboard reset timer and prizes">
+            <div class="lb-cycle-top">
+              <div class="lb-cycle-copy">
+                <div id="lbCycleLabel" class="lb-cycle-eyebrow">Season 1 · Resets Every 4 Days</div>
+                <div class="lb-cycle-note">Season scores reset every 4 days with bonus prizes paid to your wallet. Your spendable points stay safe for Auctions &amp; Rewards.</div>
+              </div>
+              <div class="lb-countdown-box tnum" role="timer" aria-live="off">
+                <span class="lb-countdown-label">Resets in</span>
+                <span id="lbCountdownValue" class="lb-countdown-value">04d 00h 00m 00s</span>
+              </div>
+            </div>
+            <div class="lb-prize-strip tnum" aria-label="Season prize payouts">
+              <div class="lb-prize-item is-first">
+                <span class="lb-prize-place">1st Place</span>
+                <span class="lb-prize-amt">+200 pts</span>
+              </div>
+              <div class="lb-prize-item">
+                <span class="lb-prize-place">2nd Place</span>
+                <span class="lb-prize-amt">+100 pts</span>
+              </div>
+              <div class="lb-prize-item">
+                <span class="lb-prize-place">3rd Place</span>
+                <span class="lb-prize-amt">+50 pts</span>
+              </div>
+              <div class="lb-prize-item">
+                <span class="lb-prize-place">4th–15th</span>
+                <span class="lb-prize-amt">+5 pts</span>
+              </div>
+            </div>
+          </div>
+
           <div class="lb-table-card">
             <div class="lb-table-wrap">
               <table class="lb-table">
@@ -4304,7 +5179,10 @@
                   <tr>
                     <th class="lb-col-rank" scope="col">Rank</th>
                     <th class="lb-col-player" scope="col">Player</th>
-                    <th class="lb-col-points" scope="col">Points</th>
+                    <th class="lb-col-points" scope="col">
+                      <span class="lb-th-full">Season Pts</span>
+                      <span class="lb-th-short" aria-hidden="true">Season</span>
+                    </th>
                     <th class="lb-col-quizzes" scope="col">
                       <span class="lb-th-full">Quizzes Answered</span>
                       <span class="lb-th-short" aria-hidden="true">Quizzes</span>
@@ -4318,6 +5196,14 @@
               <span id="leaderboardCountText" class="lb-count-text tnum"></span>
               <button type="button" id="loadMoreLeaderboardBtn" class="lb-load-more-btn" hidden>Load More</button>
             </div>
+          </div>
+
+          <div id="lbLastWinnersCard" class="lb-last-winners-card" hidden>
+            <div class="lb-last-winners-head">
+              <div id="lbLastWinnersTitle" class="lb-last-winners-title">Last Season Winners</div>
+              <div id="lbLastWinnersSub" class="lb-last-winners-sub tnum"></div>
+            </div>
+            <div id="lbLastWinnersList" class="lb-winners-grid tnum"></div>
           </div>
 
           <div class="lb-invite-card">
@@ -4396,103 +5282,261 @@
 
       <!-- ==================== VIEW 7: PROFILE & ANONYMOUS RECOVERY ==================== -->
       <section id="view-profile" class="view-section" aria-label="Anonymous Profile and Recovery">
-        <div class="prof-shell">
-          <div class="prof-header">
-            <div class="prof-header-icon" aria-hidden="true">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.42 0-8 2.24-8 5v1.5c0 .55.45 1 1 1h14c.55 0 1-.45 1-1V19c0-2.76-3.58-5-8-5z"/></svg>
+        <div class="prof-page">
+          <!-- 1. Profile Header Card -->
+          <div class="prof-card">
+            <div class="prof-hero-row">
+              <div class="prof-avatar-wrap">
+                <div class="prof-avatar-circle" aria-hidden="true">
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.42 0-8 2.24-8 5v1.25c0 .41.34.75.75.75h14.5c.41 0 .75-.34.75-.75V19c0-2.76-3.58-5-8-5z"/>
+                  </svg>
+                </div>
+                <button type="button" id="avatarEditProfileBtn" class="prof-avatar-edit-btn" aria-label="Edit display name" title="Edit display name">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 20h9"/>
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="prof-hero-body">
+                <div class="prof-hero-top">
+                  <h2 id="profileHeroHeading" class="prof-title">Your Profile</h2>
+                  <button type="button" id="toggleEditProfileBtn" class="prof-edit-btn" aria-expanded="false" aria-controls="profileEditDrawer">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 20h9"/>
+                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
+                    </svg>
+                    <span>Edit Profile</span>
+                  </button>
+                </div>
+                <div class="prof-member-tag">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-3.87 0-7 1.96-7 4.4V20h14v-1.6c0-2.44-3.13-4.4-7-4.4z"/>
+                  </svg>
+                  <span id="profileMemberLabel">Anonymous Member</span>
+                </div>
+                <p class="prof-subtitle">Join the community, learn, quiz and earn points!</p>
+              </div>
             </div>
-            <div>
-              <h2 class="prof-title">Your Profile</h2>
-              <p class="prof-subtitle">Manage your account and keep your progress safe.</p>
-              <div class="prof-accent-bar" aria-hidden="true"></div>
+
+            <div id="profileEditDrawer" class="prof-edit-drawer" hidden>
+              <div class="prof-section">
+                <div class="prof-section-head">
+                  <svg class="prof-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+                  <label id="profDisplayNameTitle" for="profileNameInput" class="prof-section-title">Display Name</label>
+                </div>
+                <form id="profileNameForm" class="prof-form-stack">
+                  <input type="text" id="profileNameInput" class="prof-input" placeholder="Choose a display name (2-24 chars)" minlength="2" maxlength="24" required />
+                  <button type="submit" class="prof-btn-primary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                    <span>Save Display Name</span>
+                  </button>
+                  <button type="button" id="cancelEditProfileBtn" class="prof-btn-outline">Cancel</button>
+                </form>
+              </div>
             </div>
           </div>
 
-          <div class="prof-notice" role="note">
-            <div class="prof-notice-icon" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm0 14.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm1-4h-2V7h2v5.5z"/></svg>
+          <!-- 2. Points Hero Banner -->
+          <div class="prof-points-hero">
+            <div class="prof-points-left">
+              <svg class="prof-points-trophy" width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/>
+              </svg>
+              <div class="prof-points-value-wrap">
+                <div class="prof-points-main">
+                  <span id="profilePoints" class="prof-points-num tnum">0</span>
+                  <span class="prof-points-unit">Points</span>
+                </div>
+                <div id="profilePointsReservedNote" class="prof-points-reserved tnum" hidden></div>
+              </div>
             </div>
-            <div>
-              <div class="prof-notice-title">Anonymous Player Account</div>
-              <p class="prof-notice-body">
-                No registration or password is required to play. Your anonymous Player ID is stored in this browser's local storage while your points, submissions, and quizzes are saved securely in AfriWidget's database. Clearing browser data without saving a Recovery Code may cause you to lose access to this identity and its points on this device.
-              </p>
+            <span class="prof-points-divider" aria-hidden="true"></span>
+            <a href="/community/rewards/" class="prof-redeem-btn">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 12v10H4V12"/>
+                <path d="M2 7h20v5H2z"/>
+                <path d="M12 22V7"/>
+                <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/>
+                <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>
+              </svg>
+              <span>Redeem Rewards</span>
+            </a>
+          </div>
+
+          <!-- 3. 4-Column Stats Summary Card -->
+          <div class="prof-card prof-kpi-grid" aria-label="Profile statistics">
+            <div class="prof-kpi-cell">
+              <span class="prof-kpi-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm-1.5 14-3.5-3.5 1.41-1.41L10.5 14.17l4.59-4.59L16.5 11l-6 6z"/>
+                </svg>
+              </span>
+              <span id="profStatCompleted" class="prof-kpi-val tnum">0</span>
+              <span class="prof-kpi-label">Quizzes Completed</span>
+            </div>
+            <div class="prof-kpi-cell">
+              <span class="prof-kpi-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.5 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7z"/>
+                </svg>
+              </span>
+              <span id="profStatCorrect" class="prof-kpi-val tnum">0</span>
+              <span class="prof-kpi-label">Correct Answers</span>
+            </div>
+            <div class="prof-kpi-cell">
+              <span class="prof-kpi-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/>
+                </svg>
+              </span>
+              <span id="profStatContributions" class="prof-kpi-val tnum">0</span>
+              <span class="prof-kpi-label">Quiz Contributions</span>
+            </div>
+            <div class="prof-kpi-cell">
+              <span class="prof-kpi-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="4" y="12" width="4" height="8" rx="1"/>
+                  <rect x="10" y="5" width="4" height="15" rx="1"/>
+                  <rect x="16" y="9" width="4" height="11" rx="1"/>
+                </svg>
+              </span>
+              <span id="profStatRank" class="prof-kpi-val tnum">#-</span>
+              <span class="prof-kpi-label">Leaderboard Position</span>
             </div>
           </div>
 
-          <div class="prof-stats-bar">
-            <div class="prof-stat-cell">
-              <div class="prof-stat-icon is-navy" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
+          <!-- 4. Responsive Two-Column Details Area -->
+          <div class="prof-columns">
+            <div class="prof-col-stack">
+              <!-- Player ID Card -->
+              <div class="prof-card prof-id-card">
+                <div class="prof-id-left">
+                  <span class="prof-id-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM9 8c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm5 9H4v-.75C4 14.58 6.33 13.75 9 13.75s5 .83 5 2.5V17zm6-2h-5v-2h5v2zm0-4h-5V9h5v2z"/>
+                    </svg>
+                  </span>
+                  <div class="prof-id-meta">
+                    <div class="prof-id-label">Player ID</div>
+                    <div id="profilePlayerId" class="prof-id-val tnum">—</div>
+                  </div>
+                </div>
+                <button type="button" id="copyPlayerIdBtn" class="prof-copy-btn">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                  </svg>
+                  <span id="copyPlayerIdBtnText">Copy</span>
+                </button>
               </div>
-              <div class="prof-stat-meta">
-                <div class="prof-stat-label">Player ID</div>
-                <div id="profilePlayerId" class="prof-stat-val prof-id-val tnum">—</div>
+
+              <!-- Anonymous Player Notice -->
+              <div id="profAnonNotice" class="prof-anon-notice" role="note">
+                <div class="prof-anon-left">
+                  <span class="prof-anon-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
+                    </svg>
+                  </span>
+                  <div>
+                    <div class="prof-anon-title">Anonymous Player Account</div>
+                    <p class="prof-anon-body">No registration or password is required to play.</p>
+                  </div>
+                </div>
+                <button type="button" id="dismissProfNoticeBtn" class="prof-notice-close" aria-label="Dismiss anonymous account notice">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Account Security Accordion Card -->
+              <div class="prof-card prof-security-card">
+                <button type="button" id="toggleSecurityBtn" class="prof-security-trigger" aria-expanded="false" aria-controls="profSecurityBody">
+                  <span class="prof-security-left">
+                    <span class="prof-security-icon" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.25 13.42L7.3 12l1.41-1.41 2.04 2.04 4.54-4.54L16.7 9.5l-5.95 5.92z"/>
+                      </svg>
+                    </span>
+                    <span>
+                      <span class="prof-security-title" style="display:block;">Account Security</span>
+                      <span class="prof-security-sub" style="display:block;">Generate a recovery code and restore your identity if you switch devices.</span>
+                    </span>
+                  </span>
+                  <svg class="prof-security-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"/>
+                  </svg>
+                </button>
+
+                <div id="profSecurityBody" class="prof-security-body" hidden>
+                  <section class="prof-section" aria-labelledby="profRecoveryTitle">
+                    <div class="prof-section-head">
+                      <svg class="prof-section-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.25 13.42L7.3 12l1.41-1.41 2.04 2.04 4.54-4.54L16.7 9.5l-5.95 5.92z"/></svg>
+                      <h3 id="profRecoveryTitle" class="prof-section-title">Cross-Device Recovery Code</h3>
+                    </div>
+                    <p class="prof-section-desc">
+                      Generate a one-time Recovery Code and save it somewhere safe so you can restore your identity and points on any phone or computer without an account.
+                    </p>
+                    <div id="recoveryCodeContainer" class="prof-recovery-panel" style="display:none;">
+                      <div id="recoveryCodeValue" class="recovery-code-box"></div>
+                      <button type="button" id="copyRecoveryBtn" class="btn-ghost-sm">Copy Recovery Code</button>
+                    </div>
+                    <button type="button" id="generateRecoveryBtn" class="prof-btn-outline">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                      <span>Generate Recovery Code</span>
+                    </button>
+                  </section>
+
+                  <hr class="prof-divider" />
+
+                  <section class="prof-section" aria-labelledby="profRestoreTitle">
+                    <div class="prof-section-head">
+                      <svg class="prof-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                      <h3 id="profRestoreTitle" class="prof-section-title">Recover an Existing Identity</h3>
+                    </div>
+                    <p class="prof-section-desc">
+                      Already have a Recovery Code from another browser or device? Enter it below to restore your profile, points, and quiz history here.
+                    </p>
+                    <form id="recoverIdentityForm" class="prof-form-stack">
+                      <input type="text" id="recoverCodeInput" class="prof-input prof-input-mono" placeholder="AFRI-XXXX-XXXX-XXXX" required aria-label="Recovery Code" />
+                      <button type="submit" class="prof-btn-primary">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                        <span>Restore Identity</span>
+                      </button>
+                    </form>
+                  </section>
+                </div>
               </div>
             </div>
-            <div class="prof-stat-cell">
-              <div class="prof-stat-icon is-yellow" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+
+            <!-- Right Column: Recent Activity Card -->
+            <div class="prof-card prof-recent-card">
+              <div class="prof-recent-head">
+                <div class="prof-recent-title-wrap">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                    <path d="M3 3v5h5"/>
+                    <path d="M12 7v5l4 2"/>
+                  </svg>
+                  <h3 class="prof-recent-title">Recent Activity</h3>
+                </div>
+                <button type="button" class="prof-view-all-btn" data-nav="activity">
+                  <span>View All</span>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="5" y1="12" x2="19" y2="12"/>
+                    <polyline points="12 5 19 12 12 19"/>
+                  </svg>
+                </button>
               </div>
-              <div class="prof-stat-meta">
-                <div class="prof-stat-label">Total Points</div>
-                <div class="prof-stat-val tnum"><span id="profilePoints">0</span> pts</div>
+              <div id="profileRecentActivityList" class="prof-recent-list">
+                <div class="prof-recent-empty">Loading recent activity...</div>
               </div>
             </div>
           </div>
-
-          <section class="prof-section" aria-labelledby="profDisplayNameTitle">
-            <div class="prof-section-head">
-              <svg class="prof-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
-              <label id="profDisplayNameTitle" for="profileNameInput" class="prof-section-title">Display Name</label>
-            </div>
-            <form id="profileNameForm" class="prof-form-stack">
-              <input type="text" id="profileNameInput" class="prof-input" placeholder="Choose a display name (2-24 chars)" minlength="2" maxlength="24" required />
-              <button type="submit" class="prof-btn-primary">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                <span>Save Display Name</span>
-              </button>
-            </form>
-          </section>
-
-          <hr class="prof-divider" />
-
-          <section class="prof-section" aria-labelledby="profRecoveryTitle">
-            <div class="prof-section-head">
-              <svg class="prof-section-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.25 13.42L7.3 12l1.41-1.41 2.04 2.04 4.54-4.54L16.7 9.5l-5.95 5.92z"/></svg>
-              <h2 id="profRecoveryTitle" class="prof-section-title">Cross-Device Recovery Code</h2>
-            </div>
-            <p class="prof-section-desc">
-              Generate a one-time Recovery Code and save it somewhere safe so you can restore your identity and points on any phone or computer without an account.
-            </p>
-            <div id="recoveryCodeContainer" class="prof-recovery-panel" style="display:none;">
-              <div id="recoveryCodeValue" class="recovery-code-box"></div>
-              <button type="button" id="copyRecoveryBtn" class="btn-ghost-sm">Copy Recovery Code</button>
-            </div>
-            <button type="button" id="generateRecoveryBtn" class="prof-btn-outline">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-              <span>Generate Recovery Code</span>
-            </button>
-          </section>
-
-          <hr class="prof-divider" />
-
-          <section class="prof-section" aria-labelledby="profRestoreTitle">
-            <div class="prof-section-head">
-              <svg class="prof-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-              <h2 id="profRestoreTitle" class="prof-section-title">Recover an Existing Identity</h2>
-            </div>
-            <p class="prof-section-desc">
-              Already have a Recovery Code from another browser or device? Enter it below to restore your profile, points, and quiz history here.
-            </p>
-            <form id="recoverIdentityForm" class="prof-form-stack">
-              <input type="text" id="recoverCodeInput" class="prof-input prof-input-mono" placeholder="AFRI-XXXX-XXXX-XXXX" required aria-label="Recovery Code" />
-              <button type="submit" class="prof-btn-primary">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-                <span>Restore Identity</span>
-              </button>
-            </form>
-          </section>
         </div>
       </section>
     </div>
@@ -4578,6 +5622,10 @@
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0011 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 003.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
       <span>Quizzes</span>
     </a>
+    <a href="/community/rewards/" class="mobile-tab-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+      <span>Redeem</span>
+    </a>
     <button type="button" class="mobile-tab-btn" data-nav="leaderboard">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="12" width="4" height="8" rx="1"/><rect x="10" y="5" width="4" height="15" rx="1"/><rect x="16" y="9" width="4" height="11" rx="1"/></svg>
       <span>Leaderboard</span>
@@ -4598,9 +5646,31 @@
           mobileBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         });
       }
+      var track = document.getElementById('commSubnavTrack');
+      var cues = document.querySelectorAll('.subnav-scroll-cue');
+      if (track && cues.length) {
+        function updateCues() {
+          var max = Math.max(0, track.scrollWidth - track.clientWidth);
+          var leftCue = document.querySelector('.subnav-scroll-cue.is-left');
+          var rightCue = document.querySelector('.subnav-scroll-cue.is-right');
+          if (leftCue) leftCue.classList.toggle('visible', max > 4 && track.scrollLeft > 4);
+          if (rightCue) rightCue.classList.toggle('visible', max > 4 && track.scrollLeft < max - 4);
+        }
+        cues.forEach(function (cue) {
+          cue.addEventListener('click', function () {
+            var dir = Number(cue.getAttribute('data-subnav-dir') || 1);
+            track.scrollBy({ left: dir * 180, behavior: 'smooth' });
+          });
+        });
+        track.addEventListener('scroll', updateCues, { passive: true });
+        window.addEventListener('resize', updateCues);
+        window.addEventListener('load', updateCues);
+        setTimeout(updateCues, 120);
+        updateCues();
+      }
     })();
   </script>
-  <script src="/community/community.js"></script>
+  <script src="/community/community.js?v=20261219gsc1"></script>
   <script src="/favorites.js?v=2" defer></script>
 </body>
 </html>

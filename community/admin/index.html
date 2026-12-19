@@ -1026,6 +1026,80 @@ ul,ol{list-style:none}
   border-top:1px solid var(--aw-border);
   margin-top:0.5rem;
 }
+
+/* Rewards & Auctions Admin Styles */
+.rw-thumb{
+  width:72px;
+  height:54px;
+  border-radius:var(--aw-radius-sm);
+  border:1px solid var(--aw-border);
+  background:var(--aw-surface-muted);
+  object-fit:cover;
+  flex-shrink:0;
+  display:block;
+}
+.rw-thumb-placeholder{
+  width:72px;
+  height:54px;
+  border-radius:var(--aw-radius-sm);
+  border:1px dashed var(--aw-border-strong);
+  background:var(--aw-surface-muted);
+  color:var(--aw-subtle);
+  font-size:0.6875rem;
+  font-weight:700;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  text-transform:uppercase;
+  flex-shrink:0;
+}
+.rw-row-inner{
+  display:flex;
+  gap:0.875rem;
+  align-items:flex-start;
+  flex:1;
+  min-width:0;
+}
+.rw-upload-box{
+  display:flex;
+  align-items:center;
+  gap:0.75rem;
+  flex-wrap:wrap;
+  padding:0.65rem;
+  border:1px dashed var(--aw-border-strong);
+  border-radius:var(--aw-radius-sm);
+  background:#FAFBFC;
+}
+.rw-upload-preview{
+  width:96px;
+  height:64px;
+  border-radius:6px;
+  border:1px solid var(--aw-border);
+  background:var(--aw-surface);
+  object-fit:cover;
+  display:none;
+}
+.rw-form-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:0.85rem;
+}
+.rw-form-full{grid-column:1 / -1}
+@media (max-width:640px){
+  .rw-form-grid{grid-template-columns:1fr}
+  .rw-form-full{grid-column:auto}
+}
+.rw-bid-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:0.75rem;
+  padding:0.6rem 0.75rem;
+  border:1px solid var(--aw-border);
+  border-radius:6px;
+  background:#FFFFFF;
+  font-size:0.8125rem;
+}
 </style>
 </head>
 <body>
@@ -1124,6 +1198,19 @@ ul,ol{list-style:none}
       </button>
 
       <div class="sidebar-divider" role="separator"></div>
+      <div class="nav-section-label">Rewards &amp; Auctions</div>
+
+      <button type="button" class="sidebar-item" data-nav-view="auctions">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 12.5-8 8a2.12 2.12 0 1 1-3-3l8-8"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/></svg>
+        <span>Auctions</span>
+      </button>
+
+      <button type="button" class="sidebar-item" data-nav-view="store">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <span>Rewards Store</span>
+      </button>
+
+      <div class="sidebar-divider" role="separator"></div>
       <div class="nav-section-label">Database &amp; Links</div>
 
       <button type="button" class="sidebar-item" data-nav-view="shards">
@@ -1134,6 +1221,18 @@ ul,ol{list-style:none}
       <a href="/community/" class="sidebar-item">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m12 8 4 4-4 4"/><path d="M8 12h8"/></svg>
         <span>Public Community</span>
+        <svg class="sidebar-item-ext-hint" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+      </a>
+
+      <a href="/community/auctions/" class="sidebar-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg>
+        <span>Public Auctions</span>
+        <svg class="sidebar-item-ext-hint" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+      </a>
+
+      <a href="/community/rewards/" class="sidebar-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+        <span>Public Rewards Store</span>
         <svg class="sidebar-item-ext-hint" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
       </a>
 
@@ -1344,9 +1443,10 @@ ul,ol{list-style:none}
               <div class="field">
                 <label for="genExpirySelect">Quiz Expiry</label>
                 <select id="genExpirySelect">
+                  <option value="0" selected>Never expires (Recommended)</option>
                   <option value="1">1 day</option>
                   <option value="3">3 days</option>
-                  <option value="7" selected>7 days (Recommended)</option>
+                  <option value="7">7 days</option>
                   <option value="14">14 days</option>
                   <option value="30">30 days</option>
                 </select>
@@ -1533,7 +1633,9 @@ ul,ol{list-style:none}
                 <tr>
                   <th>Display Name</th>
                   <th>Player ID</th>
-                  <th class="num">Points</th>
+                  <th class="num">Total Pts</th>
+                  <th class="num">Reserved</th>
+                  <th class="num">Available</th>
                   <th class="num">Answered</th>
                   <th class="num">Published</th>
                   <th>Home Shard</th>
@@ -1545,6 +1647,100 @@ ul,ol{list-style:none}
             </table>
           </div>
           <div id="playersEmptyState" class="empty-state" style="display:none;margin-top:0.75rem">No community users match your filter.</div>
+        </section>
+      </div>
+
+      <!-- ==================== VIEW 4B: AUCTIONS ==================== -->
+      <div id="view-auctions" class="view-panel section-stack">
+        <section class="kpi-grid" aria-label="Auction statistics">
+          <div class="kpi-card accent-yellow">
+            <div id="aucKpiActive" class="kpi-value tnum">0</div>
+            <div class="kpi-label">Active Auctions</div>
+            <div id="aucKpiScheduled" class="kpi-sub tnum">0 upcoming &middot; 0 drafts</div>
+          </div>
+          <div class="kpi-card accent-navy">
+            <div id="aucKpiReserved" class="kpi-value tnum">0</div>
+            <div class="kpi-label">Points Reserved</div>
+            <div class="kpi-sub">Held in active bids</div>
+          </div>
+          <div class="kpi-card accent-green">
+            <div id="aucKpiEnded" class="kpi-value tnum">0</div>
+            <div class="kpi-label">Completed</div>
+            <div id="aucKpiCancelled" class="kpi-sub tnum">0 cancelled</div>
+          </div>
+          <div class="kpi-card accent-navy">
+            <div id="aucKpiPendingDel" class="kpi-value tnum">0</div>
+            <div class="kpi-label">Pending Deliveries</div>
+            <div class="kpi-sub">Awaiting fulfillment</div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Gift Card Auctions</h2>
+              <span id="auctionsCountBadge" class="status-chip status-neutral tnum">0 total</span>
+            </div>
+            <div class="filter-controls">
+              <a href="/community/auctions/" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Open Public Page</a>
+              <button id="auctionsRefreshBtn" type="button" class="btn btn-outline btn-sm">Refresh</button>
+              <button id="openCreateAuctionBtn" type="button" class="btn btn-yellow btn-sm">+ Create Auction</button>
+            </div>
+          </div>
+
+          <div class="filter-toolbar">
+            <div class="segmented-group" role="group" aria-label="Filter auctions by status">
+              <button type="button" class="seg-btn active" data-auc-filter="all">All</button>
+              <button type="button" class="seg-btn" data-auc-filter="active">Active</button>
+              <button type="button" class="seg-btn" data-auc-filter="scheduled">Upcoming</button>
+              <button type="button" class="seg-btn" data-auc-filter="draft">Drafts</button>
+              <button type="button" class="seg-btn" data-auc-filter="paused">Paused</button>
+              <button type="button" class="seg-btn" data-auc-filter="ended">Ended</button>
+              <button type="button" class="seg-btn" data-auc-filter="cancelled">Cancelled</button>
+            </div>
+          </div>
+
+          <div id="adminAuctionsList" class="mod-list"></div>
+        </section>
+      </div>
+
+      <!-- ==================== VIEW 4C: REWARDS STORE ==================== -->
+      <div id="view-store" class="view-panel section-stack">
+        <section class="kpi-grid" aria-label="Rewards store statistics">
+          <div class="kpi-card accent-yellow">
+            <div id="storeKpiActive" class="kpi-value tnum">0</div>
+            <div class="kpi-label">Active Items</div>
+            <div id="storeKpiTotal" class="kpi-sub tnum">0 total listed</div>
+          </div>
+          <div class="kpi-card accent-navy">
+            <div id="storeKpiPendingDel" class="kpi-value tnum">0</div>
+            <div class="kpi-label">Pending Redemptions</div>
+            <div class="kpi-sub">Awaiting delivery</div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Rewards Store Management</h2>
+              <span id="storeCountBadge" class="status-chip status-neutral tnum">0 items</span>
+            </div>
+            <div class="filter-controls">
+              <a href="/community/rewards/" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Open Store Page</a>
+              <button id="storeRefreshBtn" type="button" class="btn btn-outline btn-sm">Refresh</button>
+              <button id="openCreateStoreItemBtn" type="button" class="btn btn-yellow btn-sm">+ Add Reward Item</button>
+            </div>
+          </div>
+
+          <div class="filter-toolbar">
+            <div class="segmented-group" role="group" aria-label="Store management section">
+              <button type="button" class="seg-btn active" data-store-tab="items">Store Items</button>
+              <button type="button" class="seg-btn" data-store-tab="redemptions">Redemptions</button>
+            </div>
+          </div>
+
+          <div id="adminStoreItemsList" class="mod-list"></div>
+          <div id="adminStoreRedemptionsList" class="mod-list" style="display:none"></div>
         </section>
       </div>
 
@@ -1588,6 +1784,7 @@ ul,ol{list-style:none}
     </div>
     <div id="quizModalBody" class="section-stack"></div>
     <div class="modal-actions">
+      <button id="quizModalRestoreBtn" type="button" class="btn btn-primary" style="display:none">Restore Quiz (No Expiry)</button>
       <button id="quizModalDeleteBtn" type="button" class="btn btn-danger">Delete Quiz</button>
       <button id="closeQuizModalFooterBtn" type="button" class="btn btn-outline">Close</button>
     </div>
@@ -1645,6 +1842,173 @@ ul,ol{list-style:none}
       <button id="cancelConfirmBtn" type="button" class="btn btn-outline">Cancel</button>
       <button id="acceptConfirmBtn" type="button" class="btn btn-danger">Confirm</button>
     </div>
+  </div>
+</div>
+
+<!-- ==================== AUCTION CREATE/EDIT MODAL ==================== -->
+<div id="auctionModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="auctionModalTitle">
+  <div class="modal-dialog wide">
+    <div class="modal-header">
+      <h2 id="auctionModalTitle" class="modal-title">Create Gift Card Auction</h2>
+      <button id="closeAuctionModalBtn" type="button" class="modal-close" aria-label="Close auction dialog">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <form id="auctionForm">
+      <div class="rw-form-grid">
+        <div class="field rw-form-full">
+          <label for="aucTitleInput">Gift Card / Reward Name</label>
+          <input id="aucTitleInput" type="text" maxlength="100" required placeholder="e.g. Amazon Gift Card" />
+        </div>
+        <div class="field">
+          <label for="aucValueInput">Monetary Value</label>
+          <input id="aucValueInput" type="text" maxlength="40" required placeholder="e.g. $25 or NGN 20,000" />
+        </div>
+        <div class="field">
+          <label for="aucStartingBidInput">Starting Bid (points)</label>
+          <input id="aucStartingBidInput" type="number" min="1" max="10000000" required value="50" />
+        </div>
+        <div class="field">
+          <label for="aucMinIncInput">Minimum Bid Increment (points)</label>
+          <input id="aucMinIncInput" type="number" min="1" max="1000000" required value="5" />
+        </div>
+        <div class="field">
+          <label for="aucStartsAtInput">Start Time (local)</label>
+          <input id="aucStartsAtInput" type="datetime-local" required />
+        </div>
+        <div class="field">
+          <label for="aucEndsAtInput">End Time (local)</label>
+          <input id="aucEndsAtInput" type="datetime-local" required />
+        </div>
+        <div class="field">
+          <label for="aucSnipeWindowInput">Anti-Snipe Trigger Window (seconds)</label>
+          <input id="aucSnipeWindowInput" type="number" min="0" max="3600" value="120" required />
+          <div class="field-hint">Extends closing time if a valid bid arrives inside this final window (0 disables).</div>
+        </div>
+        <div class="field">
+          <label for="aucSnipeExtendInput">Anti-Snipe Extension (seconds)</label>
+          <input id="aucSnipeExtendInput" type="number" min="0" max="3600" value="120" required />
+        </div>
+        <div class="field rw-form-full">
+          <label for="aucImageFileInput">Gift Card Image / Template (PNG, JPEG, or WebP, max 512 KB)</label>
+          <div class="rw-upload-box">
+            <img id="aucImagePreview" class="rw-upload-preview" alt="Gift card preview" />
+            <input id="aucImageFileInput" type="file" accept="image/png,image/jpeg,image/webp" />
+            <button id="aucClearImageBtn" type="button" class="btn btn-outline btn-sm">Clear</button>
+          </div>
+          <input id="aucImageUrlInput" type="text" maxlength="500" placeholder="Or paste an HTTPS image URL / uploaded asset path" style="margin-top:0.5rem" />
+        </div>
+        <div class="field rw-form-full">
+          <label for="aucDescInput">Description &amp; Terms</label>
+          <textarea id="aucDescInput" maxlength="1200" placeholder="Describe delivery region, validity, and redemption instructions."></textarea>
+        </div>
+      </div>
+      <div id="auctionFormFeedback" class="feedback-banner error" role="alert"></div>
+      <div class="modal-actions">
+        <button id="cancelAuctionModalBtn" type="button" class="btn btn-outline">Cancel</button>
+        <button id="saveAuctionDraftBtn" type="submit" class="btn btn-outline">Save Draft</button>
+        <button id="saveAuctionPublishBtn" type="button" class="btn btn-yellow">Publish Live</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ==================== AUCTION BIDS INSPECTOR MODAL ==================== -->
+<div id="auctionBidsModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="auctionBidsModalTitle">
+  <div class="modal-dialog wide">
+    <div class="modal-header">
+      <h2 id="auctionBidsModalTitle" class="modal-title">Auction Bids &amp; Reservations</h2>
+      <button id="closeAuctionBidsModalBtn" type="button" class="modal-close" aria-label="Close bids dialog">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div id="auctionBidsModalBody" class="section-stack"></div>
+    <div class="modal-actions">
+      <button id="closeAuctionBidsFooterBtn" type="button" class="btn btn-outline">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== STORE ITEM CREATE/EDIT MODAL ==================== -->
+<div id="storeItemModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="storeItemModalTitle">
+  <div class="modal-dialog wide">
+    <div class="modal-header">
+      <h2 id="storeItemModalTitle" class="modal-title">Add Store Reward</h2>
+      <button id="closeStoreItemModalBtn" type="button" class="modal-close" aria-label="Close store item dialog">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <form id="storeItemForm">
+      <div class="rw-form-grid">
+        <div class="field rw-form-full">
+          <label for="stiTitleInput">Reward Title</label>
+          <input id="stiTitleInput" type="text" maxlength="100" required placeholder="e.g. Google Play Gift Card" />
+        </div>
+        <div class="field">
+          <label for="stiValueInput">Monetary Value</label>
+          <input id="stiValueInput" type="text" maxlength="40" required placeholder="e.g. $10 or NGN 5,000" />
+        </div>
+        <div class="field">
+          <label for="stiPriceInput">Fixed Point Price</label>
+          <input id="stiPriceInput" type="number" min="1" max="10000000" required value="100" />
+        </div>
+        <div class="field">
+          <label for="stiStockInput">Stock Quantity (blank = unlimited)</label>
+          <input id="stiStockInput" type="number" min="0" max="1000000" placeholder="Unlimited" />
+        </div>
+        <div class="field">
+          <label for="stiStatusSelect">Status</label>
+          <select id="stiStatusSelect">
+            <option value="active">Active (Visible in Store)</option>
+            <option value="draft">Draft</option>
+            <option value="paused">Paused</option>
+            <option value="archived">Archived</option>
+          </select>
+        </div>
+        <div class="field rw-form-full">
+          <label for="stiImageFileInput">Reward Image (PNG, JPEG, or WebP, max 512 KB)</label>
+          <div class="rw-upload-box">
+            <img id="stiImagePreview" class="rw-upload-preview" alt="Reward preview" />
+            <input id="stiImageFileInput" type="file" accept="image/png,image/jpeg,image/webp" />
+            <button id="stiClearImageBtn" type="button" class="btn btn-outline btn-sm">Clear</button>
+          </div>
+          <input id="stiImageUrlInput" type="text" maxlength="500" placeholder="Or paste an HTTPS image URL / uploaded asset path" style="margin-top:0.5rem" />
+        </div>
+        <div class="field rw-form-full">
+          <label for="stiDescInput">Description &amp; Terms</label>
+          <textarea id="stiDescInput" maxlength="1200" placeholder="Explain how this reward is fulfilled."></textarea>
+        </div>
+      </div>
+      <div id="storeItemFormFeedback" class="feedback-banner error" role="alert"></div>
+      <div class="modal-actions">
+        <button id="cancelStoreItemModalBtn" type="button" class="btn btn-outline">Cancel</button>
+        <button id="saveStoreItemBtn" type="submit" class="btn btn-yellow">Save Reward</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ==================== MARK DELIVERED MODAL ==================== -->
+<div id="deliverModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="deliverModalTitle">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h2 id="deliverModalTitle" class="modal-title">Mark Reward Delivered</h2>
+      <button id="closeDeliverModalBtn" type="button" class="modal-close" aria-label="Close delivery dialog">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <form id="deliverForm">
+      <p id="deliverModalSummary" style="font-size:0.875rem;color:var(--aw-subtle);margin-bottom:0.85rem;line-height:1.5"></p>
+      <div class="field">
+        <label for="deliverNoteInput">Private Delivery Note / Voucher Code (visible only to recipient)</label>
+        <textarea id="deliverNoteInput" maxlength="1000" placeholder="Enter gift card code, redemption link, or delivery confirmation note."></textarea>
+      </div>
+      <div id="deliverFormFeedback" class="feedback-banner error" role="alert"></div>
+      <div class="modal-actions">
+        <button id="cancelDeliverModalBtn" type="button" class="btn btn-outline">Cancel</button>
+        <button id="submitDeliverBtn" type="submit" class="btn btn-yellow">Mark as Delivered</button>
+      </div>
+    </form>
   </div>
 </div>
 

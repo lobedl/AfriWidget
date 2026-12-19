@@ -2824,6 +2824,16 @@
       attempt.completed = true;
       gaActiveAttempt = null;
       trackGaEvent('calculation_completed');
+      try {
+        const meta = getGaToolMeta();
+        window.dispatchEvent(new CustomEvent('afriwidget:calculation_completed', {
+          detail: {
+            toolSlug: meta.tool_slug || page,
+            toolName: meta.tool_name,
+            toolCategory: meta.tool_category
+          }
+        }));
+      } catch {}
       return;
     }
 
@@ -2928,6 +2938,15 @@
     injectDonationCard();
     trackGaToolOpen();
     initGa4CalculateTracking();
+    if (isGaToolPage() && !document.getElementById('awCalcRewardsScript')) {
+      try {
+        const rewardsScript = document.createElement('script');
+        rewardsScript.id = 'awCalcRewardsScript';
+        rewardsScript.src = '/calculator-rewards.js?v=1';
+        rewardsScript.defer = true;
+        (document.head || document.body || document.documentElement).appendChild(rewardsScript);
+      } catch {}
+    }
     restoreInputs();
 
     // Re-verify donation card on calculate button click or calculation submission

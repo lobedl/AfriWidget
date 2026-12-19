@@ -62,7 +62,19 @@
       mobileTitle: 'Users & Points',
       headingMain: 'Users & ',
       headingAccent: 'Leaderboard',
-      subtitle: 'Inspect registered anonymous learners, reset points, or remove abusive accounts.'
+      subtitle: 'Inspect registered anonymous learners, total/reserved/available points, or remove abusive accounts.'
+    },
+    auctions: {
+      mobileTitle: 'Auctions',
+      headingMain: 'Gift Card ',
+      headingAccent: 'Auctions',
+      subtitle: 'Create, publish, pause, close, cancel, and fulfill point-based gift card auctions.'
+    },
+    store: {
+      mobileTitle: 'Rewards Store',
+      headingMain: 'Rewards ',
+      headingAccent: 'Store',
+      subtitle: 'List fixed-price rewards and manage direct point redemptions and deliveries.'
     },
     shards: {
       mobileTitle: 'Turso Shards',
@@ -186,6 +198,7 @@
     quizModalBackdrop: document.getElementById('quizModalBackdrop'),
     quizModalTitle: document.getElementById('quizModalTitle'),
     quizModalBody: document.getElementById('quizModalBody'),
+    quizModalRestoreBtn: document.getElementById('quizModalRestoreBtn'),
     quizModalDeleteBtn: document.getElementById('quizModalDeleteBtn'),
     closeQuizModalBtn: document.getElementById('closeQuizModalBtn'),
     closeQuizModalFooterBtn: document.getElementById('closeQuizModalFooterBtn'),
@@ -360,6 +373,10 @@
       await loadComments();
     } else if (currentView === 'players') {
       await loadPlayers();
+    } else if (currentView === 'auctions') {
+      await loadAdminAuctions();
+    } else if (currentView === 'store') {
+      await loadAdminStore();
     } else if (currentView === 'shards') {
       await loadShards(probeShards);
     }
@@ -378,7 +395,13 @@
 
     const titleRow = el('div', 'mod-title-row');
     titleRow.appendChild(el('span', 'mod-title', quiz.title));
-    titleRow.appendChild(makeChip(quiz.expired ? 'Expired' : 'Active', quiz.expired ? 'degraded' : 'online'));
+    if (quiz.expired) {
+      titleRow.appendChild(makeChip('Expired', 'degraded'));
+    } else if (quiz.neverExpires) {
+      titleRow.appendChild(makeChip('Active · No Expiry', 'online'));
+    } else {
+      titleRow.appendChild(makeChip('Active', 'online'));
+    }
     titleRow.appendChild(el('span', 'status-chip status-neutral', quiz.category));
     if (!compact) {
       titleRow.appendChild(el('span', 'status-chip status-yellow', quiz.difficulty + ' · ' + quiz.pointsReward + ' pts'));
@@ -406,6 +429,13 @@
     inspectBtn.type = 'button';
     inspectBtn.addEventListener('click', () => openQuizInspector(quiz.quizId));
     actions.appendChild(inspectBtn);
+
+    if (quiz.expired) {
+      const restoreBtn = el('button', 'btn btn-primary btn-sm', 'Restore');
+      restoreBtn.type = 'button';
+      restoreBtn.addEventListener('click', () => restoreQuiz(quiz));
+      actions.appendChild(restoreBtn);
+    }
 
     const delBtn = el('button', 'btn btn-danger-outline btn-sm', 'Delete');
     delBtn.type = 'button';
@@ -591,7 +621,9 @@
 
       tr.appendChild(el('td', 'mono', p.playerId));
       tr.appendChild(el('td', 'num', String(p.totalPoints || 0)));
-      tr.appendChild(el('td', 'num', `${p.quizzesAnswered || 0} (${p.correctAnswers || 0} ✓)`));
+      tr.appendChild(el('td', 'num', String(p.reservedPoints || 0)));
+      tr.appendChild(el('td', 'num', String(p.availablePoints !== undefined ? p.availablePoints : Math.max(0, (p.totalPoints || 0) - (p.reservedPoints || 0)))));
+      tr.appendChild(el('td', 'num', `${p.quizzesAnswered || 0} (${p.correctAnswers || 0})`));
       tr.appendChild(el('td', 'num', String(p.quizzesPublished || 0)));
       tr.appendChild(el('td', 'mono', p.homeShardId || '—'));
       tr.appendChild(el('td', '', formatRelative(p.lastSeenAt)));
@@ -600,7 +632,10 @@
       const wrap = el('div', 'mod-actions');
       const resetBtn = el('button', 'btn btn-outline btn-sm', 'Reset Pts');
       resetBtn.type = 'button';
-      resetBtn.disabled = Number(p.totalPoints || 0) === 0 && Number(p.correctAnswers || 0) === 0;
+      resetBtn.disabled = (Number(p.totalPoints || 0) === 0 && Number(p.correctAnswers || 0) === 0) || Number(p.reservedPoints || 0) > 0;
+      if (Number(p.reservedPoints || 0) > 0) {
+        resetBtn.title = 'Cannot reset while points are reserved in active auctions.';
+      }
       resetBtn.addEventListener('click', () => confirmResetPlayer(p));
       wrap.appendChild(resetBtn);
 
@@ -747,7 +782,32 @@
       els.quizModalBody.appendChild(cSection);
     }
 
+    if (els.quizModalRestoreBtn) {
+      if (q.expired) {
+        els.quizModalRestoreBtn.style.display = 'inline-flex';
+        els.quizModalRestoreBtn.onclick = async () => {
+          await restoreQuiz(q);
+          closeQuizInspector();
+        };
+      } else {
+        els.quizModalRestoreBtn.style.display = 'none';
+        els.quizModalRestoreBtn.onclick = null;
+      }
+    }
     els.quizModalDeleteBtn.onclick = () => confirmDeleteQuiz(q);
+  }
+
+  async function restoreQuiz(quiz) {
+    const res = await apiFetch('/api/community/admin/quizzes/' + encodeURIComponent(quiz.quizId) + '/restore', {
+      method: 'POST',
+      body: { expiryDays: 0 }
+    });
+    if (!res.ok) {
+      showToast(res.data.error || 'Could not restore quiz.', true);
+      return;
+    }
+    showToast('Restored "' + quiz.title + '" with no expiry.');
+    await Promise.all([loadQuizzes(), loadOverview()]);
   }
 
   function closeQuizInspector() {
@@ -1133,7 +1193,8 @@
     const range = getPointRange(difficulty);
     let questionCount = Math.floor(Number(els.genQuestionCountInput.value || 5));
     let pointsPerQuestion = Math.floor(Number(els.genPointsPerQuestionInput.value || range.defaultPoints));
-    const expiryDays = Number(els.genExpirySelect.value || 7);
+    const rawExpiryVal = els.genExpirySelect.value;
+    const expiryDays = rawExpiryVal === '' ? 0 : Number(rawExpiryVal);
     const topic = String(els.genTopicInput.value || '').trim();
 
     if (!Number.isInteger(questionCount) || questionCount < 1 || questionCount > 20) {
@@ -1200,7 +1261,7 @@
           description,
           category: generatedDraft.category,
           difficulty: generatedDraft.difficulty,
-          expiryDays: Number(els.genExpirySelect.value || generatedDraft.expiryDays || 7),
+          expiryDays: els.genExpirySelect.value === '' ? (generatedDraft.expiryDays ?? 0) : Number(els.genExpirySelect.value),
           creatorName,
           questions: generatedDraft.questions
         }
@@ -1468,6 +1529,718 @@
     els.loginPassword.value = '';
     checkStatus();
   });
+
+  // ==================== REWARDS & AUCTIONS ADMIN ====================
+  let auctionFilter = 'all';
+  let storeTab = 'items';
+  let cachedAuctions = [];
+  let cachedStoreItems = [];
+  let cachedRedemptions = [];
+  let editingAuctionId = '';
+  let editingStoreItemId = '';
+  let deliverTarget = null; // { type: 'auction'|'redemption', id, label }
+
+  const rwEls = {
+    aucKpiActive: document.getElementById('aucKpiActive'),
+    aucKpiScheduled: document.getElementById('aucKpiScheduled'),
+    aucKpiReserved: document.getElementById('aucKpiReserved'),
+    aucKpiEnded: document.getElementById('aucKpiEnded'),
+    aucKpiCancelled: document.getElementById('aucKpiCancelled'),
+    aucKpiPendingDel: document.getElementById('aucKpiPendingDel'),
+    auctionsCountBadge: document.getElementById('auctionsCountBadge'),
+    auctionsRefreshBtn: document.getElementById('auctionsRefreshBtn'),
+    openCreateAuctionBtn: document.getElementById('openCreateAuctionBtn'),
+    adminAuctionsList: document.getElementById('adminAuctionsList'),
+
+    storeKpiActive: document.getElementById('storeKpiActive'),
+    storeKpiTotal: document.getElementById('storeKpiTotal'),
+    storeKpiPendingDel: document.getElementById('storeKpiPendingDel'),
+    storeCountBadge: document.getElementById('storeCountBadge'),
+    storeRefreshBtn: document.getElementById('storeRefreshBtn'),
+    openCreateStoreItemBtn: document.getElementById('openCreateStoreItemBtn'),
+    adminStoreItemsList: document.getElementById('adminStoreItemsList'),
+    adminStoreRedemptionsList: document.getElementById('adminStoreRedemptionsList'),
+
+    auctionModalBackdrop: document.getElementById('auctionModalBackdrop'),
+    auctionModalTitle: document.getElementById('auctionModalTitle'),
+    closeAuctionModalBtn: document.getElementById('closeAuctionModalBtn'),
+    cancelAuctionModalBtn: document.getElementById('cancelAuctionModalBtn'),
+    auctionForm: document.getElementById('auctionForm'),
+    aucTitleInput: document.getElementById('aucTitleInput'),
+    aucValueInput: document.getElementById('aucValueInput'),
+    aucStartingBidInput: document.getElementById('aucStartingBidInput'),
+    aucMinIncInput: document.getElementById('aucMinIncInput'),
+    aucStartsAtInput: document.getElementById('aucStartsAtInput'),
+    aucEndsAtInput: document.getElementById('aucEndsAtInput'),
+    aucSnipeWindowInput: document.getElementById('aucSnipeWindowInput'),
+    aucSnipeExtendInput: document.getElementById('aucSnipeExtendInput'),
+    aucImageFileInput: document.getElementById('aucImageFileInput'),
+    aucImagePreview: document.getElementById('aucImagePreview'),
+    aucClearImageBtn: document.getElementById('aucClearImageBtn'),
+    aucImageUrlInput: document.getElementById('aucImageUrlInput'),
+    aucDescInput: document.getElementById('aucDescInput'),
+    auctionFormFeedback: document.getElementById('auctionFormFeedback'),
+    saveAuctionDraftBtn: document.getElementById('saveAuctionDraftBtn'),
+    saveAuctionPublishBtn: document.getElementById('saveAuctionPublishBtn'),
+
+    auctionBidsModalBackdrop: document.getElementById('auctionBidsModalBackdrop'),
+    auctionBidsModalTitle: document.getElementById('auctionBidsModalTitle'),
+    auctionBidsModalBody: document.getElementById('auctionBidsModalBody'),
+    closeAuctionBidsModalBtn: document.getElementById('closeAuctionBidsModalBtn'),
+    closeAuctionBidsFooterBtn: document.getElementById('closeAuctionBidsFooterBtn'),
+
+    storeItemModalBackdrop: document.getElementById('storeItemModalBackdrop'),
+    storeItemModalTitle: document.getElementById('storeItemModalTitle'),
+    closeStoreItemModalBtn: document.getElementById('closeStoreItemModalBtn'),
+    cancelStoreItemModalBtn: document.getElementById('cancelStoreItemModalBtn'),
+    storeItemForm: document.getElementById('storeItemForm'),
+    stiTitleInput: document.getElementById('stiTitleInput'),
+    stiValueInput: document.getElementById('stiValueInput'),
+    stiPriceInput: document.getElementById('stiPriceInput'),
+    stiStockInput: document.getElementById('stiStockInput'),
+    stiStatusSelect: document.getElementById('stiStatusSelect'),
+    stiImageFileInput: document.getElementById('stiImageFileInput'),
+    stiImagePreview: document.getElementById('stiImagePreview'),
+    stiClearImageBtn: document.getElementById('stiClearImageBtn'),
+    stiImageUrlInput: document.getElementById('stiImageUrlInput'),
+    stiDescInput: document.getElementById('stiDescInput'),
+    storeItemFormFeedback: document.getElementById('storeItemFormFeedback'),
+    saveStoreItemBtn: document.getElementById('saveStoreItemBtn'),
+
+    deliverModalBackdrop: document.getElementById('deliverModalBackdrop'),
+    deliverModalTitle: document.getElementById('deliverModalTitle'),
+    deliverModalSummary: document.getElementById('deliverModalSummary'),
+    deliverNoteInput: document.getElementById('deliverNoteInput'),
+    deliverForm: document.getElementById('deliverForm'),
+    deliverFormFeedback: document.getElementById('deliverFormFeedback'),
+    closeDeliverModalBtn: document.getElementById('closeDeliverModalBtn'),
+    cancelDeliverModalBtn: document.getElementById('cancelDeliverModalBtn'),
+    submitDeliverBtn: document.getElementById('submitDeliverBtn')
+  };
+
+  function toDatetimeLocalValue(ts) {
+    const d = ts ? new Date(Number(ts)) : new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function makeRewardThumb(url, label) {
+    if (url) {
+      const img = document.createElement('img');
+      img.className = 'rw-thumb';
+      img.src = url;
+      img.alt = label || 'Gift card';
+      img.loading = 'lazy';
+      return img;
+    }
+    return el('div', 'rw-thumb-placeholder', 'Card');
+  }
+
+  function setPreviewImage(imgEl, url) {
+    if (!imgEl) return;
+    if (url) {
+      imgEl.src = url;
+      imgEl.style.display = 'block';
+    } else {
+      imgEl.removeAttribute('src');
+      imgEl.style.display = 'none';
+    }
+  }
+
+  async function handleImageUpload(fileInput, urlInput, previewImg, feedbackEl) {
+    const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+    if (!file) return;
+    showFeedback(feedbackEl, '');
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      showFeedback(feedbackEl, 'Only PNG, JPEG, or WebP images are supported.');
+      fileInput.value = '';
+      return;
+    }
+    if (file.size > 512 * 1024) {
+      showFeedback(feedbackEl, 'Image must be 512 KB or smaller.');
+      fileInput.value = '';
+      return;
+    }
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('Failed to read image file.'));
+      reader.readAsDataURL(file);
+    }).catch(() => '');
+    if (!dataUrl) {
+      showFeedback(feedbackEl, 'Could not read the selected image.');
+      return;
+    }
+    const res = await apiFetch('/api/community/admin/rewards/upload', {
+      method: 'POST',
+      body: { dataUrl }
+    });
+    if (!res.ok || !res.data || !res.data.imageUrl) {
+      showFeedback(feedbackEl, (res.data && res.data.error) || 'Image upload failed.');
+      return;
+    }
+    urlInput.value = res.data.imageUrl;
+    setPreviewImage(previewImg, res.data.imageUrl);
+    showFeedback(feedbackEl, 'Image uploaded.', 'success');
+  }
+
+  function auctionStatusChip(status) {
+    const map = {
+      active: { label: 'Active', variant: 'online' },
+      scheduled: { label: 'Upcoming', variant: 'yellow' },
+      draft: { label: 'Draft', variant: 'neutral' },
+      paused: { label: 'Paused', variant: 'degraded' },
+      ended: { label: 'Ended', variant: 'neutral' },
+      cancelled: { label: 'Cancelled', variant: 'offline' }
+    };
+    const info = map[status] || { label: status, variant: 'neutral' };
+    return makeChip(info.label, info.variant);
+  }
+
+  function renderRewardsSummary(summary) {
+    if (!summary) return;
+    const a = summary.auctions || {};
+    if (rwEls.aucKpiActive) rwEls.aucKpiActive.textContent = String(a.active || 0);
+    if (rwEls.aucKpiScheduled) rwEls.aucKpiScheduled.textContent = `${a.scheduled || 0} upcoming · ${a.draft || 0} drafts`;
+    if (rwEls.aucKpiReserved) rwEls.aucKpiReserved.textContent = String(summary.totalReservedPoints || 0);
+    if (rwEls.aucKpiEnded) rwEls.aucKpiEnded.textContent = String(a.ended || 0);
+    if (rwEls.aucKpiCancelled) rwEls.aucKpiCancelled.textContent = `${a.cancelled || 0} cancelled`;
+    if (rwEls.aucKpiPendingDel) rwEls.aucKpiPendingDel.textContent = String(summary.pendingAuctionDeliveries || 0);
+
+    if (rwEls.storeKpiActive) rwEls.storeKpiActive.textContent = String(summary.storeItemsActive || 0);
+    if (rwEls.storeKpiTotal) rwEls.storeKpiTotal.textContent = `${summary.storeItemsTotal || 0} total listed`;
+    if (rwEls.storeKpiPendingDel) rwEls.storeKpiPendingDel.textContent = String(summary.pendingStoreDeliveries || 0);
+  }
+
+  async function loadAdminAuctions() {
+    const [sumRes, listRes] = await Promise.all([
+      apiFetch('/api/community/admin/rewards/summary'),
+      apiFetch('/api/community/admin/auctions')
+    ]);
+    if (sumRes.ok) renderRewardsSummary(sumRes.data);
+    if (!listRes.ok) {
+      showFeedback(els.actionFeedback, (listRes.data && listRes.data.error) || 'Failed to load auctions.');
+      return;
+    }
+    cachedAuctions = listRes.data.auctions || [];
+    renderAdminAuctionsList();
+  }
+
+  function renderAdminAuctionsList() {
+    const filtered = auctionFilter === 'all'
+      ? cachedAuctions
+      : cachedAuctions.filter((a) => a.status === auctionFilter);
+    rwEls.auctionsCountBadge.textContent = `${filtered.length} shown`;
+    rwEls.adminAuctionsList.textContent = '';
+
+    if (filtered.length === 0) {
+      rwEls.adminAuctionsList.appendChild(el('div', 'empty-state', 'No auctions match this filter yet.'));
+      return;
+    }
+
+    filtered.forEach((auc) => {
+      const card = el('div', 'mod-item');
+      const inner = el('div', 'rw-row-inner');
+      inner.appendChild(makeRewardThumb(auc.imageUrl, auc.title));
+
+      const main = el('div', 'mod-main');
+      const titleRow = el('div', 'mod-title-row');
+      titleRow.appendChild(el('span', 'mod-title', `${auc.title} (${auc.monetaryValue})`));
+      titleRow.appendChild(auctionStatusChip(auc.status));
+      if (auc.status === 'ended' && auc.currentWinnerId) {
+        titleRow.appendChild(makeChip(auc.deliveryStatus === 'delivered' ? 'Delivered' : 'Pending Delivery', auc.deliveryStatus === 'delivered' ? 'online' : 'yellow'));
+      }
+      main.appendChild(titleRow);
+
+      if (auc.description) {
+        main.appendChild(el('div', 'mod-sub', auc.description));
+      }
+
+      const meta = el('div', 'mod-meta tnum');
+      meta.appendChild(el('span', '', `Start: ${auc.startingBid} pts (+${auc.minIncrement})`));
+      meta.appendChild(el('span', '', auc.currentBid > 0 ? `Top Bid: ${auc.currentBid} pts (${auc.currentWinnerName || 'Winner'})` : 'No bids yet'));
+      meta.appendChild(el('span', '', `${auc.uniqueBidders || 0} bidder${auc.uniqueBidders === 1 ? '' : 's'} · ${auc.bidCount || 0} bid${auc.bidCount === 1 ? '' : 's'}`));
+      meta.appendChild(el('span', '', `Window: ${formatDate(auc.startsAt)} to ${formatDate(auc.endsAt)}`));
+      if (auc.antiSnipeWindowSec > 0 && auc.antiSnipeExtendSec > 0) {
+        meta.appendChild(el('span', '', `Anti-snipe: +${auc.antiSnipeExtendSec}s in last ${auc.antiSnipeWindowSec}s`));
+      }
+      meta.appendChild(el('span', 'mono', auc.auctionId));
+      main.appendChild(meta);
+
+      inner.appendChild(main);
+      card.appendChild(inner);
+
+      const actions = el('div', 'mod-actions');
+      const bidsBtn = el('button', 'btn btn-outline btn-sm', 'Bids');
+      bidsBtn.type = 'button';
+      bidsBtn.addEventListener('click', () => openAuctionBidsModal(auc.auctionId));
+      actions.appendChild(bidsBtn);
+
+      if (!['ended', 'cancelled'].includes(auc.status)) {
+        const editBtn = el('button', 'btn btn-outline btn-sm', 'Edit');
+        editBtn.type = 'button';
+        editBtn.addEventListener('click', () => openAuctionModal(auc));
+        actions.appendChild(editBtn);
+      }
+      if (auc.status === 'draft') {
+        const pubBtn = el('button', 'btn btn-yellow btn-sm', 'Publish');
+        pubBtn.type = 'button';
+        pubBtn.addEventListener('click', () => runAuctionAction(auc.auctionId, 'publish'));
+        actions.appendChild(pubBtn);
+      }
+      if (auc.status === 'active' || auc.status === 'scheduled') {
+        const pauseBtn = el('button', 'btn btn-outline btn-sm', 'Pause');
+        pauseBtn.type = 'button';
+        pauseBtn.addEventListener('click', () => runAuctionAction(auc.auctionId, 'pause'));
+        actions.appendChild(pauseBtn);
+      }
+      if (auc.status === 'paused') {
+        const resBtn = el('button', 'btn btn-yellow btn-sm', 'Resume');
+        resBtn.type = 'button';
+        resBtn.addEventListener('click', () => runAuctionAction(auc.auctionId, 'resume'));
+        actions.appendChild(resBtn);
+      }
+      if (['active', 'scheduled', 'paused'].includes(auc.status)) {
+        const closeBtn = el('button', 'btn btn-navy btn-sm', 'Close Now');
+        closeBtn.type = 'button';
+        closeBtn.addEventListener('click', () => {
+          openConfirmModal(
+            'Close Auction Now',
+            `Close "${auc.title}" immediately? If there is a highest bidder, their reserved points will be permanently deducted and they will be notified as the winner.`,
+            'Close Auction',
+            () => runAuctionAction(auc.auctionId, 'close')
+          );
+        });
+        actions.appendChild(closeBtn);
+
+        const cancelBtn = el('button', 'btn btn-danger-outline btn-sm', 'Cancel');
+        cancelBtn.type = 'button';
+        cancelBtn.addEventListener('click', () => {
+          openConfirmModal(
+            'Cancel Auction',
+            `Cancel "${auc.title}"? All reserved points will be automatically released and bidders will be notified.`,
+            'Cancel Auction',
+            () => runAuctionAction(auc.auctionId, 'cancel')
+          );
+        });
+        actions.appendChild(cancelBtn);
+      }
+      if (auc.status === 'ended' && auc.currentWinnerId) {
+        const delBtn = el('button', 'btn btn-yellow btn-sm', auc.deliveryStatus === 'delivered' ? 'Update Delivery' : 'Mark Delivered');
+        delBtn.type = 'button';
+        delBtn.addEventListener('click', () => openDeliverModal('auction', auc.auctionId, `${auc.title} (${auc.monetaryValue}) — Winner: ${auc.currentWinnerName || auc.currentWinnerId}`, auc.deliveryNote || ''));
+        actions.appendChild(delBtn);
+      }
+
+      card.appendChild(actions);
+      rwEls.adminAuctionsList.appendChild(card);
+    });
+  }
+
+  async function runAuctionAction(auctionId, action) {
+    const res = await apiFetch(`/api/community/admin/auctions/${encodeURIComponent(auctionId)}/action`, {
+      method: 'POST',
+      body: { action }
+    });
+    if (!res.ok) {
+      showFeedback(els.actionFeedback, (res.data && res.data.error) || `Failed to ${action} auction.`);
+      return;
+    }
+    showFeedback(els.actionFeedback, `Auction updated (${action}).`, 'success');
+    clearFeedbackSoon();
+    await loadAdminAuctions();
+  }
+
+  function openAuctionModal(auction = null) {
+    editingAuctionId = auction ? auction.auctionId : '';
+    showFeedback(rwEls.auctionFormFeedback, '');
+    rwEls.aucImageFileInput.value = '';
+    if (auction) {
+      rwEls.auctionModalTitle.textContent = 'Edit Gift Card Auction';
+      rwEls.aucTitleInput.value = auction.title || '';
+      rwEls.aucValueInput.value = auction.monetaryValue || '';
+      rwEls.aucStartingBidInput.value = String(auction.startingBid || 50);
+      rwEls.aucStartingBidInput.disabled = Number(auction.bidCount || 0) > 0;
+      rwEls.aucMinIncInput.value = String(auction.minIncrement || 5);
+      rwEls.aucStartsAtInput.value = toDatetimeLocalValue(auction.startsAt);
+      rwEls.aucStartsAtInput.disabled = Number(auction.bidCount || 0) > 0;
+      rwEls.aucEndsAtInput.value = toDatetimeLocalValue(auction.endsAt);
+      rwEls.aucSnipeWindowInput.value = String(auction.antiSnipeWindowSec || 0);
+      rwEls.aucSnipeExtendInput.value = String(auction.antiSnipeExtendSec || 0);
+      rwEls.aucImageUrlInput.value = auction.imageUrl || '';
+      setPreviewImage(rwEls.aucImagePreview, auction.imageUrl || '');
+      rwEls.aucDescInput.value = auction.description || '';
+      rwEls.saveAuctionDraftBtn.textContent = 'Save Changes';
+      rwEls.saveAuctionPublishBtn.style.display = auction.status === 'draft' ? 'inline-flex' : 'none';
+    } else {
+      rwEls.auctionModalTitle.textContent = 'Create Gift Card Auction';
+      const now = Date.now();
+      rwEls.aucTitleInput.value = '';
+      rwEls.aucValueInput.value = '';
+      rwEls.aucStartingBidInput.value = '50';
+      rwEls.aucStartingBidInput.disabled = false;
+      rwEls.aucMinIncInput.value = '5';
+      rwEls.aucStartsAtInput.value = toDatetimeLocalValue(now);
+      rwEls.aucStartsAtInput.disabled = false;
+      rwEls.aucEndsAtInput.value = toDatetimeLocalValue(now + 24 * 60 * 60 * 1000);
+      rwEls.aucSnipeWindowInput.value = '120';
+      rwEls.aucSnipeExtendInput.value = '120';
+      rwEls.aucImageUrlInput.value = '';
+      setPreviewImage(rwEls.aucImagePreview, '');
+      rwEls.aucDescInput.value = '';
+      rwEls.saveAuctionDraftBtn.textContent = 'Save Draft';
+      rwEls.saveAuctionPublishBtn.style.display = 'inline-flex';
+    }
+    rwEls.auctionModalBackdrop.classList.add('open');
+  }
+
+  function closeAuctionModal() {
+    rwEls.auctionModalBackdrop.classList.remove('open');
+  }
+
+  async function submitAuctionForm(publishNow) {
+    showFeedback(rwEls.auctionFormFeedback, '');
+    const startsMs = Date.parse(rwEls.aucStartsAtInput.value);
+    const endsMs = Date.parse(rwEls.aucEndsAtInput.value);
+    if (!Number.isFinite(startsMs) || !Number.isFinite(endsMs)) {
+      showFeedback(rwEls.auctionFormFeedback, 'Please select valid start and end dates.');
+      return;
+    }
+    const payload = {
+      title: String(rwEls.aucTitleInput.value || '').trim(),
+      monetaryValue: String(rwEls.aucValueInput.value || '').trim(),
+      startingBid: Math.floor(Number(rwEls.aucStartingBidInput.value)),
+      minIncrement: Math.floor(Number(rwEls.aucMinIncInput.value)),
+      startsAt: startsMs,
+      endsAt: endsMs,
+      antiSnipeWindowSec: Math.floor(Number(rwEls.aucSnipeWindowInput.value || 0)),
+      antiSnipeExtendSec: Math.floor(Number(rwEls.aucSnipeExtendInput.value || 0)),
+      imageUrl: String(rwEls.aucImageUrlInput.value || '').trim(),
+      description: String(rwEls.aucDescInput.value || '').trim(),
+      publish: Boolean(publishNow)
+    };
+
+    const btn = publishNow ? rwEls.saveAuctionPublishBtn : rwEls.saveAuctionDraftBtn;
+    btn.disabled = true;
+    try {
+      const path = editingAuctionId
+        ? `/api/community/admin/auctions/${encodeURIComponent(editingAuctionId)}`
+        : '/api/community/admin/auctions';
+      const method = editingAuctionId ? 'PUT' : 'POST';
+      const res = await apiFetch(path, { method, body: payload });
+      if (!res.ok) {
+        showFeedback(rwEls.auctionFormFeedback, (res.data && res.data.error) || 'Failed to save auction.');
+        return;
+      }
+      if (editingAuctionId && publishNow) {
+        await apiFetch(`/api/community/admin/auctions/${encodeURIComponent(editingAuctionId)}/action`, {
+          method: 'POST',
+          body: { action: 'publish' }
+        });
+      }
+      closeAuctionModal();
+      showFeedback(els.actionFeedback, publishNow ? 'Auction published.' : 'Auction saved.', 'success');
+      clearFeedbackSoon();
+      await loadAdminAuctions();
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function openAuctionBidsModal(auctionId) {
+    rwEls.auctionBidsModalBody.textContent = '';
+    rwEls.auctionBidsModalBody.appendChild(el('div', 'empty-state', 'Loading bid history...'));
+    rwEls.auctionBidsModalBackdrop.classList.add('open');
+
+    const res = await apiFetch(`/api/community/admin/auctions/${encodeURIComponent(auctionId)}/bids`);
+    rwEls.auctionBidsModalBody.textContent = '';
+    if (!res.ok) {
+      rwEls.auctionBidsModalBody.appendChild(el('div', 'empty-state', (res.data && res.data.error) || 'Failed to load bids.'));
+      return;
+    }
+    const auc = res.data.auction;
+    const bids = res.data.bids || [];
+    rwEls.auctionBidsModalTitle.textContent = `Bids: ${auc.title} (${auc.monetaryValue})`;
+    if (bids.length === 0) {
+      rwEls.auctionBidsModalBody.appendChild(el('div', 'empty-state', 'No bids placed on this auction yet.'));
+      return;
+    }
+    bids.forEach((b) => {
+      const row = el('div', 'rw-bid-row tnum');
+      const left = el('div');
+      left.appendChild(el('strong', '', `${b.playerName} `));
+      left.appendChild(el('span', 'mono', `(${b.playerId})`));
+      const meta = el('div', 'mod-meta', formatDate(b.createdAt));
+      left.appendChild(meta);
+      row.appendChild(left);
+
+      const right = el('div', 'mod-actions');
+      right.appendChild(el('strong', '', `${b.amount} pts`));
+      const variant = b.status === 'winning' || b.status === 'won' ? 'online' : (b.status === 'cancelled' ? 'offline' : 'neutral');
+      right.appendChild(makeChip(b.status, variant));
+      row.appendChild(right);
+      rwEls.auctionBidsModalBody.appendChild(row);
+    });
+  }
+
+  async function loadAdminStore() {
+    const [sumRes, itemsRes, redRes] = await Promise.all([
+      apiFetch('/api/community/admin/rewards/summary'),
+      apiFetch('/api/community/admin/store/items'),
+      apiFetch('/api/community/admin/store/redemptions')
+    ]);
+    if (sumRes.ok) renderRewardsSummary(sumRes.data);
+    if (!itemsRes.ok) {
+      showFeedback(els.actionFeedback, (itemsRes.data && itemsRes.data.error) || 'Failed to load store items.');
+      return;
+    }
+    cachedStoreItems = itemsRes.data.items || [];
+    cachedRedemptions = redRes.ok ? (redRes.data.redemptions || []) : [];
+    renderAdminStoreView();
+  }
+
+  function renderAdminStoreView() {
+    const showingItems = storeTab === 'items';
+    rwEls.adminStoreItemsList.style.display = showingItems ? 'flex' : 'none';
+    rwEls.adminStoreRedemptionsList.style.display = showingItems ? 'none' : 'flex';
+    rwEls.storeCountBadge.textContent = showingItems
+      ? `${cachedStoreItems.length} item${cachedStoreItems.length === 1 ? '' : 's'}`
+      : `${cachedRedemptions.length} redemption${cachedRedemptions.length === 1 ? '' : 's'}`;
+
+    if (showingItems) {
+      rwEls.adminStoreItemsList.textContent = '';
+      if (cachedStoreItems.length === 0) {
+        rwEls.adminStoreItemsList.appendChild(el('div', 'empty-state', 'No rewards added to the store yet.'));
+        return;
+      }
+      cachedStoreItems.forEach((item) => {
+        const card = el('div', 'mod-item');
+        const inner = el('div', 'rw-row-inner');
+        inner.appendChild(makeRewardThumb(item.imageUrl, item.title));
+        const main = el('div', 'mod-main');
+        const titleRow = el('div', 'mod-title-row');
+        titleRow.appendChild(el('span', 'mod-title', `${item.title} (${item.monetaryValue})`));
+        titleRow.appendChild(makeChip(item.status, item.status === 'active' ? 'online' : (item.status === 'paused' ? 'degraded' : 'neutral')));
+        main.appendChild(titleRow);
+        if (item.description) main.appendChild(el('div', 'mod-sub', item.description));
+        const meta = el('div', 'mod-meta tnum');
+        meta.appendChild(el('span', '', `Price: ${item.pointPrice} pts`));
+        meta.appendChild(el('span', '', item.stockQuantity === null ? 'Stock: Unlimited' : `Stock: ${item.stockQuantity} left`));
+        meta.appendChild(el('span', '', `${item.redeemedCount || 0} redeemed`));
+        meta.appendChild(el('span', 'mono', item.itemId));
+        main.appendChild(meta);
+        inner.appendChild(main);
+        card.appendChild(inner);
+
+        const actions = el('div', 'mod-actions');
+        const editBtn = el('button', 'btn btn-outline btn-sm', 'Edit');
+        editBtn.type = 'button';
+        editBtn.addEventListener('click', () => openStoreItemModal(item));
+        actions.appendChild(editBtn);
+
+        const nextStatus = item.status === 'active' ? 'paused' : 'active';
+        const toggleBtn = el('button', nextStatus === 'active' ? 'btn btn-yellow btn-sm' : 'btn btn-outline btn-sm', nextStatus === 'active' ? 'Activate' : 'Pause');
+        toggleBtn.type = 'button';
+        toggleBtn.addEventListener('click', async () => {
+          const res = await apiFetch(`/api/community/admin/store/items/${encodeURIComponent(item.itemId)}/status`, {
+            method: 'POST',
+            body: { status: nextStatus }
+          });
+          if (!res.ok) {
+            showFeedback(els.actionFeedback, (res.data && res.data.error) || 'Failed to update status.');
+            return;
+          }
+          await loadAdminStore();
+        });
+        actions.appendChild(toggleBtn);
+        card.appendChild(actions);
+        rwEls.adminStoreItemsList.appendChild(card);
+      });
+    } else {
+      rwEls.adminStoreRedemptionsList.textContent = '';
+      if (cachedRedemptions.length === 0) {
+        rwEls.adminStoreRedemptionsList.appendChild(el('div', 'empty-state', 'No store redemptions yet.'));
+        return;
+      }
+      cachedRedemptions.forEach((r) => {
+        const card = el('div', 'mod-item');
+        const main = el('div', 'mod-main');
+        const titleRow = el('div', 'mod-title-row');
+        titleRow.appendChild(el('span', 'mod-title', `${r.itemTitle} (${r.monetaryValue})`));
+        titleRow.appendChild(makeChip(r.deliveryStatus === 'delivered' ? 'Delivered' : 'Pending Delivery', r.deliveryStatus === 'delivered' ? 'online' : 'yellow'));
+        main.appendChild(titleRow);
+        const meta = el('div', 'mod-meta tnum');
+        meta.appendChild(el('span', '', `User: ${r.playerName} (${r.playerId})`));
+        meta.appendChild(el('span', '', `Paid: ${r.pointsPaid} pts`));
+        meta.appendChild(el('span', '', formatDate(r.createdAt)));
+        meta.appendChild(el('span', 'mono', r.redemptionId));
+        main.appendChild(meta);
+        card.appendChild(main);
+
+        const actions = el('div', 'mod-actions');
+        const delBtn = el('button', 'btn btn-yellow btn-sm', r.deliveryStatus === 'delivered' ? 'Update Note' : 'Mark Delivered');
+        delBtn.type = 'button';
+        delBtn.addEventListener('click', () => openDeliverModal('redemption', r.redemptionId, `${r.itemTitle} (${r.monetaryValue}) — User: ${r.playerName}`, r.deliveryNote || ''));
+        actions.appendChild(delBtn);
+        card.appendChild(actions);
+        rwEls.adminStoreRedemptionsList.appendChild(card);
+      });
+    }
+  }
+
+  function openStoreItemModal(item = null) {
+    editingStoreItemId = item ? item.itemId : '';
+    showFeedback(rwEls.storeItemFormFeedback, '');
+    rwEls.stiImageFileInput.value = '';
+    if (item) {
+      rwEls.storeItemModalTitle.textContent = 'Edit Store Reward';
+      rwEls.stiTitleInput.value = item.title || '';
+      rwEls.stiValueInput.value = item.monetaryValue || '';
+      rwEls.stiPriceInput.value = String(item.pointPrice || 100);
+      rwEls.stiStockInput.value = item.stockQuantity === null || item.stockQuantity === undefined ? '' : String(item.stockQuantity);
+      rwEls.stiStatusSelect.value = item.status || 'active';
+      rwEls.stiImageUrlInput.value = item.imageUrl || '';
+      setPreviewImage(rwEls.stiImagePreview, item.imageUrl || '');
+      rwEls.stiDescInput.value = item.description || '';
+    } else {
+      rwEls.storeItemModalTitle.textContent = 'Add Store Reward';
+      rwEls.stiTitleInput.value = '';
+      rwEls.stiValueInput.value = '';
+      rwEls.stiPriceInput.value = '100';
+      rwEls.stiStockInput.value = '';
+      rwEls.stiStatusSelect.value = 'active';
+      rwEls.stiImageUrlInput.value = '';
+      setPreviewImage(rwEls.stiImagePreview, '');
+      rwEls.stiDescInput.value = '';
+    }
+    rwEls.storeItemModalBackdrop.classList.add('open');
+  }
+
+  function closeStoreItemModal() {
+    rwEls.storeItemModalBackdrop.classList.remove('open');
+  }
+
+  function openDeliverModal(type, id, summary, existingNote) {
+    deliverTarget = { type, id };
+    rwEls.deliverModalTitle.textContent = type === 'auction' ? 'Mark Auction Reward Delivered' : 'Mark Redemption Delivered';
+    rwEls.deliverModalSummary.textContent = summary;
+    rwEls.deliverNoteInput.value = existingNote || '';
+    showFeedback(rwEls.deliverFormFeedback, '');
+    rwEls.deliverModalBackdrop.classList.add('open');
+  }
+
+  function closeDeliverModal() {
+    deliverTarget = null;
+    rwEls.deliverModalBackdrop.classList.remove('open');
+  }
+
+  // Event listeners for Auctions & Store Admin
+  document.querySelectorAll('[data-auc-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      auctionFilter = btn.getAttribute('data-auc-filter') || 'all';
+      document.querySelectorAll('[data-auc-filter]').forEach((b) => b.classList.toggle('active', b === btn));
+      renderAdminAuctionsList();
+    });
+  });
+  document.querySelectorAll('[data-store-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      storeTab = btn.getAttribute('data-store-tab') || 'items';
+      document.querySelectorAll('[data-store-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+      renderAdminStoreView();
+    });
+  });
+
+  if (rwEls.auctionsRefreshBtn) rwEls.auctionsRefreshBtn.addEventListener('click', loadAdminAuctions);
+  if (rwEls.openCreateAuctionBtn) rwEls.openCreateAuctionBtn.addEventListener('click', () => openAuctionModal(null));
+  if (rwEls.closeAuctionModalBtn) rwEls.closeAuctionModalBtn.addEventListener('click', closeAuctionModal);
+  if (rwEls.cancelAuctionModalBtn) rwEls.cancelAuctionModalBtn.addEventListener('click', closeAuctionModal);
+  if (rwEls.auctionModalBackdrop) rwEls.auctionModalBackdrop.addEventListener('click', (e) => { if (e.target === rwEls.auctionModalBackdrop) closeAuctionModal(); });
+  if (rwEls.auctionForm) rwEls.auctionForm.addEventListener('submit', (e) => { e.preventDefault(); submitAuctionForm(false); });
+  if (rwEls.saveAuctionPublishBtn) rwEls.saveAuctionPublishBtn.addEventListener('click', () => submitAuctionForm(true));
+  if (rwEls.aucImageFileInput) rwEls.aucImageFileInput.addEventListener('change', () => handleImageUpload(rwEls.aucImageFileInput, rwEls.aucImageUrlInput, rwEls.aucImagePreview, rwEls.auctionFormFeedback));
+  if (rwEls.aucImageUrlInput) rwEls.aucImageUrlInput.addEventListener('input', () => setPreviewImage(rwEls.aucImagePreview, rwEls.aucImageUrlInput.value.trim()));
+  if (rwEls.aucClearImageBtn) rwEls.aucClearImageBtn.addEventListener('click', () => { rwEls.aucImageUrlInput.value = ''; rwEls.aucImageFileInput.value = ''; setPreviewImage(rwEls.aucImagePreview, ''); });
+
+  if (rwEls.closeAuctionBidsModalBtn) rwEls.closeAuctionBidsModalBtn.addEventListener('click', () => rwEls.auctionBidsModalBackdrop.classList.remove('open'));
+  if (rwEls.closeAuctionBidsFooterBtn) rwEls.closeAuctionBidsFooterBtn.addEventListener('click', () => rwEls.auctionBidsModalBackdrop.classList.remove('open'));
+  if (rwEls.auctionBidsModalBackdrop) rwEls.auctionBidsModalBackdrop.addEventListener('click', (e) => { if (e.target === rwEls.auctionBidsModalBackdrop) rwEls.auctionBidsModalBackdrop.classList.remove('open'); });
+
+  if (rwEls.storeRefreshBtn) rwEls.storeRefreshBtn.addEventListener('click', loadAdminStore);
+  if (rwEls.openCreateStoreItemBtn) rwEls.openCreateStoreItemBtn.addEventListener('click', () => openStoreItemModal(null));
+  if (rwEls.closeStoreItemModalBtn) rwEls.closeStoreItemModalBtn.addEventListener('click', closeStoreItemModal);
+  if (rwEls.cancelStoreItemModalBtn) rwEls.cancelStoreItemModalBtn.addEventListener('click', closeStoreItemModal);
+  if (rwEls.storeItemModalBackdrop) rwEls.storeItemModalBackdrop.addEventListener('click', (e) => { if (e.target === rwEls.storeItemModalBackdrop) closeStoreItemModal(); });
+  if (rwEls.stiImageFileInput) rwEls.stiImageFileInput.addEventListener('change', () => handleImageUpload(rwEls.stiImageFileInput, rwEls.stiImageUrlInput, rwEls.stiImagePreview, rwEls.storeItemFormFeedback));
+  if (rwEls.stiImageUrlInput) rwEls.stiImageUrlInput.addEventListener('input', () => setPreviewImage(rwEls.stiImagePreview, rwEls.stiImageUrlInput.value.trim()));
+  if (rwEls.stiClearImageBtn) rwEls.stiClearImageBtn.addEventListener('click', () => { rwEls.stiImageUrlInput.value = ''; rwEls.stiImageFileInput.value = ''; setPreviewImage(rwEls.stiImagePreview, ''); });
+
+  if (rwEls.storeItemForm) {
+    rwEls.storeItemForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showFeedback(rwEls.storeItemFormFeedback, '');
+      const stockRaw = String(rwEls.stiStockInput.value || '').trim();
+      const payload = {
+        title: String(rwEls.stiTitleInput.value || '').trim(),
+        monetaryValue: String(rwEls.stiValueInput.value || '').trim(),
+        pointPrice: Math.floor(Number(rwEls.stiPriceInput.value)),
+        stockQuantity: stockRaw === '' ? null : Math.floor(Number(stockRaw)),
+        status: rwEls.stiStatusSelect.value || 'active',
+        imageUrl: String(rwEls.stiImageUrlInput.value || '').trim(),
+        description: String(rwEls.stiDescInput.value || '').trim()
+      };
+      rwEls.saveStoreItemBtn.disabled = true;
+      try {
+        const path = editingStoreItemId
+          ? `/api/community/admin/store/items/${encodeURIComponent(editingStoreItemId)}`
+          : '/api/community/admin/store/items';
+        const method = editingStoreItemId ? 'PUT' : 'POST';
+        const res = await apiFetch(path, { method, body: payload });
+        if (!res.ok) {
+          showFeedback(rwEls.storeItemFormFeedback, (res.data && res.data.error) || 'Failed to save reward item.');
+          return;
+        }
+        closeStoreItemModal();
+        showFeedback(els.actionFeedback, 'Store reward saved.', 'success');
+        clearFeedbackSoon();
+        await loadAdminStore();
+      } finally {
+        rwEls.saveStoreItemBtn.disabled = false;
+      }
+    });
+  }
+
+  if (rwEls.closeDeliverModalBtn) rwEls.closeDeliverModalBtn.addEventListener('click', closeDeliverModal);
+  if (rwEls.cancelDeliverModalBtn) rwEls.cancelDeliverModalBtn.addEventListener('click', closeDeliverModal);
+  if (rwEls.deliverModalBackdrop) rwEls.deliverModalBackdrop.addEventListener('click', (e) => { if (e.target === rwEls.deliverModalBackdrop) closeDeliverModal(); });
+  if (rwEls.deliverForm) {
+    rwEls.deliverForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!deliverTarget) return;
+      showFeedback(rwEls.deliverFormFeedback, '');
+      const path = deliverTarget.type === 'auction'
+        ? `/api/community/admin/auctions/${encodeURIComponent(deliverTarget.id)}/deliver`
+        : `/api/community/admin/store/redemptions/${encodeURIComponent(deliverTarget.id)}/deliver`;
+      rwEls.submitDeliverBtn.disabled = true;
+      try {
+        const res = await apiFetch(path, {
+          method: 'POST',
+          body: { deliveryNote: String(rwEls.deliverNoteInput.value || '').trim() }
+        });
+        if (!res.ok) {
+          showFeedback(rwEls.deliverFormFeedback, (res.data && res.data.error) || 'Failed to mark delivered.');
+          return;
+        }
+        const targetType = deliverTarget.type;
+        closeDeliverModal();
+        showFeedback(els.actionFeedback, 'Marked as delivered and recipient notified.', 'success');
+        clearFeedbackSoon();
+        if (targetType === 'auction') await loadAdminAuctions();
+        else await loadAdminStore();
+      } finally {
+        rwEls.submitDeliverBtn.disabled = false;
+      }
+    });
+  }
 
   checkStatus();
 })();

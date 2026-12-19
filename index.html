@@ -66,7 +66,6 @@
       --aw-yellow-hover: #EBC300;
       --aw-cream: #FFFBEB;
       --aw-cream-border: #FDE68A;
-      --aw-navy: #111111;
       --aw-black: #111111;
       --aw-white: #FFFFFF;
       --aw-surface: #F8F9FA;
@@ -95,7 +94,7 @@
       min-height: 100vh;
       overflow-x: hidden;
       background: var(--aw-white);
-      color: var(--aw-navy);
+      color: var(--aw-black);
       font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       font-size: 16px;
       line-height: 1.5;
@@ -131,6 +130,14 @@
       list-style: none;
     }
 
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--aw-black);
+      outline-offset: 2px;
+      box-shadow: 0 0 0 4px rgba(255, 213, 0, 0.55);
+    }
+
     .sr-only {
       position: absolute;
       width: 1px;
@@ -145,7 +152,7 @@
 
     .container {
       width: 100%;
-      max-width: 1040px;
+      max-width: 1120px;
       margin-left: auto;
       margin-right: auto;
       padding-left: 1rem;
@@ -159,15 +166,22 @@
       }
     }
 
+    @media (min-width: 1024px) {
+      .container {
+        padding-left: 2rem;
+        padding-right: 2rem;
+      }
+    }
+
     /* ========================================================================
-       HEADER / NAVIGATION (Unified White Header Matching All Pages)
+       HEADER / NAVIGATION (Preserved Unified White Header)
        ======================================================================== */
     .site-nav {
       position: sticky;
       top: 0;
       z-index: 50;
       background: var(--aw-white);
-      color: var(--aw-navy);
+      color: var(--aw-black);
       border-bottom: 1px solid var(--aw-border);
     }
 
@@ -175,15 +189,6 @@
     .breadcrumb-bar .container,
     .site-footer .container {
       max-width: 1200px;
-    }
-
-    @media (min-width: 1024px) {
-      .site-nav .container,
-      .breadcrumb-bar .container,
-      .site-footer .container {
-        padding-left: 2rem;
-        padding-right: 2rem;
-      }
     }
 
     .nav-inner {
@@ -204,7 +209,11 @@
       display: inline-flex;
       align-items: center;
       flex-shrink: 0;
-      padding: 0;
+    }
+
+    .brand picture {
+      display: inline-flex;
+      align-items: center;
     }
 
     .brand-logo {
@@ -258,19 +267,19 @@
     }
 
     .nav-links > a:hover {
-      color: var(--aw-navy);
+      color: var(--aw-black);
       background: var(--aw-surface);
     }
 
     .nav-links > a.active {
       background: var(--aw-yellow);
-      color: var(--aw-navy);
+      color: var(--aw-black);
       font-weight: 700;
     }
 
     .nav-links > a.active:hover {
       background: var(--aw-yellow-hover);
-      color: var(--aw-navy);
+      color: var(--aw-black);
     }
 
     .nav-dropdown {
@@ -299,7 +308,7 @@
     }
 
     .nav-dropdown button:hover {
-      color: var(--aw-navy);
+      color: var(--aw-black);
       background: var(--aw-surface);
     }
 
@@ -338,12 +347,11 @@
 
     .nav-dropdown-menu a:hover {
       background: var(--aw-surface);
-      color: var(--aw-navy);
+      color: var(--aw-black);
     }
 
-    /* favorites.js header integration */
     .site-nav .nav-fav-btn {
-      color: var(--aw-navy);
+      color: var(--aw-black);
       background: var(--aw-surface);
       border: 1px solid var(--aw-border);
       padding: 0.425rem 0.65rem;
@@ -354,14 +362,14 @@
     }
 
     .site-nav .nav-fav-btn:hover {
-      color: var(--aw-navy);
+      color: var(--aw-black);
       border-color: var(--aw-yellow);
       background: var(--aw-cream);
     }
 
     .site-nav .nav-fav-badge {
       background: var(--aw-yellow);
-      color: var(--aw-navy);
+      color: var(--aw-black);
     }
 
     .mobile-menu-btn {
@@ -371,7 +379,7 @@
       width: 2.75rem;
       height: 2.75rem;
       border-radius: 0.5rem;
-      color: var(--aw-navy);
+      color: var(--aw-black);
       background: var(--aw-surface);
       border: 1px solid var(--aw-border);
       transition: background 0.15s ease, border-color 0.15s ease;
@@ -418,17 +426,17 @@
 
     .mobile-menu a:hover {
       background: var(--aw-surface);
-      color: var(--aw-navy);
+      color: var(--aw-black);
     }
 
     .mobile-menu a.active {
       background: var(--aw-yellow);
-      color: var(--aw-navy);
+      color: var(--aw-black);
       font-weight: 700;
     }
 
     #mobileMenu .mobile-fav-link {
-      color: var(--aw-navy) !important;
+      color: var(--aw-black) !important;
       border-bottom: 1px solid var(--aw-border) !important;
       padding: 0.65rem 0.75rem !important;
       margin: 0.25rem 0;
@@ -466,11 +474,11 @@
 
     .mobile-menu-grid a:hover {
       background: var(--aw-surface);
-      color: var(--aw-navy);
+      color: var(--aw-black);
     }
 
     /* ========================================================================
-       BREADCRUMB BAR (Unified Across All Pages)
+       BREADCRUMB BAR (Preserved)
        ======================================================================== */
     .breadcrumb-bar {
       background: var(--aw-surface);
@@ -478,7 +486,7 @@
     }
 
     .breadcrumb-bar-inner {
-      padding: 0.5rem 0;
+      padding: 0.45rem 0;
     }
 
     .breadcrumb {
@@ -496,7 +504,7 @@
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
-      color: var(--aw-navy);
+      color: var(--aw-black);
       font-weight: 700;
     }
 
@@ -507,41 +515,153 @@
     }
 
     /* ========================================================================
-       HERO + SEARCH (Black, White & #FFD500 Ecosystem Hero)
+       REUSABLE BUTTONS & SHARED UTILITIES
        ======================================================================== */
     main {
       flex: 1 0 auto;
     }
 
-    .hero-section {
-      background: #FFFFFF;
-      padding: 1.25rem 0 1rem;
+    .btn-aw-yellow {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      min-height: 44px;
+      padding: 0.65rem 1.35rem;
+      background: var(--aw-yellow);
+      color: var(--aw-black);
+      font-size: 0.9375rem;
+      font-weight: 700;
+      border-radius: 9999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.16s ease, transform 0.16s ease;
+    }
+
+    .btn-aw-yellow:hover {
+      background: var(--aw-yellow-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-aw-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      min-height: 44px;
+      padding: 0.6rem 1.15rem;
+      background: var(--aw-white);
+      color: var(--aw-black);
+      border: 1px solid var(--aw-border-strong);
+      font-size: 0.875rem;
+      font-weight: 700;
+      border-radius: 9999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .btn-aw-outline:hover {
+      border-color: var(--aw-black);
+      background: var(--aw-surface);
+    }
+
+    .btn-aw-sm {
+      min-height: 40px;
+      padding: 0.5rem 1rem;
+      font-size: 0.84375rem;
+    }
+
+    .home-section {
+      padding: 1.25rem 0;
+      background: var(--aw-white);
+    }
+
+    @media (min-width: 768px) {
+      .home-section {
+        padding: 1.65rem 0;
+      }
+    }
+
+    .section-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.9rem;
+      flex-wrap: wrap;
+    }
+
+    .section-heading-group {
+      min-width: 0;
+    }
+
+    .section-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--aw-black);
+      letter-spacing: -0.02em;
+      line-height: 1.22;
+      text-wrap: balance;
     }
 
     @media (min-width: 640px) {
+      .section-title {
+        font-size: 1.375rem;
+      }
+    }
+
+    .section-subtitle {
+      margin-top: 0.2rem;
+      font-size: 0.90625rem;
+      color: var(--aw-muted);
+      line-height: 1.45;
+    }
+
+    .section-link {
+      font-size: 0.84375rem;
+      font-weight: 700;
+      color: var(--aw-black);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.2rem 0;
+      border-bottom: 2px solid var(--aw-yellow);
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 0.15s ease;
+    }
+
+    .section-link:hover {
+      border-bottom-color: var(--aw-black);
+    }
+
+    /* ========================================================================
+       1. COMMUNITY-FIRST HERO SECTION
+       ======================================================================== */
+    .hero-section {
+      background: var(--aw-white);
+      padding: 1.5rem 0 1.25rem;
+      border-bottom: 1px solid var(--aw-border);
+    }
+
+    @media (min-width: 768px) {
       .hero-section {
-        padding: 1.75rem 0 1.25rem;
+        padding: 2.5rem 0 2.25rem;
       }
     }
 
     .hero-split {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      gap: 1rem;
+      gap: 1.5rem;
       align-items: center;
     }
 
-    @media (min-width: 768px) {
+    @media (min-width: 860px) {
       .hero-split {
-        grid-template-columns: minmax(0, 1fr) minmax(320px, 430px);
-        gap: 1.75rem;
-      }
-    }
-
-    @media (min-width: 960px) {
-      .hero-split {
-        grid-template-columns: minmax(0, 1fr) minmax(390px, 490px);
-        gap: 2.25rem;
+        grid-template-columns: minmax(0, 1.05fr) minmax(360px, 0.95fr);
+        gap: 2.75rem;
       }
     }
 
@@ -549,38 +669,78 @@
       min-width: 0;
     }
 
-    .hero-title {
-      font-size: clamp(1.65rem, 5.2vw, 2.75rem);
-      font-weight: 800;
-      color: #111111;
-      line-height: 1.12;
-      letter-spacing: -0.025em;
-      text-wrap: balance;
+    .hero-kicker {
+      font-size: 0.8125rem;
+      font-weight: 700;
+      color: var(--aw-black);
+      letter-spacing: 0.04em;
+      margin-bottom: 0.75rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
     }
 
-    .hero-title-highlight {
-      display: inline-block;
-      margin-top: 0.22em;
-      padding: 0.12em 0.38em;
-      background: #FFD500;
-      color: #111111;
-      border-radius: 0.375rem;
-      line-height: 1.15;
+    .hero-kicker-rule {
+      width: 22px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--aw-yellow);
+      flex-shrink: 0;
+    }
+
+    .hero-title {
+      font-size: clamp(2rem, 5vw, 3.25rem);
+      font-weight: 800;
+      color: var(--aw-black);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      text-wrap: balance;
+      max-width: 14ch;
+    }
+
+    .hero-title-accent {
+      background: var(--aw-yellow);
+      color: var(--aw-black);
+      padding: 0 0.2em;
+      border-radius: 0.22em;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
     }
 
     .hero-subtitle {
-      margin-top: 0.75rem;
-      font-size: 0.9375rem;
-      color: #374151;
-      line-height: 1.52;
-      max-width: 34rem;
+      margin-top: 1rem;
+      font-size: 1rem;
+      color: var(--aw-muted);
+      line-height: 1.6;
+      max-width: 32rem;
     }
 
-    @media (min-width: 640px) {
+    @media (min-width: 768px) {
       .hero-subtitle {
-        margin-top: 0.9375rem;
-        font-size: 1.03125rem;
+        font-size: 1.0625rem;
       }
+    }
+
+    .hero-actions {
+      margin-top: 1.4rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem 1.25rem;
+    }
+
+    .hero-secondary-link {
+      font-size: 0.90625rem;
+      font-weight: 700;
+      color: var(--aw-black);
+      border-bottom: 2px solid var(--aw-border-strong);
+      padding: 0.35rem 0;
+      white-space: nowrap;
+      transition: border-color 0.15s ease;
+    }
+
+    .hero-secondary-link:hover {
+      border-color: var(--aw-black);
     }
 
     .hero-visual {
@@ -588,16 +748,20 @@
       align-items: center;
       justify-content: center;
       width: 100%;
-      max-width: 440px;
+      max-width: 460px;
       margin: 0 auto;
-      background: #FFFFFF;
     }
 
-    @media (min-width: 768px) {
+    @media (min-width: 860px) {
       .hero-visual {
         max-width: 100%;
         margin: 0;
       }
+    }
+
+    .hero-visual picture {
+      width: 100%;
+      display: block;
     }
 
     .hero-ecosystem-img {
@@ -605,60 +769,625 @@
       height: auto;
       display: block;
       object-fit: contain;
-      background: #FFFFFF;
+      border-radius: 1rem;
+      background: var(--aw-white);
     }
 
     .hero-ecosystem-fallback {
       width: 100%;
       aspect-ratio: 4 / 3;
-      border: 1px solid #E5E7EB;
-      border-radius: 0.75rem;
-      background: #FFFFFF;
-      padding: 1rem;
+      border: 1px solid var(--aw-border);
+      border-radius: 1rem;
+      background: var(--aw-surface);
+      padding: 1.25rem;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 0.625rem;
       text-align: center;
-      color: #111111;
+      color: var(--aw-black);
     }
 
     .hero-ecosystem-fallback-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.5rem;
+      gap: 0.625rem;
       width: 100%;
     }
 
     .hero-ecosystem-fallback-card {
-      background: #FFFFFF;
-      border: 1px solid #111111;
-      border-radius: 0.5rem;
-      padding: 0.5rem;
-      font-size: 0.75rem;
+      background: var(--aw-white);
+      border: 1px solid var(--aw-border-strong);
+      border-radius: 0.75rem;
+      padding: 0.75rem;
+      font-size: 0.8125rem;
       font-weight: 700;
-      color: #111111;
     }
 
-    .hero-ecosystem-fallback-card span {
-      display: block;
-      height: 4px;
-      width: 2rem;
-      margin: 0 auto 0.35rem;
-      background: #FFD500;
-      border-radius: 9999px;
-    }
-
-    /* Single Clean Prominent Search Bar */
-    .hero-search-form {
-      margin-top: 1rem;
-      width: 100%;
+    /* ========================================================================
+       2. JOIN THE AFRIWIDGET COMMUNITY (Card + 4 Quick Pillar Cards)
+       ======================================================================== */
+    .community-hub-card {
+      background: var(--aw-surface);
+      border: 1px solid var(--aw-border);
+      border-radius: 1.25rem;
+      padding: 1.25rem;
     }
 
     @media (min-width: 640px) {
-      .hero-search-form {
-        margin-top: 1.25rem;
+      .community-hub-card {
+        padding: 1.65rem;
       }
+    }
+
+    .community-hub-head {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      margin-bottom: 1.15rem;
+    }
+
+    @media (min-width: 640px) {
+      .community-hub-head {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.25rem;
+      }
+    }
+
+    .community-hub-title-wrap {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.875rem;
+      min-width: 0;
+    }
+
+    .hub-icon-mark {
+      width: 2.75rem;
+      height: 2.75rem;
+      border-radius: 0.75rem;
+      background: var(--aw-yellow);
+      color: var(--aw-black);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .community-stats-line {
+      margin-top: 0.3rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--aw-subtle);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pillar-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    @media (min-width: 900px) {
+      .pillar-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.875rem;
+      }
+    }
+
+    .pillar-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      background: var(--aw-white);
+      border: 1px solid var(--aw-border);
+      border-radius: 1rem;
+      padding: 1.15rem 0.75rem 1rem;
+      min-width: 0;
+      transition: border-color 0.16s ease, transform 0.16s ease;
+    }
+
+    .pillar-card:hover {
+      border-color: var(--aw-black);
+      transform: translateY(-2px);
+    }
+
+    .circle-icon-badge {
+      width: 2.85rem;
+      height: 2.85rem;
+      border-radius: 9999px;
+      background: var(--aw-yellow);
+      color: var(--aw-black);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .circle-icon-badge svg {
+      width: 1.35rem;
+      height: 1.35rem;
+    }
+
+    .pillar-title {
+      margin-top: 0.65rem;
+      font-size: 0.9375rem;
+      font-weight: 800;
+      color: var(--aw-black);
+      line-height: 1.25;
+    }
+
+    .pillar-desc {
+      margin-top: 0.25rem;
+      font-size: 0.8125rem;
+      color: var(--aw-muted);
+      line-height: 1.4;
+    }
+
+    /* ========================================================================
+       3. DAILY CALCULATOR REWARDS BANNER
+       ======================================================================== */
+    .rewards-banner {
+      background: var(--aw-cream);
+      border: 1px solid var(--aw-cream-border);
+      border-radius: 1.25rem;
+      padding: 1.15rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    @media (min-width: 768px) {
+      .rewards-banner {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.35rem 1.65rem;
+        gap: 1.5rem;
+      }
+    }
+
+    .rewards-banner-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.95rem;
+      min-width: 0;
+    }
+
+    .rewards-icon-box {
+      width: 3rem;
+      height: 3rem;
+      border-radius: 0.85rem;
+      background: var(--aw-white);
+      border: 1px solid var(--aw-cream-border);
+      color: var(--aw-black);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .rewards-banner-title {
+      font-size: 1.125rem;
+      font-weight: 800;
+      color: var(--aw-black);
+      line-height: 1.25;
+    }
+
+    .rewards-banner-desc {
+      margin-top: 0.2rem;
+      font-size: 0.875rem;
+      color: var(--aw-muted);
+      line-height: 1.5;
+    }
+
+    .rewards-quick-links {
+      margin-top: 0.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem 0.9rem;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      color: var(--aw-black);
+    }
+
+    .rewards-quick-links a {
+      border-bottom: 1.5px solid var(--aw-black);
+      padding-bottom: 1px;
+    }
+
+    .rewards-quick-links a:hover {
+      border-color: var(--aw-yellow-hover);
+    }
+
+    .rewards-progress-cta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.45rem;
+      padding: 0.8rem 1.1rem;
+      background: var(--aw-yellow);
+      color: var(--aw-black);
+      border-radius: 0.95rem;
+      min-width: 196px;
+      flex-shrink: 0;
+      transition: background 0.16s ease, transform 0.16s ease;
+    }
+
+    .rewards-progress-cta:hover {
+      background: var(--aw-yellow-hover);
+      transform: translateY(-1px);
+    }
+
+    @media (min-width: 768px) {
+      .rewards-progress-cta {
+        align-items: center;
+        text-align: center;
+      }
+    }
+
+    .rewards-progress-value {
+      font-size: 1.0625rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .rewards-progress-bar {
+      width: 100%;
+      height: 5px;
+      border-radius: 9999px;
+      background: rgba(17, 17, 17, 0.16);
+      overflow: hidden;
+    }
+
+    .rewards-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--aw-black);
+      border-radius: 9999px;
+      transition: width 0.25s ease;
+    }
+
+    .rewards-progress-caption {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--aw-black);
+    }
+
+    /* ========================================================================
+       4. LATEST COMMUNITY QUIZZES PANEL
+       ======================================================================== */
+    .home-panel {
+      background: var(--aw-white);
+      border: 1px solid var(--aw-border);
+      border-radius: 1.25rem;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .home-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--aw-border);
+    }
+
+    .home-panel-title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      min-width: 0;
+    }
+
+    .home-panel-icon {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 9999px;
+      background: var(--aw-black);
+      color: var(--aw-yellow);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .home-panel-title {
+      font-size: 1.0625rem;
+      font-weight: 800;
+      color: var(--aw-black);
+      line-height: 1.25;
+    }
+
+    .home-feed-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .home-feed-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 0.25rem;
+      border-bottom: 1px solid var(--aw-surface-alt);
+      transition: background 0.14s ease;
+    }
+
+    .home-feed-row:last-child {
+      border-bottom: none;
+    }
+
+    .home-feed-row:hover {
+      background: var(--aw-surface);
+      border-radius: 0.5rem;
+      padding-left: 0.5rem;
+      padding-right: 0.5rem;
+      margin-left: -0.25rem;
+      margin-right: -0.25rem;
+    }
+
+    .home-feed-main {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      min-width: 0;
+    }
+
+    .home-feed-title {
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--aw-black);
+      line-height: 1.3;
+    }
+
+    .home-feed-meta {
+      font-size: 0.8125rem;
+      color: var(--aw-subtle);
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .home-feed-right {
+      font-size: 0.8125rem;
+      font-weight: 700;
+      color: var(--aw-black);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .home-empty-row {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.875rem;
+      margin-top: 0.35rem;
+      background: var(--aw-surface);
+      border: 1px solid var(--aw-border);
+      border-radius: 0.875rem;
+    }
+
+    @media (min-width: 640px) {
+      .home-empty-row {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .home-empty-title {
+      display: block;
+      font-size: 0.90625rem;
+      font-weight: 700;
+      color: var(--aw-black);
+    }
+
+    .home-empty-text {
+      font-size: 0.8125rem;
+      color: var(--aw-muted);
+      margin-top: 0.15rem;
+      line-height: 1.45;
+    }
+
+    .home-panel-empty {
+      font-size: 0.84375rem;
+      color: var(--aw-muted);
+      padding: 0.9rem 0;
+      line-height: 1.5;
+    }
+
+    /* ========================================================================
+       5. FEATURED ACTIVITIES & PUBLISHED GUIDES
+       ======================================================================== */
+    .live-rewards-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    @media (min-width: 640px) {
+      .live-rewards-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .home-activity-card {
+      display: block;
+      background: var(--aw-cream);
+      border: 1px solid var(--aw-cream-border);
+      border-radius: 1rem;
+      padding: 1rem 1.15rem;
+      transition: border-color 0.16s ease, transform 0.16s ease;
+    }
+
+    .home-activity-card:hover {
+      border-color: var(--aw-black);
+      transform: translateY(-1px);
+    }
+
+    .home-activity-kicker {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--aw-black);
+      margin-bottom: 0.2rem;
+    }
+
+    .home-activity-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--aw-black);
+      line-height: 1.3;
+    }
+
+    .home-activity-meta {
+      margin-top: 0.25rem;
+      font-size: 0.8125rem;
+      color: var(--aw-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .guides-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.875rem;
+    }
+
+    @media (min-width: 640px) {
+      .guides-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .guides-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .guide-card {
+      display: flex;
+      flex-direction: column;
+      background: var(--aw-white);
+      border: 1px solid var(--aw-border);
+      border-radius: 1rem;
+      padding: 1.15rem;
+      min-width: 0;
+      height: 100%;
+      transition: border-color 0.16s ease, transform 0.16s ease;
+    }
+
+    .guide-card:hover {
+      border-color: var(--aw-black);
+      transform: translateY(-2px);
+    }
+
+    .guide-kicker {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--aw-subtle);
+      margin-bottom: 0.4rem;
+    }
+
+    .guide-title {
+      font-size: 0.96875rem;
+      font-weight: 800;
+      color: var(--aw-black);
+      line-height: 1.3;
+    }
+
+    .guide-desc {
+      margin-top: 0.4rem;
+      font-size: 0.8125rem;
+      color: var(--aw-muted);
+      line-height: 1.5;
+    }
+
+    .guide-cta {
+      margin-top: auto;
+      padding-top: 0.85rem;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      color: var(--aw-black);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    /* ========================================================================
+       7. EXPLORE FREE TOOLS BANNER + LIVE SEARCH BAR (Always Visible During Search)
+       ======================================================================== */
+    .tools-anchor-section {
+      padding: 1.25rem 0 0.75rem;
+      background: var(--aw-white);
+      border-top: 1px solid var(--aw-border);
+    }
+
+    @media (min-width: 768px) {
+      .tools-anchor-section {
+        padding: 1.75rem 0 0.9rem;
+      }
+    }
+
+    .tools-banner-card {
+      background: var(--aw-surface);
+      border: 1px solid var(--aw-border);
+      border-radius: 1.25rem;
+      padding: 1.25rem;
+    }
+
+    @media (min-width: 768px) {
+      .tools-banner-card {
+        padding: 1.5rem 1.75rem;
+      }
+    }
+
+    .tools-banner-top {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    @media (min-width: 640px) {
+      .tools-banner-top {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.25rem;
+      }
+    }
+
+    .tools-banner-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.9rem;
+      min-width: 0;
+    }
+
+    .tools-icon-box {
+      width: 2.75rem;
+      height: 2.75rem;
+      border-radius: 0.75rem;
+      background: var(--aw-black);
+      color: var(--aw-white);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .hero-search-form {
+      margin-top: 1rem;
+      width: 100%;
     }
 
     .hero-search-bar {
@@ -666,26 +1395,26 @@
       display: flex;
       align-items: center;
       width: 100%;
-      background: #FFFFFF;
-      border: 1px solid #D1D5DB;
+      background: var(--aw-white);
+      border: 1.5px solid var(--aw-border-strong);
       border-radius: 9999px;
-      padding: 0 0.5rem 0 0.95rem;
-      min-height: 46px;
+      padding: 0 0.5rem 0 1rem;
+      min-height: 48px;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     .hero-search-bar:focus-within {
-      border-color: #111111;
-      box-shadow: 0 0 0 3px rgba(255, 213, 0, 0.35);
+      border-color: var(--aw-black);
+      box-shadow: 0 0 0 3px rgba(255, 213, 0, 0.45);
     }
 
     .category-search-icon {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      color: #111111;
+      color: var(--aw-black);
       flex-shrink: 0;
-      margin-right: 0.6rem;
+      margin-right: 0.65rem;
       pointer-events: none;
     }
 
@@ -695,29 +1424,27 @@
       padding: 0.5rem 2.25rem 0.5rem 0;
       font-size: 0.9375rem;
       font-weight: 500;
-      color: #111111;
+      color: var(--aw-black);
       background: transparent;
       border: none;
     }
 
     .category-search-input:focus {
       outline: none;
+      box-shadow: none;
     }
 
     .category-search-input::placeholder {
-      color: #6B7280;
+      color: var(--aw-subtle);
     }
 
     .category-search-input::-webkit-search-decoration,
     .category-search-input::-webkit-search-cancel-button,
     .category-search-input::-webkit-search-results-button,
-    .category-search-input::-webkit-search-results-decoration,
-    input[type="search"]::-webkit-search-cancel-button {
+    .category-search-input::-webkit-search-results-decoration {
       display: none !important;
       -webkit-appearance: none !important;
       appearance: none !important;
-      width: 0 !important;
-      height: 0 !important;
     }
 
     .category-search-clear {
@@ -730,91 +1457,17 @@
       justify-content: center;
       width: 2rem;
       height: 2rem;
-      color: #6B7280;
+      color: var(--aw-subtle);
       border-radius: 9999px;
       transition: color 0.15s ease, background 0.15s ease;
     }
 
     .category-search-clear:hover {
-      color: #111111;
-      background: #F4F4F5;
+      color: var(--aw-black);
+      background: var(--aw-surface-alt);
     }
 
-    /* ========================================================================
-       SHARED SECTION LAYOUT & ACCENT HEADINGS
-       ======================================================================== */
-    .section {
-      padding: 0.875rem 0;
-      background: var(--aw-white);
-    }
-
-    @media (min-width: 640px) {
-      .section {
-        padding: 1.125rem 0;
-      }
-    }
-
-    .section-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-      margin-bottom: 0.75rem;
-      flex-wrap: wrap;
-    }
-
-    @media (min-width: 640px) {
-      .section-header {
-        margin-bottom: 0.875rem;
-      }
-    }
-
-    .section-heading-row {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
-    .section-accent-bar {
-      width: 4px;
-      height: 1.2rem;
-      background: var(--aw-yellow);
-      border-radius: 2px;
-      flex-shrink: 0;
-    }
-
-    .section-title {
-      font-size: 1.125rem;
-      font-weight: 800;
-      color: var(--aw-navy);
-      letter-spacing: -0.015em;
-      line-height: 1.25;
-    }
-
-    @media (min-width: 640px) {
-      .section-title {
-        font-size: 1.25rem;
-      }
-    }
-
-    .section-link {
-      font-size: 0.8125rem;
-      font-weight: 700;
-      color: var(--aw-navy);
-      display: inline-flex;
-      align-items: center;
-      gap: 0.25rem;
-      border-bottom: 2px solid var(--aw-yellow);
-      padding: 0.15rem 0;
-    }
-
-    .section-link:hover {
-      border-bottom-color: var(--aw-navy);
-    }
-
-    /* ========================================================================
-       SEARCH RESULTS SECTION
-       ======================================================================== */
+    /* Search Results */
     .search-results-section {
       background: var(--aw-surface);
       border-top: 1px solid var(--aw-border);
@@ -823,19 +1476,20 @@
     }
 
     .search-results-meta {
-      font-size: 0.8125rem;
+      font-size: 0.84375rem;
       color: var(--aw-muted);
+      font-variant-numeric: tabular-nums;
     }
 
     .search-results-meta strong {
-      color: var(--aw-navy);
+      color: var(--aw-black);
     }
 
     .category-no-results {
       text-align: center;
       padding: 2rem 1.25rem;
       border: 1px solid var(--aw-border);
-      border-radius: 0.75rem;
+      border-radius: 0.875rem;
       background: var(--aw-white);
       margin: 0 auto;
       max-width: 30rem;
@@ -844,7 +1498,7 @@
     .category-no-results-title {
       font-size: 1.0625rem;
       font-weight: 800;
-      color: var(--aw-navy);
+      color: var(--aw-black);
       margin-bottom: 0.35rem;
     }
 
@@ -862,9 +1516,9 @@
       padding: 0.5rem 1.125rem;
       font-size: 0.875rem;
       font-weight: 700;
-      color: var(--aw-navy);
+      color: var(--aw-black);
       background: var(--aw-yellow);
-      border-radius: 0.5rem;
+      border-radius: 9999px;
     }
 
     .category-search-reset-btn:hover {
@@ -872,7 +1526,7 @@
     }
 
     /* ========================================================================
-       1. BROWSE CATEGORIES (Exact 5 Tiles: Education, Finance, Business, Productivity, Health)
+       8. CATEGORIES & POPULAR TOOLS (Preserved Structure)
        ======================================================================== */
     .cat-grid {
       display: grid;
@@ -880,7 +1534,6 @@
       gap: 0.625rem;
     }
 
-    /* Balanced mobile 3+2 arrangement with zero orphan gaps or clipped labels */
     .cat-tile:nth-child(1),
     .cat-tile:nth-child(2),
     .cat-tile:nth-child(3) {
@@ -911,55 +1564,72 @@
       gap: 0.5rem;
       background: var(--aw-white);
       border: 1px solid var(--aw-border);
-      border-radius: 0.75rem;
-      padding: 0.875rem 0.5rem;
+      border-radius: 0.875rem;
+      padding: 0.95rem 0.5rem;
       text-align: center;
       min-width: 0;
       transition: border-color 0.15s ease, background 0.15s ease;
     }
 
     .cat-tile:hover {
-      border-color: var(--aw-navy);
+      border-color: var(--aw-black);
       background: var(--aw-surface);
     }
 
-    .circle-icon-badge {
-      width: 2.75rem;
-      height: 2.75rem;
-      border-radius: 9999px;
-      background: var(--aw-yellow);
-      color: var(--aw-navy);
-      display: inline-flex;
+    .cat-tile-name {
+      font-size: 0.84375rem;
+      font-weight: 700;
+      color: var(--aw-black);
+      line-height: 1.2;
+    }
+
+    .popular-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    @media (min-width: 768px) {
+      .popular-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .popular-tool-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      flex-shrink: 0;
+      text-align: center;
+      background: var(--aw-white);
+      border: 1px solid var(--aw-border);
+      border-radius: 0.875rem;
+      padding: 1.25rem 0.75rem 1.05rem;
+      min-width: 0;
+      height: 100%;
+      transition: border-color 0.15s ease, background 0.15s ease;
     }
 
-    .circle-icon-badge svg {
-      width: 1.35rem;
-      height: 1.35rem;
+    .popular-tool-card:hover {
+      border-color: var(--aw-black);
+      background: var(--aw-surface);
     }
 
-    .cat-tile-name {
-      font-size: 0.8125rem;
+    .popular-tool-card .circle-icon-badge {
+      margin-bottom: 0.625rem;
+    }
+
+    .popular-tool-card .tool-card-title {
+      font-size: 0.90625rem;
       font-weight: 700;
-      color: var(--aw-navy);
-      line-height: 1.2;
-      overflow-wrap: break-word;
-    }
-
-    @media (min-width: 640px) {
-      .cat-tile {
-        padding: 1rem 0.625rem;
-      }
-
-      .cat-tile-name {
-        font-size: 0.875rem;
-      }
+      color: var(--aw-black);
+      line-height: 1.25;
+      text-align: center;
     }
 
     /* ========================================================================
-       2. RECENTLY USED (Max 3 Compact Cards + Single-Line Empty State)
+       9. RECENTLY USED & FAVORITES (Preserved JS Hooks)
        ======================================================================== */
     .section-actions {
       display: flex;
@@ -970,31 +1640,31 @@
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
-      font-size: 0.75rem;
+      font-size: 0.78125rem;
       font-weight: 600;
       color: var(--aw-muted);
       background: var(--aw-surface);
       border: 1px solid var(--aw-border);
-      border-radius: 0.45rem;
-      padding: 0.35rem 0.65rem;
-      min-height: 32px;
+      border-radius: 0.5rem;
+      padding: 0.35rem 0.7rem;
+      min-height: 36px;
       transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
     }
 
     .clear-recent-btn:hover {
-      color: #111111;
-      border-color: #FACC15;
-      background: #FEF9C3;
+      color: var(--aw-black);
+      border-color: var(--aw-yellow);
+      background: var(--aw-cream);
     }
 
     .recent-empty-bar {
       display: flex;
       align-items: center;
-      gap: 0.625rem;
-      padding: 0.825rem 1rem;
+      gap: 0.65rem;
+      padding: 0.875rem 1rem;
       background: var(--aw-surface);
       border: 1px solid var(--aw-border);
-      border-radius: 0.75rem;
+      border-radius: 0.875rem;
       color: var(--aw-muted);
       font-size: 0.875rem;
       font-weight: 500;
@@ -1004,24 +1674,19 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      color: var(--aw-navy);
+      color: var(--aw-black);
       flex-shrink: 0;
-    }
-
-    .recent-empty-msg {
-      line-height: 1.35;
     }
 
     .recent-compact-grid {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 0.625rem;
+      gap: 0.75rem;
     }
 
     @media (min-width: 768px) {
       .recent-compact-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 0.75rem;
       }
     }
 
@@ -1029,7 +1694,7 @@
       flex-direction: row !important;
       align-items: center !important;
       gap: 0.75rem !important;
-      padding: 0.75rem 0.875rem !important;
+      padding: 0.8rem 0.9rem !important;
       height: auto !important;
     }
 
@@ -1038,7 +1703,7 @@
       height: 2.25rem;
       border-radius: 9999px;
       background: var(--aw-yellow);
-      color: var(--aw-navy);
+      color: var(--aw-black);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -1058,7 +1723,7 @@
     .recent-compact-title {
       font-size: 0.875rem !important;
       font-weight: 700 !important;
-      color: var(--aw-navy) !important;
+      color: var(--aw-black) !important;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1075,10 +1740,8 @@
     }
 
     .recent-compact-cat {
-      font-size: 0.6875rem !important;
-      font-weight: 700 !important;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+      font-size: 0.75rem !important;
+      font-weight: 600 !important;
       color: var(--aw-muted) !important;
     }
 
@@ -1086,9 +1749,7 @@
       display: inline-flex !important;
       align-items: center !important;
       gap: 0.25rem !important;
-      margin-top: 0 !important;
       font-size: 0.75rem !important;
-      font-weight: 500 !important;
       color: var(--aw-subtle) !important;
     }
 
@@ -1107,245 +1768,11 @@
     }
 
     .recent-compact-card:hover .recent-compact-arrow {
-      color: var(--aw-navy);
+      color: var(--aw-black);
       transform: translateX(2px);
     }
 
-    /* ========================================================================
-       3. POPULAR TOOLS (Exact 4 Compact Cards — 2x2 Mobile, 4-Col Desktop)
-       ======================================================================== */
-    .popular-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.625rem;
-    }
-
-    @media (min-width: 768px) {
-      .popular-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 0.75rem;
-      }
-    }
-
-    .popular-tool-card {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      background: var(--aw-white);
-      border: 1px solid var(--aw-border);
-      border-radius: 0.75rem;
-      padding: 1.25rem 0.75rem 1rem;
-      min-width: 0;
-      height: 100%;
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-
-    .popular-tool-card:hover {
-      border-color: var(--aw-navy);
-      background: var(--aw-surface);
-    }
-
-    .popular-tool-card .circle-icon-badge {
-      margin-bottom: 0.625rem;
-    }
-
-    .popular-tool-card .tool-card-title {
-      font-size: 0.875rem;
-      font-weight: 700;
-      color: var(--aw-navy);
-      line-height: 1.25;
-      text-align: center;
-      overflow-wrap: break-word;
-    }
-
-    @media (min-width: 640px) {
-      .popular-tool-card {
-        padding: 1.375rem 0.875rem 1.125rem;
-      }
-
-      .popular-tool-card .tool-card-title {
-        font-size: 0.90625rem;
-      }
-    }
-
-    /* ========================================================================
-       4. COMMUNITY & DISCUSSION (2 Clearly Separated Feature Cards)
-       ======================================================================== */
-    .community-discussion-section {
-      padding-bottom: 2rem;
-    }
-
-    .community-discussion-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 0.75rem;
-    }
-
-    @media (min-width: 640px) {
-      .community-discussion-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.875rem;
-      }
-    }
-
-    .feature-card {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.875rem;
-      border-radius: 0.75rem;
-      padding: 1rem 1.125rem;
-      min-width: 0;
-      transition: border-color 0.15s ease, transform 0.15s ease;
-    }
-
-    .feature-card:hover {
-      transform: translateY(-1px);
-    }
-
-    .feature-card-community {
-      background: var(--aw-cream);
-      border: 1px solid var(--aw-cream-border);
-    }
-
-    .feature-card-community:hover {
-      border-color: var(--aw-navy);
-    }
-
-    .feature-card-discussion {
-      background: var(--aw-white);
-      border: 1px solid var(--aw-border);
-    }
-
-    .feature-card-discussion:hover {
-      border-color: var(--aw-navy);
-    }
-
-    .feature-card-left {
-      display: flex;
-      align-items: center;
-      gap: 0.875rem;
-      min-width: 0;
-    }
-
-    .feature-card-icon {
-      width: 2.5rem;
-      height: 2.5rem;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--aw-navy);
-      flex-shrink: 0;
-    }
-
-    .feature-card-icon svg {
-      width: 2rem;
-      height: 2rem;
-    }
-
-    .feature-card-title {
-      font-size: 1rem;
-      font-weight: 800;
-      color: var(--aw-navy);
-      line-height: 1.25;
-    }
-
-    .feature-card-sub {
-      font-size: 0.84375rem;
-      color: var(--aw-muted);
-      margin-top: 0.15rem;
-      line-height: 1.35;
-    }
-
-    .feature-card-arrow {
-      width: 2.125rem;
-      height: 2.125rem;
-      border-radius: 9999px;
-      background: var(--aw-yellow);
-      color: var(--aw-navy);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      transition: background 0.15s ease;
-    }
-
-    .feature-card:hover .feature-card-arrow {
-      background: var(--aw-yellow-hover);
-    }
-
-    /* ========================================================================
-       5. SHORT ABOUT AFRIWIDGET SUMMARY + CTA BUTTON
-       ======================================================================== */
-    .about-summary-section {
-      padding-top: 0.5rem;
-      padding-bottom: 2rem;
-    }
-
-    .about-summary-card {
-      background: var(--aw-surface);
-      border: 1px solid var(--aw-border);
-      border-radius: 0.75rem;
-      padding: 1.25rem;
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-    }
-
-    @media (min-width: 768px) {
-      .about-summary-card {
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1.5rem;
-        padding: 1.5rem 1.75rem;
-      }
-    }
-
-    .about-summary-copy {
-      min-width: 0;
-      max-width: 40rem;
-    }
-
-    .about-summary-text {
-      font-size: 0.90625rem;
-      color: var(--aw-muted);
-      line-height: 1.6;
-    }
-
-    .about-summary-cta {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
-      min-height: 44px;
-      padding: 0.625rem 1.125rem;
-      background: var(--aw-yellow);
-      color: var(--aw-navy);
-      font-size: 0.875rem;
-      font-weight: 700;
-      border-radius: 0.5rem;
-      flex-shrink: 0;
-      align-self: flex-start;
-      transition: background 0.15s ease;
-    }
-
-    @media (min-width: 768px) {
-      .about-summary-cta {
-        align-self: center;
-      }
-    }
-
-    .about-summary-cta:hover {
-      background: var(--aw-yellow-hover);
-    }
-
-    /* ========================================================================
-       SHARED TOOL CARDS (Used by Live Search & favorites.js Shelf)
-       ======================================================================== */
+    /* Tool Grid (Shared by Live Search & favorites.js) */
     .tool-grid {
       display: grid;
       gap: 0.75rem;
@@ -1376,7 +1803,7 @@
       flex-direction: column;
       background: var(--aw-white);
       border: 1px solid var(--aw-border);
-      border-radius: 0.75rem;
+      border-radius: 0.875rem;
       padding: 1rem;
       min-width: 0;
       height: 100%;
@@ -1384,7 +1811,7 @@
     }
 
     .tool-card:hover {
-      border-color: var(--aw-navy);
+      border-color: var(--aw-black);
     }
 
     .tool-card-icon {
@@ -1400,23 +1827,21 @@
       height: 2.25rem;
       padding: 0.5rem;
       background: var(--aw-yellow);
-      color: var(--aw-navy);
+      color: var(--aw-black);
       border-radius: 9999px;
       flex-shrink: 0;
     }
 
     .tool-card-cat {
-      font-size: 0.6875rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
+      font-size: 0.75rem;
+      font-weight: 600;
       color: var(--aw-subtle);
     }
 
     .tool-card-title {
       font-size: 0.9375rem;
       font-weight: 700;
-      color: var(--aw-navy);
+      color: var(--aw-black);
       line-height: 1.3;
       overflow-wrap: break-word;
     }
@@ -1441,7 +1866,7 @@
     .tool-card-cta {
       font-size: 0.8125rem;
       font-weight: 700;
-      color: var(--aw-navy);
+      color: var(--aw-black);
     }
 
     .tool-card-arrow {
@@ -1450,7 +1875,7 @@
       border-radius: 9999px;
       border: 1px solid var(--aw-border);
       background: var(--aw-white);
-      color: var(--aw-navy);
+      color: var(--aw-black);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -1462,15 +1887,10 @@
       border-color: var(--aw-yellow);
     }
 
-    /* Harmony with dynamically injected favorites.js homepage shelf & card star */
     .homepage-fav-section {
       background: var(--aw-white) !important;
       border-bottom: none !important;
-      padding: 0.875rem 0 !important;
-    }
-
-    .homepage-fav-section .section-header {
-      align-items: flex-end;
+      padding: 1rem 0 !important;
     }
 
     .popular-tool-card .tool-card-fav-btn {
@@ -1487,7 +1907,96 @@
     }
 
     /* ========================================================================
-       GLOBAL FOOTER & RECOGNITION BADGES
+       10. ABOUT AFRIWIDGET
+       ======================================================================== */
+    .about-summary-section {
+      padding-top: 0.75rem;
+      padding-bottom: 2.5rem;
+    }
+
+    .about-summary-card {
+      background: var(--aw-surface);
+      border: 1px solid var(--aw-border);
+      border-radius: 1.25rem;
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    @media (min-width: 768px) {
+      .about-summary-card {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.75rem 2rem;
+        gap: 2rem;
+      }
+    }
+
+    .about-summary-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      max-width: 40rem;
+      min-width: 0;
+    }
+
+    .about-icon-circle {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 9999px;
+      background: var(--aw-yellow);
+      color: var(--aw-black);
+      font-size: 1.125rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .about-summary-text {
+      margin-top: 0.35rem;
+      font-size: 0.9375rem;
+      color: var(--aw-muted);
+      line-height: 1.6;
+    }
+
+    .about-summary-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      margin-top: 0.75rem;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--aw-black);
+      border-bottom: 2px solid var(--aw-yellow);
+      padding-bottom: 2px;
+    }
+
+    .about-summary-link:hover {
+      border-color: var(--aw-black);
+    }
+
+    .about-brand-mark {
+      width: 80px;
+      height: 80px;
+      object-fit: contain;
+      flex-shrink: 0;
+      align-self: flex-start;
+    }
+
+    @media (min-width: 768px) {
+      .about-brand-mark {
+        width: 96px;
+        height: 96px;
+        align-self: center;
+      }
+    }
+
+    /* ========================================================================
+       GLOBAL FOOTER & RECOGNITION BADGES (Preserved)
        ======================================================================== */
     .recognition-badge { width: 100%; margin: 0; padding: 0.875rem 1rem; background: #ffffff; border-top: 1px solid #e5e7eb; overflow: hidden; }
     .recognition-badge-track { max-width: 1200px; margin: 0 auto; overflow: hidden; -webkit-mask-image: linear-gradient(to right, transparent 0%, #000000 8%, #000000 92%, transparent 100%); mask-image: linear-gradient(to right, transparent 0%, #000000 8%, #000000 92%, transparent 100%); }
@@ -1535,10 +2044,6 @@
         grid-template-columns: 2fr 1fr 1fr 1fr;
         gap: 2.5rem;
       }
-    }
-
-    .footer-brand {
-      min-width: 0;
     }
 
     .footer-brand .brand {
@@ -1730,25 +2235,10 @@
       background: var(--aw-yellow-hover);
     }
 
-    .brand picture {
-      display: inline-flex;
-      align-items: center;
-    }
-
-    .hero-visual picture {
-      width: 100%;
-      display: block;
-    }
-
-    .community-discussion-section,
-    .about-summary-section {
-      content-visibility: auto;
-      contain-intrinsic-size: auto 220px;
-    }
-
-    .site-footer {
-      content-visibility: auto;
-      contain-intrinsic-size: auto 420px;
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .recognition-marquee { animation: none; }
+      .pillar-card, .guide-card, .btn-aw-yellow, .rewards-progress-cta { transition: none; }
     }
   </style>
 </head>
@@ -1842,7 +2332,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
               </svg>
             </li>
-            <li>All Categories &amp; Tools</li>
+            <li>Community &amp; Free Tools</li>
           </ol>
         </nav>
       </div>
@@ -1850,56 +2340,286 @@
   </div>
 
   <main>
+    <!-- 1. Community-First Hero -->
     <header class="hero-section">
       <div class="container">
         <div class="hero-split">
           <div class="hero-copy">
-            <h1 class="hero-title">Free Online Calculators, Converters and Productivity Tools</h1>
-            <p class="hero-subtitle">Tools, learning and connections — everything you need to calculate, discover, share ideas and connect with others.</p>
+            <p class="hero-kicker">
+              <span class="hero-kicker-rule" aria-hidden="true"></span>
+              <span>Learn · Connect · Earn</span>
+            </p>
+            <h1 class="hero-title">A place to learn, share ideas and <span class="hero-title-accent">earn rewards.</span></h1>
+            <p class="hero-subtitle">Challenge yourself with quizzes, join live voice and text discussions, connect with people worldwide, and earn Community Points alongside 126+ free browser tools.</p>
+            <div class="hero-actions">
+              <a href="/community/" class="btn-aw-yellow">
+                <span>Explore Community</span>
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 12h14m-6-6 6 6-6 6" />
+                </svg>
+              </a>
+              <a href="#free-tools" class="hero-secondary-link">Browse Free Tools</a>
+            </div>
           </div>
           <div class="hero-visual">
             <picture>
-              <source type="image/webp" srcset="/src/assets/images/afriwidget_ecosystem_hero_1796223875644-600.webp 600w, /src/assets/images/afriwidget_ecosystem_hero_1796223875644.webp 960w" sizes="(min-width: 768px) 490px, (min-width: 480px) 440px, 92vw" />
-              <img src="/src/assets/images/afriwidget_ecosystem_hero_1796223875644.jpg" alt="AfriWidget ecosystem illustration showing Calculators &amp; Tools, Quiz &amp; Learning, Community Discussion, and Random Connect around two young people using a smartphone" class="hero-ecosystem-img" width="1200" height="896" decoding="async" fetchpriority="high" referrerpolicy="no-referrer" onerror="this.parentElement.style.display='none';if(this.parentElement.nextElementSibling)this.parentElement.nextElementSibling.style.display='flex';" />
+              <source type="image/webp" srcset="/src/assets/images/afriwidget_ecosystem_hero_1796223875644-600.webp 600w, /src/assets/images/afriwidget_ecosystem_hero_1796223875644.webp 960w" sizes="(min-width: 860px) 490px, (min-width: 480px) 440px, 92vw" />
+              <img src="/src/assets/images/afriwidget_ecosystem_hero_1796223875644.jpg" alt="AfriWidget community members using quizzes, discussions, Random Connect, and free browser calculators on a smartphone" class="hero-ecosystem-img" width="1200" height="896" decoding="async" fetchpriority="high" referrerpolicy="no-referrer" onerror="this.parentElement.style.display='none';if(this.parentElement.nextElementSibling)this.parentElement.nextElementSibling.style.display='flex';" />
             </picture>
             <div class="hero-ecosystem-fallback" style="display:none;" aria-hidden="true">
               <div class="hero-ecosystem-fallback-grid">
-                <div class="hero-ecosystem-fallback-card"><span></span>Calculators &amp; Tools</div>
-                <div class="hero-ecosystem-fallback-card"><span></span>Quiz &amp; Learning</div>
-                <div class="hero-ecosystem-fallback-card"><span></span>Community Discussion</div>
-                <div class="hero-ecosystem-fallback-card"><span></span>Random Connect</div>
+                <div class="hero-ecosystem-fallback-card">Quizzes &amp; Challenges</div>
+                <div class="hero-ecosystem-fallback-card">Live Discussions</div>
+                <div class="hero-ecosystem-fallback-card">Random Connect</div>
+                <div class="hero-ecosystem-fallback-card">Calculators &amp; Tools</div>
               </div>
             </div>
           </div>
         </div>
-
-        <form id="homepageSearchForm" class="hero-search-form" role="search" aria-label="Search all tools and calculators">
-          <div class="hero-search-bar">
-            <span class="category-search-icon" aria-hidden="true">
-              <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </span>
-            <label for="categorySearchInput" class="sr-only">Search 126+ calculators and tools</label>
-            <input type="search" id="categorySearchInput" class="category-search-input" placeholder="Search 126+ tools (e.g. GPA, budget...)" autocomplete="off" spellcheck="false" />
-            <button type="button" id="categorySearchClear" class="category-search-clear" aria-label="Clear search" style="display:none;">
-              <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-        </form>
       </div>
     </header>
+
+    <!-- 2. AfriWidget Community Hub -->
+    <section id="community-hub" class="home-section section" aria-label="Join the AfriWidget Community">
+      <div class="container">
+        <div class="community-hub-card">
+          <div class="community-hub-head">
+            <div class="community-hub-title-wrap">
+              <span class="hub-icon-mark" aria-hidden="true">
+                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                  <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6m12 5h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22m7-7.34V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+                </svg>
+              </span>
+              <div>
+                <h2 class="section-title">Join the AfriWidget Community</h2>
+                <p class="section-subtitle">Take quizzes, participate in challenges, talk in live rooms, and earn Community Points.</p>
+                <p id="homeCommunityStats" class="community-stats-line">Free and anonymous — join in one tap with no password required.</p>
+              </div>
+            </div>
+            <a href="/community/" class="btn-aw-yellow btn-aw-sm">
+              <span>Get Started</span>
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12h14m-6-6 6 6-6 6" />
+              </svg>
+            </a>
+          </div>
+
+          <div class="pillar-grid">
+            <a href="/community/quizzes/" class="pillar-card">
+              <span class="circle-icon-badge" aria-hidden="true">
+                <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                  <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6m12 5h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+                </svg>
+              </span>
+              <h3 class="pillar-title">Quizzes &amp; Challenges</h3>
+              <p class="pillar-desc">Test your knowledge and earn points.</p>
+            </a>
+
+            <a href="/discussion/" class="pillar-card">
+              <span class="circle-icon-badge" aria-hidden="true">
+                <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+              </span>
+              <h3 class="pillar-title">Discussions</h3>
+              <p class="pillar-desc">Ask questions and share ideas live.</p>
+            </a>
+
+            <a href="/community/rewards/" class="pillar-card">
+              <span class="circle-icon-badge" aria-hidden="true">
+                <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v10m-3-3.5c0 1.4 1.3 2.5 3 2.5s3-1.1 3-2.5S13.7 11 12 11s-3-1.1-3-2.5S10.3 6 12 6s3 1.1 3 2.5" />
+                </svg>
+              </span>
+              <h3 class="pillar-title">Earn &amp; Redeem Points</h3>
+              <p class="pillar-desc">Spend points in Rewards &amp; Auctions.</p>
+            </a>
+
+            <a href="/discussion/random-connect/" class="pillar-card">
+              <span class="circle-icon-badge" aria-hidden="true">
+                <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </span>
+              <h3 class="pillar-title">Random Connect</h3>
+              <p class="pillar-desc">Meet and chat 1-on-1 worldwide.</p>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Community Points & Daily Calculator Rewards -->
+    <section id="daily-rewards" class="home-section section" aria-label="Community Points and Daily Calculator Rewards">
+      <div class="container">
+        <div class="rewards-banner">
+          <div class="rewards-banner-left">
+            <span class="rewards-icon-box" aria-hidden="true">
+              <svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <polyline points="20 12 20 22 4 22 4 12" />
+                <rect x="2" y="7" width="20" height="5" />
+                <line x1="12" y1="22" x2="12" y2="7" />
+                <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
+                <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
+              </svg>
+            </span>
+            <div>
+              <h2 class="rewards-banner-title">Daily Calculator Rewards</h2>
+              <p id="homeDailyBalanceNote" class="rewards-banner-desc">+2 pts per calculator once a day · Up to 20 pts daily · Resets at midnight Africa/Accra (GMT).</p>
+              <div class="rewards-quick-links">
+                <a href="/community/rewards/">Rewards Store</a>
+                <a href="/community/auctions/">Gift Card Auctions</a>
+                <a href="/community/?view=post">Post a Quiz (+2 pts/question)</a>
+              </div>
+            </div>
+          </div>
+          <a href="/community/?view=profile" class="rewards-progress-cta" aria-label="View your Community Points profile and daily calculator reward progress">
+            <span id="homeDailyProgressValue" class="rewards-progress-value">0 / 20 today</span>
+            <span class="rewards-progress-bar" aria-hidden="true"><span id="homeDailyProgressFill" class="rewards-progress-fill"></span></span>
+            <span class="rewards-progress-caption">View Points Profile</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Latest Community Quizzes -->
+    <section id="community-activity" class="home-section section" aria-label="Latest Community Quizzes">
+      <div class="container">
+        <div class="home-panel">
+          <div class="home-panel-head">
+            <div class="home-panel-title-row">
+              <span class="home-panel-icon" aria-hidden="true">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                  <path d="M9 11l3 3L22 4" />
+                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                </svg>
+              </span>
+              <h2 class="home-panel-title">Latest Community Quizzes</h2>
+            </div>
+            <a href="/community/quizzes/" class="section-link">All quizzes</a>
+          </div>
+          <div id="homeLatestCommunityQuizzes" class="home-feed-list">
+            <div class="home-panel-empty">Loading latest quizzes from Community...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Featured Community Activities & Useful Content -->
+    <section id="featured-content" class="home-section section" aria-label="Featured Community Activities and Guides">
+      <div class="container">
+        <div id="homeLiveRewardsRow" hidden>
+          <div class="section-header">
+            <div class="section-heading-group">
+              <h2 class="section-title">Active Rewards &amp; Auctions</h2>
+              <p class="section-subtitle">Live items currently available for Community Points.</p>
+            </div>
+            <a href="/community/auctions/" class="section-link">View all auctions</a>
+          </div>
+          <div id="homeFeaturedRewardsGrid" class="live-rewards-grid"></div>
+        </div>
+
+        <div class="section-header">
+          <div class="section-heading-group">
+            <h2 class="section-title">Guides &amp; Learning Resources</h2>
+            <p class="section-subtitle">In-depth articles to help students, freelancers, and everyday planners.</p>
+          </div>
+          <a href="/blog/" class="section-link">All guides</a>
+        </div>
+        <div class="guides-grid">
+          <a href="/blog/wassce-jamb-kcse-university-admission-guide/" class="guide-card">
+            <span class="guide-kicker">Education</span>
+            <h3 class="guide-title">WASSCE, JAMB, KCSE &amp; APS Admission Guide</h3>
+            <p class="guide-desc">Worked formulas for West, East, and South African university cut-off screening.</p>
+            <span class="guide-cta">Read guide</span>
+          </a>
+
+          <a href="/blog/how-to-calculate-gpa-cgpa-first-class-honours/" class="guide-card">
+            <span class="guide-kicker">Education</span>
+            <h3 class="guide-title">GPA &amp; CGPA First-Class Honours Guide</h3>
+            <p class="guide-desc">Understand 4.0, 5.0, CWA, and Bavarian scales plus credit-hour recovery math.</p>
+            <span class="guide-cta">Read guide</span>
+          </a>
+
+          <a href="/blog/freelance-hourly-rate-payment-fees-net-income-guide/" class="guide-card">
+            <span class="guide-kicker">Business</span>
+            <h3 class="guide-title">Freelance Hourly Rates, Fees &amp; Margins</h3>
+            <p class="guide-desc">Price retainers accurately with utilization math, fee gross-ups, and tax buffers.</p>
+            <span class="guide-cta">Read guide</span>
+          </a>
+
+          <a href="/blog/bmi-bmr-tdee-body-fat-science-guide/" class="guide-card">
+            <span class="guide-kicker">Health</span>
+            <h3 class="guide-title">BMI, BMR, TDEE &amp; Body Fat Science</h3>
+            <p class="guide-desc">See how standard clinical health equations work together in practice.</p>
+            <span class="guide-cta">Read guide</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Explore Free Tools & Live Search (Always Visible While Searching) -->
+    <section id="free-tools" class="tools-anchor-section" aria-label="Explore Free Calculators and Tools">
+      <div class="container">
+        <div class="tools-banner-card">
+          <div class="tools-banner-top">
+            <div class="tools-banner-left">
+              <span class="tools-icon-box" aria-hidden="true">
+                <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                  <rect x="4" y="2" width="16" height="20" rx="2" />
+                  <line x1="8" y1="6" x2="16" y2="6" />
+                  <line x1="8" y1="10" x2="8.01" y2="10" />
+                  <line x1="12" y1="10" x2="12.01" y2="10" />
+                  <line x1="16" y1="10" x2="16.01" y2="10" />
+                  <line x1="8" y1="14" x2="8.01" y2="14" />
+                  <line x1="12" y1="14" x2="12.01" y2="14" />
+                  <line x1="16" y1="14" x2="16.01" y2="14" />
+                  <line x1="8" y1="18" x2="12" y2="18" />
+                  <line x1="16" y1="18" x2="16.01" y2="18" />
+                </svg>
+              </span>
+              <div>
+                <h2 class="section-title">Explore Free Tools</h2>
+                <p class="section-subtitle">126+ fast, private calculators, converters, and productivity tools running in your browser.</p>
+              </div>
+            </div>
+            <a href="#browse-categories" class="btn-aw-yellow btn-aw-sm">
+              <span>Browse Categories</span>
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12h14m-6-6 6 6-6 6" />
+              </svg>
+            </a>
+          </div>
+
+          <form id="homepageSearchForm" class="hero-search-form" role="search" aria-label="Search all tools and calculators">
+            <div class="hero-search-bar">
+              <span class="category-search-icon" aria-hidden="true">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </span>
+              <label for="categorySearchInput" class="sr-only">Search 126+ calculators and tools</label>
+              <input type="search" id="categorySearchInput" class="category-search-input" placeholder="Search 126+ tools (e.g. GPA, loan, BMI, PDF...)" autocomplete="off" spellcheck="false" />
+              <button type="button" id="categorySearchClear" class="category-search-clear" aria-label="Clear search" style="display:none;">
+                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
 
     <section id="searchResultsContainer" class="search-results-section" style="display:none;" aria-label="Search results">
       <div class="container">
         <div id="homepageSearchResults" style="display:none;">
           <div class="section-header">
-            <div class="section-heading-row">
-              <span class="section-accent-bar" aria-hidden="true"></span>
-              <h2 class="section-title">Matching Tools</h2>
-            </div>
+            <h2 class="section-title">Matching Tools</h2>
             <p id="categorySearchCount" class="search-results-meta" aria-live="polite"></p>
           </div>
           <div id="homepageSearchResultsGrid" class="tool-grid tool-grid-3"></div>
@@ -1912,13 +2632,15 @@
       </div>
     </section>
 
-    <section id="browse-categories" class="section" aria-label="Browse Categories">
+    <!-- 8. Browse Categories & Popular Tools -->
+    <section id="browse-categories" class="home-section section" aria-label="Browse Categories">
       <div class="container">
         <div class="section-header">
-          <div class="section-heading-row">
-            <span class="section-accent-bar" aria-hidden="true"></span>
+          <div class="section-heading-group">
             <h2 class="section-title">Browse Categories</h2>
+            <p class="section-subtitle">Explore every calculator category on AfriWidget.</p>
           </div>
+          <a href="/use-cases" class="section-link">Use cases</a>
         </div>
         <div class="cat-grid">
           <a href="/education" class="cat-tile">
@@ -1978,35 +2700,12 @@
       </div>
     </section>
 
-    <section id="continueSection" class="section" aria-label="Recently Used">
+    <section id="popular-tools" class="home-section section" aria-label="Popular Tools">
       <div class="container">
         <div class="section-header">
-          <div class="section-heading-row">
-            <span class="section-accent-bar" aria-hidden="true"></span>
-            <h2 class="section-title">Recently Used</h2>
-          </div>
-          <div id="continueActions" class="section-actions" style="display:none;">
-            <button type="button" id="clearRecentBtn" class="clear-recent-btn" aria-label="Clear recently used tools history">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="3 6 5 6 21 6"></polyline>
-                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-              </svg>
-              <span>Clear history</span>
-            </button>
-          </div>
-        </div>
-        <div id="continueGridContainer"></div>
-      </div>
-    </section>
-
-    <script>(function(){try{var raw=localStorage.getItem("afriwidget_recent_tools");var container=document.getElementById("continueGridContainer");var actions=document.getElementById("continueActions");if(!container)return;var list=raw?JSON.parse(raw):[];if(!Array.isArray(list)||list.length===0){if(actions)actions.style.display="none";container.innerHTML='<div class="recent-empty-bar"><span class="recent-empty-clock" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></span><span class="recent-empty-msg">Your recently used tools will appear here.</span></div>';}else{if(actions)actions.style.display="flex";var clockSvg='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>';var arrowSvg='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';var esc=function(s){return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c];});};var html='<div class="recent-compact-grid">';list.slice(0,3).forEach(function(item){var diffSec=Math.max(0,Math.floor((Date.now()-(item.lastVisited||0))/1000));var timeStr="Recently";if(diffSec<45){timeStr="Just now";}else if(diffSec<3600){var m=Math.floor(diffSec/60);timeStr=m===1?"1 minute ago":m+" minutes ago";}else if(diffSec<86400){var h=Math.floor(diffSec/3600);timeStr=h===1?"1 hour ago":h+" hours ago";}else if(diffSec<172800){timeStr="Yesterday";}else if(diffSec<604800){var d=Math.floor(diffSec/86400);timeStr=d+" days ago";}else{var w=Math.floor(diffSec/604800);timeStr=w===1?"1 week ago":w+" weeks ago";}html+='<a href="'+esc(item.url)+'" class="tool-card continue-card recent-compact-card"><div class="recent-compact-icon" aria-hidden="true"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg></div><div class="recent-compact-body"><h3 class="tool-card-title recent-compact-title">'+esc(item.name)+'</h3><div class="recent-compact-meta"><span class="tool-card-cat recent-compact-cat">'+esc(item.category||"Tool")+'</span><span aria-hidden="true">&middot;</span><span class="tool-card-time recent-compact-time">'+clockSvg+'<span>'+timeStr+'</span></span></div></div><span class="recent-compact-arrow" aria-hidden="true">'+arrowSvg+'</span></a>';});html+='</div>';container.innerHTML=html;}}catch(e){}})();</script>
-
-    <section id="popular-tools" class="section" aria-label="Popular Tools">
-      <div class="container">
-        <div class="section-header">
-          <div class="section-heading-row">
-            <span class="section-accent-bar" aria-hidden="true"></span>
+          <div class="section-heading-group">
             <h2 class="section-title">Popular Tools</h2>
+            <p class="section-subtitle">Complete a valid calculation to earn +2 Community Points once per day.</p>
           </div>
         </div>
         <div class="popular-grid">
@@ -2071,66 +2770,45 @@
       </div>
     </section>
 
-    <section id="community-discussion" class="section community-discussion-section" aria-label="AfriWidget Community and Discussion">
+    <!-- 9. Recently Used & Favourites (favorites.js auto-inserts #afriHomepageFavShelf after #continueSection) -->
+    <section id="continueSection" class="home-section section" aria-label="Recently Used">
       <div class="container">
-        <div class="community-discussion-grid">
-          <a href="/community/" class="feature-card feature-card-community">
-            <div class="feature-card-left">
-              <span class="feature-card-icon" aria-hidden="true">
-                <svg fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
-                </svg>
-              </span>
-              <div>
-                <h2 class="feature-card-title">AfriWidget Community</h2>
-                <p class="feature-card-sub">Learn. Challenge. Earn.</p>
-              </div>
-            </div>
-            <span class="feature-card-arrow" aria-hidden="true">
-              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-                <path d="M5 12h14m-6-6 6 6-6 6" />
+        <div class="section-header">
+          <h2 class="section-title">Recently Used</h2>
+          <div id="continueActions" class="section-actions" style="display:none;">
+            <button type="button" id="clearRecentBtn" class="clear-recent-btn" aria-label="Clear recently used tools history">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
               </svg>
-            </span>
-          </a>
-
-          <a href="/discussion/" class="feature-card feature-card-discussion">
-            <div class="feature-card-left">
-              <span class="feature-card-icon" aria-hidden="true">
-                <svg fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 9H7V9h10v2zm-4 4H7v-2h6v2z" />
-                </svg>
-              </span>
-              <div>
-                <h2 class="feature-card-title">AfriWidget Discussion</h2>
-                <p class="feature-card-sub">Talk, Ask, Connect.</p>
-              </div>
-            </div>
-            <span class="feature-card-arrow" aria-hidden="true">
-              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-                <path d="M5 12h14m-6-6 6 6-6 6" />
-              </svg>
-            </span>
-          </a>
+              <span>Clear history</span>
+            </button>
+          </div>
         </div>
+        <div id="continueGridContainer"></div>
       </div>
     </section>
 
-    <section id="about-afriwidget" class="section about-summary-section" aria-label="About AfriWidget">
+    <script>(function(){try{var raw=localStorage.getItem("afriwidget_recent_tools");var container=document.getElementById("continueGridContainer");var actions=document.getElementById("continueActions");if(!container)return;var list=raw?JSON.parse(raw):[];if(!Array.isArray(list)||list.length===0){if(actions)actions.style.display="none";container.innerHTML='<div class="recent-empty-bar"><span class="recent-empty-clock" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></span><span class="recent-empty-msg">Your recently used tools will appear here.</span></div>';}else{if(actions)actions.style.display="flex";var clockSvg='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>';var arrowSvg='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';var esc=function(s){return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c];});};var html='<div class="recent-compact-grid">';list.slice(0,3).forEach(function(item){var diffSec=Math.max(0,Math.floor((Date.now()-(item.lastVisited||0))/1000));var timeStr="Recently";if(diffSec<45){timeStr="Just now";}else if(diffSec<3600){var m=Math.floor(diffSec/60);timeStr=m===1?"1 minute ago":m+" minutes ago";}else if(diffSec<86400){var h=Math.floor(diffSec/3600);timeStr=h===1?"1 hour ago":h+" hours ago";}else if(diffSec<172800){timeStr="Yesterday";}else if(diffSec<604800){var d=Math.floor(diffSec/86400);timeStr=d+" days ago";}else{var w=Math.floor(diffSec/604800);timeStr=w===1?"1 week ago":w+" weeks ago";}html+='<a href="'+esc(item.url)+'" class="tool-card continue-card recent-compact-card"><div class="recent-compact-icon" aria-hidden="true"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg></div><div class="recent-compact-body"><h3 class="tool-card-title recent-compact-title">'+esc(item.name)+'</h3><div class="recent-compact-meta"><span class="tool-card-cat recent-compact-cat">'+esc(item.category||"Tool")+'</span><span aria-hidden="true">&middot;</span><span class="tool-card-time recent-compact-time">'+clockSvg+'<span>'+timeStr+'</span></span></div></div><span class="recent-compact-arrow" aria-hidden="true">'+arrowSvg+'</span></a>';});html+='</div>';container.innerHTML=html;}}catch(e){}})();</script>
+
+    <!-- 10. About AfriWidget -->
+    <section id="about-afriwidget" class="home-section section about-summary-section" aria-label="About AfriWidget">
       <div class="container">
         <div class="about-summary-card">
-          <div class="about-summary-copy">
-            <div class="section-heading-row" style="margin-bottom:0.5rem;">
-              <span class="section-accent-bar" aria-hidden="true"></span>
+          <div class="about-summary-left">
+            <span class="about-icon-circle" aria-hidden="true">i</span>
+            <div>
               <h2 class="section-title">About AfriWidget</h2>
+              <p class="about-summary-text">A growing platform for learning, community discussion, and practical browser tools. Built by Obed Avorlenu in Accra, Ghana, so students, workers, and everyday planners can solve problems and connect without barriers.</p>
+              <a href="/about" class="about-summary-link">
+                <span>Learn more</span>
+                <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 12h14m-6-6 6 6-6 6" />
+                </svg>
+              </a>
             </div>
-            <p class="about-summary-text">AfriWidget exists to solve real problems, simplify everyday decisions, and make practical browser tools and live discussions accessible to everyone—fast, free, and without sign-ups.</p>
           </div>
-          <a href="/about" class="about-summary-cta">
-            <span>Read About AfriWidget</span>
-            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M5 12h14m-6-6 6 6-6 6" />
-            </svg>
-          </a>
+          <img src="/assets/afriwidget-icon.png" alt="AfriWidget emblem" class="about-brand-mark" width="96" height="96" loading="lazy" decoding="async" />
         </div>
       </div>
     </section>
@@ -2163,7 +2841,7 @@
           <a href="https://mybzz.com/brands/random-connect" target="_blank" rel="noopener noreferrer" tabindex="-1"><img src="https://dev.admin.mybzz.com/api/katalog/marki/random-connect/odznaka.svg?theme=light&amp;lang=en" alt="" width="250" height="54" loading="lazy" fetchpriority="low" decoding="async" /></a>
           <a href="https://builtbyindies.com/products/afriwidget-random-connect?utm_source=badge&amp;utm_medium=embed&amp;utm_campaign=live" target="_blank" rel="noopener noreferrer" tabindex="-1"><img src="https://builtbyindies.com/badge/f50021b5-909f-40fb-a661-cec5dbde4f7d.svg" alt="" width="150" height="60" loading="lazy" fetchpriority="low" decoding="async" /></a>
           <a href="https://www.saashub.com/afriwidget?utm_source=badge&amp;utm_campaign=badge&amp;utm_content=afriwidget&amp;badge_variant=color&amp;badge_kind=approved" target="_blank" rel="noopener noreferrer" tabindex="-1"><img src="https://cdn-b.saashub.com/img/badges/approved-color.png?v=1" alt="" width="150" height="42" loading="lazy" decoding="async" /></a>
-          <a href="https://listyouridea.com/?ref=badge" target="_blank" rel="noopener noreferrer" tabindex="-1"><img src="https://listyouridea.com/featured-on-listyouridea-badge.svg" alt="" width="216" height="60" loading="lazy" decoding="async" /></a>
+          <a href="https://listyouridea.com/?ref=badge" target="_blank" rel="noopener noreferrer" tabindex="-1"><img src="https://listyouridea.com/featured-on-listyouridea-badge.svg" alt="" width="216" height="60" loading="lazy" fetchpriority="low" decoding="async" /></a>
         </div>
       </div>
     </div>
@@ -2335,7 +3013,7 @@
             catalogLoaded = true;
             if (Array.isArray(data) && data.length > 0) {
               catalogTools = data;
-              searchInput.placeholder = 'Search ' + data.length + '+ tools (e.g. GPA, budget...)';
+              searchInput.placeholder = 'Search ' + data.length + '+ tools (e.g. GPA, loan, BMI, PDF...)';
               if (searchInput.value.trim()) {
                 performSearch();
               }
@@ -2509,6 +3187,7 @@
       } catch (e) {}
     })();
   </script>
+  <script src="/assets/homepage-community.js?v=2" defer></script>
   <script src="/recent-tools.js?v=1" defer></script>
   <script src="/favorites.js?v=2" defer></script>
 </body>

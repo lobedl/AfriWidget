@@ -1,6 +1,15 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+Allow: /api/community/bootstrap
+Allow: /api/community/quizzes
+Allow: /api/community/leaderboard
+Allow: /api/community/auctions
+Allow: /api/community/store/items
+Disallow: /api/community/quizzes/*/submit
+Disallow: /api/community/quizzes/*/like
+Disallow: /api/community/quizzes/*/comments
+Disallow: /api/community/auctions/*/bid
 Disallow: /ws/
 Disallow: /.netlify/
 Disallow: /community/admin/
