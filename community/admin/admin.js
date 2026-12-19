@@ -431,9 +431,9 @@
     actions.appendChild(inspectBtn);
 
     if (quiz.expired) {
-      const restoreBtn = el('button', 'btn btn-primary btn-sm', 'Restore');
+      const restoreBtn = el('button', 'btn btn-yellow btn-sm', 'Restore');
       restoreBtn.type = 'button';
-      restoreBtn.addEventListener('click', () => restoreQuiz(quiz));
+      restoreBtn.addEventListener('click', () => restoreQuiz(quiz, restoreBtn));
       actions.appendChild(restoreBtn);
     }
 
@@ -785,9 +785,13 @@
     if (els.quizModalRestoreBtn) {
       if (q.expired) {
         els.quizModalRestoreBtn.style.display = 'inline-flex';
+        els.quizModalRestoreBtn.disabled = false;
+        els.quizModalRestoreBtn.textContent = 'Restore Quiz (No Expiry)';
         els.quizModalRestoreBtn.onclick = async () => {
-          await restoreQuiz(q);
-          closeQuizInspector();
+          const restored = await restoreQuiz(q, els.quizModalRestoreBtn);
+          if (restored) {
+            closeQuizInspector();
+          }
         };
       } else {
         els.quizModalRestoreBtn.style.display = 'none';
@@ -797,17 +801,32 @@
     els.quizModalDeleteBtn.onclick = () => confirmDeleteQuiz(q);
   }
 
-  async function restoreQuiz(quiz) {
-    const res = await apiFetch('/api/community/admin/quizzes/' + encodeURIComponent(quiz.quizId) + '/restore', {
-      method: 'POST',
-      body: { expiryDays: 0 }
-    });
-    if (!res.ok) {
-      showToast(res.data.error || 'Could not restore quiz.', true);
-      return;
+  async function restoreQuiz(quiz, triggerBtn) {
+    if (!quiz || !quiz.quizId) return false;
+    const prevLabel = triggerBtn ? triggerBtn.textContent : '';
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.textContent = 'Restoring...';
     }
-    showToast('Restored "' + quiz.title + '" with no expiry.');
-    await Promise.all([loadQuizzes(), loadOverview()]);
+    try {
+      const res = await apiFetch('/api/community/admin/quizzes/' + encodeURIComponent(quiz.quizId) + '/restore', {
+        method: 'POST',
+        body: { expiryDays: 0 }
+      });
+      if (!res.ok) {
+        showFeedback(els.actionFeedback, (res.data && res.data.error) || 'Could not restore quiz.', 'error');
+        return false;
+      }
+      showFeedback(els.actionFeedback, 'Restored "' + (quiz.title || quiz.quizId) + '" with no expiry.', 'success');
+      clearFeedbackSoon();
+      await Promise.all([loadQuizzes(), loadOverview()]);
+      return true;
+    } finally {
+      if (triggerBtn) {
+        triggerBtn.disabled = false;
+        triggerBtn.textContent = prevLabel || 'Restore';
+      }
+    }
   }
 
   function closeQuizInspector() {
